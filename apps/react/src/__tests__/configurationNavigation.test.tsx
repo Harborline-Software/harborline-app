@@ -10,6 +10,10 @@ import navigationWithoutOperate from '../../../../tests/fixtures/configuration-n
 // existing T-460 surface on the entry's id and nothing about how that page renders changed.
 
 const media = window.matchMedia
+const switchWorkspace = async (label: string) => {
+  await act(async () => screen.getByRole('button', { name: /Workspaces$/ }).click())
+  await act(async () => screen.getByRole('menuitemradio', { name: label }).click())
+}
 const EFFECTIVE = { digest: 'sha256:baseline-generation', algorithm: 'sha256', references: [] }
 
 afterEach(() => {
@@ -43,7 +47,7 @@ async function mount(declaration: unknown) {
 it('a caller holding packages:operate reaches the configuration activation surface from the projected entry', async () => {
   const { result, request } = await mount(navigation)
 
-  await act(async () => screen.getByRole('link', { name: 'Configuration' }).click())
+  await switchWorkspace('Configuration')
   const item = await screen.findByRole('link', { name: 'Activation' })
   expect(item).toHaveAttribute('href', '/workspaces/configuration.activation')
   await act(async () => item.click())
@@ -56,7 +60,8 @@ it('a caller holding packages:operate reaches the configuration activation surfa
 it('a caller without packages:operate is not shown the configuration entry', async () => {
   const { result, request } = await mount(navigationWithoutOperate)
 
-  expect(screen.queryByRole('link', { name: 'Configuration' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
+  expect(screen.queryByRole('menuitemradio', { name: 'Configuration' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Activation' })).toBeNull()
   expect(result.container.textContent).not.toContain('configuration.activation')
   expect(result.container.textContent).not.toContain('Effective generation:')

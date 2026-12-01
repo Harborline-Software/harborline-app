@@ -56,7 +56,8 @@ public sealed class ConfigurationNavigationTests : BunitContext
     {
         var (result, handler) = Mount("configuration-navigation.json");
 
-        result.Find("a[href='/workspaces/configuration']").Click();
+        result.SelectWorkspace("Configuration");
+        Assert.Equal("Configuration", result.ActiveWorkspace());
         var item = result.Find("a[href='/workspaces/configuration.activation']");
         Assert.Equal("Activation", item.TextContent.Trim());
         item.Click();
@@ -72,7 +73,8 @@ public sealed class ConfigurationNavigationTests : BunitContext
     {
         var (result, handler) = Mount("configuration-navigation-without-operate.json");
 
-        Assert.Empty(result.FindAll("a[href='/workspaces/configuration']"));
+        // Access is then the only workspace, so no switcher offers a Configuration workspace.
+        Assert.Empty(result.FindAll("[data-switcher]"));
         Assert.Empty(result.FindAll("a[href='/workspaces/configuration.activation']"));
         Assert.DoesNotContain("configuration.activation", result.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("Effective generation:", result.Markup, StringComparison.Ordinal);

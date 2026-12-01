@@ -22,8 +22,10 @@
   "producers": {
     "Harborline.Contracts": "Harborline.Contracts.dll",
     "Harborline.Foundation": "Harborline.Foundation.dll",
+    "Harborline.Foundation.Definitions": "Harborline.Foundation.Definitions.dll",
     "Harborline.Foundation.RuleAuthoring": "Harborline.Foundation.RuleAuthoring.dll",
     "Harborline.Foundation.RuleEngine": "Harborline.Foundation.RuleEngine.dll",
+    "Harborline.Kernel.SchemaValidation": "Harborline.Kernel.SchemaValidation.dll",
     "Harborline.UIAdapters.Blazor": "Harborline.UIAdapters.Blazor.dll"
   },
   "producersWhy": [
