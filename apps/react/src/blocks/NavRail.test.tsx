@@ -110,8 +110,8 @@ it('switches organization from the account menu: tenant row, header line and des
 })
 
 it('restores Home from the address', async () => {
-  window.history.replaceState({}, '', '/?item=home')
+  window.history.replaceState({}, '', '/')
   const { rail } = await renderApp()
   await waitFor(() => expect(within(rail).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page'))
-  expect(new URLSearchParams(window.location.search).get('item')).toBe('home')
+  expect(window.location.pathname).toBe('/')
 })

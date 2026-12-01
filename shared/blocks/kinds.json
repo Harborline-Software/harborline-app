@@ -35,5 +35,6 @@
   "filter.bar",
   "nav.rail",
   "nav.bar",
-  "harness.report"
+  "harness.report",
+  "banner.title"
 ]

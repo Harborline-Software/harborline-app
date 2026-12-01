@@ -21,6 +21,8 @@ export interface NavRailModel {
 export const NavRailContext = createContext<NavRailModel | null>(null)
 
 /** The rail's stand-in icon: the first letters of the first two words, as the prototype's railIc does. */
+/** A destination's address: Home is the root, any other its navigation item id (navigation/route.ts). Shared with NavRail.razor. */
+export const destinationHref = (id: string) => id === 'home' ? '/' : `/${encodeURIComponent(id)}`
 export const initials = (label: string) => label.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase()
 
 const icon = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>
@@ -53,7 +55,7 @@ export function NavRail() {
     </div>
     <ul className="happ-rail__items">
       {[{ id: 'home', label: 'Home' }, ...rail.destinations].map(destination => <li key={destination.id}>
-        <a className="happ-rail__item" data-enhance-nav="false" href={`/workspaces/${destination.id}`} aria-current={destination.id === rail.activeItemId ? 'page' : undefined} onClick={go(destination.id)}>
+        <a className="happ-rail__item" href={destinationHref(destination.id)} aria-current={destination.id === rail.activeItemId ? 'page' : undefined} onClick={go(destination.id)}>
           <span className="happ-rail__init" aria-hidden="true" data-initials={initials(destination.label)} /><span className="happ-rail__label">{destination.label}</span>
         </a>
       </li>)}

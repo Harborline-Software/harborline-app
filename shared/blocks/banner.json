@@ -1,7 +1,7 @@
 {
   "id": "banner",
   "blocks": [
-    { "id": "title", "kind": "nav.shortcuts", "title": "Page title", "bind": ["query", "banner.title"] },
+    { "id": "title", "kind": "banner.title", "title": "Page title" },
     { "id": "panes", "kind": "nav.bar", "title": "Pane switches", "bind": ["query", "banner.panes"] }
   ],
   "records": []

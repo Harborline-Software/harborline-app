@@ -26,7 +26,7 @@ public sealed class PackNavigationTests : BunitContext
     [InlineData("admin-views")]
     [InlineData("admin-data-exchange")]
     [InlineData("admin-scheduling")]
-    public void Retired_routes_cannot_restore_when_navigation_seed_is_unconfigured(string item)
+    public void Retired_routes_are_refused_as_not_found_when_navigation_seed_is_unconfigured(string item)
     {
         Services.AddHarborlineUiAdapters();
         Services.AddSingleton<IMediaQueryObserver>(new Media());
@@ -34,12 +34,13 @@ public sealed class PackNavigationTests : BunitContext
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;
         var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo($"http://localhost/?item={item}");
+        navigation.NavigateTo($"http://localhost/{item}");
         var shell = Render<Shell>();
-        shell.WaitForAssertion(() => Assert.Equal("assets", QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query)["item"].ToString()));
-        Assert.Equal("Assets", shell.Find("main h1").TextContent.Trim());
+        shell.WaitForAssertion(() => Assert.Equal($"route.not_found: Nothing is at /{item}", shell.Find("main [role='note']").TextContent));
+        Assert.Equal("Not found", shell.Find("main h1").TextContent.Trim());
+        Assert.Equal($"/{item}", new Uri(navigation.Uri).AbsolutePath);
         Assert.Empty(shell.FindAll("[role=grid]"));
-        Assert.Equal(["/workspaces/home", "/workspaces/assets", "/workspaces/run-report", "/workspaces/admin-authorization", "/workspaces/tasks"],
+        Assert.Equal(["/", "/assets", "/run-report", "/admin-authorization", "/tasks"],
             shell.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
     }
 
@@ -90,7 +91,7 @@ public sealed class PackNavigationTests : BunitContext
             new HttpClient(new Handler(WorkshopFixture)) { BaseAddress = new Uri("http://localhost:7308/") }));
         JSInterop.Mode = JSRuntimeMode.Loose;
         var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo($"http://localhost/?item=forms&surface={surface}&selected=inspection%401.0.0&panels=inspector");
+        navigation.NavigateTo($"http://localhost/forms?surface={surface}&selected=inspection%401.0.0&panels=inspector");
         var shell = Render<Shell>();
         shell.WaitForAssertion(() => Assert.Contains($"platform.{surface}.forms", shell.Find("[data-definition-source]").GetAttribute("data-definition-source"), StringComparison.Ordinal));
         Assert.Contains("Inspection", shell.Find("[data-panel-id=inspector]").TextContent, StringComparison.Ordinal);
@@ -110,7 +111,7 @@ public sealed class PackNavigationTests : BunitContext
 
         var shell = Render<Shell>();
 
-        shell.WaitForAssertion(() => shell.Find("[data-pane='navigation'] a[href='/workspaces/forms']").Click());
+        shell.WaitForAssertion(() => shell.Find("[data-pane='navigation'] a[href='/forms']").Click());
         Assert.Empty(shell.FindAll("[data-switcher]"));
         shell.WaitForAssertion(() =>
         {
@@ -126,7 +127,7 @@ public sealed class PackNavigationTests : BunitContext
             Assert.Contains("Inspection", inspector.TextContent, StringComparison.Ordinal);
             Assert.Contains("Pack", inspector.TextContent, StringComparison.Ordinal);
             Assert.Empty(shell.FindAll("main [aria-label='Definition inspector']"));
-            Assert.EndsWith("?item=forms&selected=inspection%401.0.0&panels=inspector", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+            Assert.EndsWith("/forms?selected=inspection%401.0.0&panels=inspector", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
         });
     }
 
@@ -145,7 +146,7 @@ public sealed class PackNavigationTests : BunitContext
             new HttpClient(new Handler(WorkshopFixture)) { BaseAddress = new Uri("http://localhost:7308/") }));
         JSInterop.Mode = JSRuntimeMode.Loose;
         var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("http://localhost/?source=shared%20link&item=forms#details");
+        navigation.NavigateTo("http://localhost/forms?source=shared%20link#details");
         var shell = Render<Shell>();
         shell.WaitForAssertion(() => Assert.NotEmpty(shell.FindAll("[data-row-id='inspection@1.0.0']")));
         shell.Find("[data-row-id='inspection@1.0.0']").DoubleClick();
@@ -186,7 +187,7 @@ public sealed class PackNavigationTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         JSInterop.SetupViewport(width);
         var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("http://localhost/?item=forms&selected=inspection%401.0.0&panels=inspector,pilot");
+        navigation.NavigateTo("http://localhost/forms?selected=inspection%401.0.0&panels=inspector,pilot");
 
         var shell = Render<Shell>();
 
@@ -209,12 +210,12 @@ public sealed class PackNavigationTests : BunitContext
         Assert.Equal("Meridian Campus Group", rail.QuerySelector(".happ-rail__tenant")!.TextContent);
         Assert.Empty(shell.FindAll("[data-switcher]"));
         // Home, then every declared item as one flat list; group and workspace names are not rail rows.
-        Assert.Equal([("/workspaces/home", "Home"), .. WorkshopItems.Select(item => ($"/workspaces/{item.Id}", item.Label)), ("/workspaces/tasks", "Tasks")],
+        Assert.Equal([("/", "Home"), .. WorkshopItems.Select(item => ($"/{item.Id}", item.Label)), ("/tasks", "Tasks")],
             rail.QuerySelectorAll("a").Select(link => (link.GetAttribute("href")!, link.TextContent)));
         Assert.DoesNotContain("Definitions", rail.TextContent, StringComparison.Ordinal);
         Assert.All(WorkshopKeys, key => Assert.DoesNotContain(key, rail.TextContent, StringComparison.Ordinal));
-        Assert.Equal("page", shell.Find("a[href='/workspaces/forms']").GetAttribute("aria-current"));
-        Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='Breadcrumb']").TextContent.Trim());
+        Assert.Equal("page", shell.Find("a[href='/forms']").GetAttribute("aria-current"));
+        Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
         // The Banner's pane switches (nav.bar bound to banner.panes); the End panel one is on with the restored Inspector.
         Assert.Equal([("End sidebar", "false"), ("Bottom panel", "false"), ("End panel", "true")],
             shell.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => (toggle.GetAttribute("aria-label")!, toggle.GetAttribute("aria-pressed")!)));
@@ -255,9 +256,9 @@ public sealed class PackNavigationTests : BunitContext
     }
 
     [Theory]
-    [InlineData("http://localhost/?item=forms")]
-    [InlineData("http://localhost/?item=forms&selected=inspection%401.0.0&panels=inspector")]
-    [InlineData("http://localhost/?source=shared%20link&item=forms&selected=inspection%401.0.0&panels=inspector#details")]
+    [InlineData("http://localhost/forms")]
+    [InlineData("http://localhost/forms?selected=inspection%401.0.0&panels=inspector")]
+    [InlineData("http://localhost/forms?source=shared%20link&selected=inspection%401.0.0&panels=inspector#details")]
     public void Canonical_workshop_address_with_Access_first_restores_owner_after_delayed_configuration_and_reload_without_replacing_navigation(string address)
     {
         Services.AddHarborlineUiAdapters();
@@ -273,15 +274,15 @@ public sealed class PackNavigationTests : BunitContext
         var initialHistory = navigation.History.ToArray();
 
         var shell = Render<Shell>();
-        Assert.Empty(shell.FindAll("a[href='/workspaces/forms']"));
+        Assert.Empty(shell.FindAll("a[href='/forms']"));
         Assert.Empty(shell.FindAll("[data-switcher]"));
         navigationReady.SetResult();
 
         shell.WaitForAssertion(() =>
         {
             Assert.Equal("Forms", shell.Find("main h1").TextContent.Trim());
-            Assert.Equal("page", shell.Find("a[href='/workspaces/forms']").GetAttribute("aria-current"));
-            Assert.Equal("Forms", shell.Find(".happ-breadcrumb").TextContent.Trim());
+            Assert.Equal("page", shell.Find("a[href='/forms']").GetAttribute("aria-current"));
+            Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
             Assert.NotEmpty(shell.FindAll("[role=grid]"));
             if (address.Contains("panels=inspector", StringComparison.Ordinal))
                 Assert.Contains("Inspection", shell.Find("[data-panel-id='inspector']").TextContent, StringComparison.Ordinal);
@@ -289,26 +290,27 @@ public sealed class PackNavigationTests : BunitContext
             Assert.Equal(initialHistory, navigation.History);
         });
         // Both declared workspaces' items are offered in one flat list, in declaration order.
-        shell.WaitForAssertion(() => Assert.Equal(["/workspaces/home", "/workspaces/access.holders", .. WorkshopItems.Select(item => $"/workspaces/{item.Id}"), "/workspaces/tasks"],
+        shell.WaitForAssertion(() => Assert.Equal(["/", "/access.holders", .. WorkshopItems.Select(item => $"/{item.Id}"), "/tasks"],
             shell.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href"))));
         shell.Dispose();
         var restored = Render<Shell>();
         restored.WaitForAssertion(() =>
         {
-            Assert.Equal("page", restored.Find("a[href='/workspaces/forms']").GetAttribute("aria-current"));
-            Assert.Equal("Forms", restored.Find(".happ-breadcrumb").TextContent.Trim());
+            Assert.Equal("page", restored.Find("a[href='/forms']").GetAttribute("aria-current"));
+            Assert.Equal("Forms", restored.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
             if (address.Contains("panels=inspector", StringComparison.Ordinal))
                 Assert.Contains("Inspection", restored.Find("[data-panel-id='inspector']").TextContent, StringComparison.Ordinal);
             Assert.Equal(address, navigation.Uri);
             Assert.Equal(initialHistory, navigation.History);
         });
-        restored.Find("a[href='/workspaces/access.holders']").Click();
-        Assert.Equal("Holders", restored.Find(".happ-breadcrumb").TextContent.Trim());
+        restored.Find("a[href='/access.holders']").Click();
+        Assert.Equal("Holders", restored.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
         Assert.False(QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query).ContainsKey("selected"));
-        restored.Find("a[href='/workspaces/forms']").Click();
-        Assert.Equal("page", restored.Find("a[href='/workspaces/forms']").GetAttribute("aria-current"));
-        Assert.Equal("Forms", restored.Find(".happ-breadcrumb").TextContent.Trim());
-        Assert.Equal(new Uri(address).Fragment, new Uri(navigation.Uri).Fragment);
+        restored.Find("a[href='/forms']").Click();
+        Assert.Equal("page", restored.Find("a[href='/forms']").GetAttribute("aria-current"));
+        Assert.Equal("Forms", restored.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
+        // Navigation pushes a new page's address: the query's own state (source) carries over; a fragment belongs to the page it was on.
+        Assert.Equal(string.Empty, new Uri(navigation.Uri).Fragment);
         Assert.Equal(QueryHelpers.ParseQuery(new Uri(address).Query).GetValueOrDefault("source"), QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query).GetValueOrDefault("source"));
     }
 
@@ -331,25 +333,26 @@ public sealed class PackNavigationTests : BunitContext
             new HttpClient(new Handler(JsonSerializer.Serialize(declaration, options))) { BaseAddress = new Uri("http://localhost:7308/") }));
         JSInterop.Mode = JSRuntimeMode.Loose;
         var navigation = Assert.IsType<BunitNavigationManager>(Services.GetRequiredService<NavigationManager>());
-        navigation.NavigateTo($"http://localhost/?item={item}&selected=inspection%401.0.0&panels=pilot");
+        navigation.NavigateTo($"http://localhost/{item}?selected=inspection%401.0.0&panels=pilot");
         var shell = Render<Shell>();
         shell.WaitForAssertion(() =>
         {
-            Assert.Equal("Assets", shell.Find("main h1").TextContent.Trim());
-            Assert.Equal("Assets", shell.Find(".happ-breadcrumb").TextContent.Trim());
-            if (item == "empty") Assert.Equal(["/workspaces/home"], shell.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
+            var page = item == "assets" ? "Assets" : "Not found";
+            Assert.Equal(page, shell.Find("main h1").TextContent.Trim());
+            Assert.Equal(page, shell.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
+            if (item == "empty") Assert.Equal(["/"], shell.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
             var address = QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query);
-            Assert.Equal("assets", address["item"].ToString());
+            Assert.Equal($"/{item}", new Uri(navigation.Uri).AbsolutePath);
             Assert.False(address.ContainsKey("selected"));
             Assert.False(address.ContainsKey("panels"));
             var replacement = Assert.Single(navigation.History);
-            Assert.Equal("http://localhost/?item=assets", replacement.Uri);
+            Assert.Equal($"http://localhost/{item}", replacement.Uri);
             Assert.True(replacement.Options.ReplaceHistoryEntry);
         });
     }
 
     [Fact]
-    public void Unaddressed_session_preserves_the_legacy_assets_body()
+    public void The_root_address_opens_Home()
     {
         Services.AddHarborlineUiAdapters();
         Services.AddSingleton<IMediaQueryObserver>(new Media());
@@ -362,8 +365,9 @@ public sealed class PackNavigationTests : BunitContext
 
         shell.WaitForAssertion(() =>
         {
-            Assert.Equal("Assets", shell.Find("main h1").TextContent.Trim());
-            Assert.Contains("Browse and manage the physical assets", shell.Markup, StringComparison.Ordinal);
+            // "/" is Home (identity-based paths): the Assets body lives at /assets now.
+            Assert.Equal("Home", shell.Find("main h1").TextContent.Trim());
+            Assert.Equal("page", shell.Find("[data-pane='navigation'] a[href='/']").GetAttribute("aria-current"));
             Assert.Equal("http://localhost/", Services.GetRequiredService<NavigationManager>().Uri);
         });
     }
@@ -383,8 +387,8 @@ public sealed class PackNavigationTests : BunitContext
         var shell = Render<Shell>();
 
         // The only workspace has no switcher, so its label shows where the person is: in the breadcrumb.
-        shell.WaitForAssertion(() => shell.Find("[data-pane='navigation'] a[href='/workspaces/forms']").Click());
-        Assert.Equal("Forms", shell.Find(".happ-breadcrumb").TextContent.Trim());
+        shell.WaitForAssertion(() => shell.Find("[data-pane='navigation'] a[href='/forms']").Click());
+        Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
     }
 
     [Fact]
@@ -405,14 +409,14 @@ public sealed class PackNavigationTests : BunitContext
         Assert.Equal("/api/local-node/navigation/workspaces", handler.LastPath);
         // One workspace (Access, holding Holders) and one panel (Access details) reach the panes.
         Assert.Empty(first.FindAll("[data-switcher]"));
-        Assert.Equal(["/workspaces/home", "/workspaces/access.holders", "/workspaces/tasks"], first.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
+        Assert.Equal(["/", "/access.holders", "/tasks"], first.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
         first.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
         Assert.NotNull(first.Find("[data-pane='end-panel'] [data-panel-id='access-details']"));
         first.Dispose();
 
         handler.Json = JsonSerializer.Serialize(response with { Pack = response.Pack! with { SeedWorkspaces = [], PanelSet = [] } });
         var removed = Render<Shell>();
-        removed.WaitForAssertion(() => Assert.Equal(["/workspaces/home"], removed.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href"))));
+        removed.WaitForAssertion(() => Assert.Equal(["/"], removed.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href"))));
         Assert.DoesNotContain("Access", removed.Markup, StringComparison.Ordinal);
         // With no declared panel, the End panel opens on its empty zone.
         removed.Find("[data-pane='banner'] button[aria-label='End panel']").Click();

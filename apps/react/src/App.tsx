@@ -1,7 +1,8 @@
-import { BlockRegistry, bannerPage, campusTasksPage, emptyPanePage, navigationPage } from './blocks/BlockRegistry'
+import { BlockRegistry, PageScopeContext, bannerPage, campusTaskPage, campusTasksPage, emptyPanePage, navigationPage, notFoundPage, type PageScope } from './blocks/BlockRegistry'
 import { BannerPanesContext, type BannerPane } from './blocks/NavBar'
-import { BannerTitleContext } from './blocks/NavShortcuts'
-import { NavRailContext, type NavRailAccount, type NavRailModel } from './blocks/NavRail'
+import { BannerTitleContext, type BannerTitleModel, type BannerTrailStep } from './blocks/BannerTitle'
+import { NavRailContext, destinationHref, initials, type NavRailAccount, type NavRailModel } from './blocks/NavRail'
+import { parseRoute, routePath, type Route } from './navigation/route'
 import account from '../../../shared/blocks/account.json'
 import { AccessHoldersPage } from './admin/authorization/AccessHoldersPage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -21,8 +22,9 @@ import { ViewAuthoringPage } from './workshop/ViewAuthoringPage'
 // Composed from the platform's hlp.ui.app-shell rev7 frame (AppShellRev7) rather than hand-written
 // chrome, and kept deliberately identical to apps/blazor/Shell.razor: same panes in the same order
 // (Navigation, Banner, Main, End panel), the same nav.rail block in the Navigation pane, same item ids, same labels,
-// same activation-driven (not href-driven) navigation, same body response to selection, same panel
-// toggles in the Banner and the same panel regions in the End panel. These two files are one
+// same identity-based paths (navigation/route.ts: navigation pushes, Back and Forward restore, the panels and
+// selection stay in the query), same body response to selection, same pane switches in the Banner and the
+// same panel regions in the End panel. These two files are one
 // application in two lanes; when they disagree, one of them is wrong.
 let authorizationAdminClient: AuthorizationAdminClient | null = null
 let authorizationAdminConfigError: Error | null = null
@@ -145,8 +147,7 @@ const BODY: Record<string, { title: string; description: string }> = {
 }
 
 interface ChromeAddress {
-  readonly activeItemId: string
-  readonly hasItemState: boolean
+  readonly route: Route
   readonly selectedRowId: string | null
   readonly openPanelIds: readonly string[]
   readonly hasPanelState: boolean
@@ -158,12 +159,12 @@ function readChromeAddress(): ChromeAddress {
   const parameters = new URLSearchParams(window.location.search)
   const surface = parameters.get('surface')
   return {
-    activeItemId: parameters.get('item') ?? 'assets',
+    // The page is the path, read from identity (navigation/route.ts); the panels and the selection stay in the query.
+    route: parseRoute(window.location.pathname),
     // T-668. The entry addresses this install's one working proposed change, named by the entry's own
     // id; `?proposal=<id>` addresses any other. The api has no proposal-listing route, and inventing a
     // picker here would be the new surface this ticket is not.
     proposalId: parameters.get('proposal') || PROPOSAL_ITEM_ID,
-    hasItemState: parameters.has('item'),
     selectedRowId: parameters.get('selected'),
     openPanelIds: parameters.get('panels')?.split(',').filter(Boolean) ?? [],
     hasPanelState: parameters.has('panels'),
@@ -198,7 +199,8 @@ const readPanelOverlay = () => !resolveRev7ShellGeometry({ hostWidth: window.inn
 
 export function App() {
   const [initialAddress] = useState(readChromeAddress)
-  const [activeItemId, setActiveItemId] = useState(initialAddress.activeItemId)
+  const [route, setRoute] = useState(initialAddress.route)
+  const [navigationSettled, setNavigationSettled] = useState(false)
   const [openPanelIds, setOpenPanelIds] = useState<readonly string[]>(initialAddress.openPanelIds)
   const [selectedRowId, setSelectedRowId] = useState<string | null>(initialAddress.selectedRowId)
   const [selectedDefinition, setSelectedDefinition] = useState<ViewRuntimeRow | null>(null)
@@ -214,6 +216,15 @@ export function App() {
   const [bottomPanelOpen, setBottomPanelOpen] = useState(false)
   const [endPanelEmpty, setEndPanelEmpty] = useState(false)
   const [endPanelOverlay, setEndPanelOverlay] = useState(readPanelOverlay)
+  const tasksRecords = campusTasksPage.records
+  // Whether the route names something: a declared or built-in destination, a Campus task, or a place some task sits in.
+  const knownIds = new Set([...declaredItemIds(withCampusTasks(packNavigation ?? NAVIGATION)), ...NAV_ITEMS.map(item => item.id), 'tasks'])
+  const exists = route.page === 'home' || (route.page === 'list' && knownIds.has(route.dest))
+    || (route.page === 'record' && route.dest === 'tasks' && tasksRecords.some(record => record.id === route.record))
+    || (route.page === 'place' && route.dest === 'tasks' && tasksRecords.some(record => route.path.every((key, index) => record[route.tree][index] === key)))
+  // A pack-declared destination is unknown until the pack's navigation arrives, so only a settled miss is not found.
+  const missing = !exists && (navigationSettled || route.page !== 'list')
+  const activeItemId = route.page === 'home' ? 'home' : route.page !== 'not-found' && !missing ? route.dest : 'not-found'
   const body = BODY[activeItemId] ?? { title: resolveLabel(`workshop.${activeItemId}`), description: 'Definitions supplied by the active platform pack.' }
   const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(withCampusTasks(packNavigation ?? NAVIGATION), { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
   validateNav(workspaces)
@@ -235,13 +246,11 @@ export function App() {
       setOpenPanelIds(current => initialAddress.hasPanelState
         ? current.filter(id => panelIds.has(id))
         : navigation.panelSet?.filter(panel => panel.defaultOpen).map(panel => panel.id) ?? [])
-      setActiveItemId(current => {
-        if (!initialAddress.hasItemState) return current
-        const itemIds = declaredItemIds(navigation)
-        return current === 'tasks' || current === 'home' || itemIds.includes(current) ? current : 'assets'
-      })
+      setNavigationSettled(true)
     }).catch((error: unknown) => {
-      if (!abort.signal.aborted) setNavigationError(error instanceof Error ? error.message : 'Unable to load application navigation.')
+      if (abort.signal.aborted) return
+      setNavigationError(error instanceof Error ? error.message : 'Unable to load application navigation.')
+      setNavigationSettled(true)
     })
     return () => abort.abort()
   }, [navigationAttempt])
@@ -254,13 +263,14 @@ export function App() {
   }, [activeItemId, packNavigation])
 
   useEffect(() => {
+    // In-page state replaces the current entry; the path is the page's, and navigation (go) pushes it.
     const parameters = new URLSearchParams(window.location.search)
-    parameters.set('item', activeItemId)
+    parameters.delete('item')
     if (selectedRowId) parameters.set('selected', selectedRowId); else parameters.delete('selected')
     if (openPanelIds.length) parameters.set('panels', openPanelIds.join(',')); else parameters.delete('panels')
     const query = parameters.toString()
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
-  }, [activeItemId, openPanelIds, selectedRowId])
+  }, [route, openPanelIds, selectedRowId])
 
   useEffect(() => {
     const abort = new AbortController()
@@ -307,11 +317,40 @@ export function App() {
     return () => window.removeEventListener('resize', update)
   }, [])
 
-  const navigate = useCallback((id: string) => {
-    setActiveItemId(id)
+  // Navigation pushes a history entry; Back and Forward read the page back from the path.
+  const go = useCallback((href: string) => {
+    const parameters = new URLSearchParams(window.location.search)
+    parameters.delete('selected')
+    const query = parameters.toString()
+    window.history.pushState(null, '', `${href}${query ? `?${query}` : ''}`)
+    setRoute(parseRoute(href))
     setSelectedRowId(null)
     setSelectedDefinition(null)
   }, [])
+  const navigate = useCallback((id: string) => go(destinationHref(id)), [go])
+  useEffect(() => {
+    const restore = () => {
+      setRoute(parseRoute(window.location.pathname))
+      setSelectedRowId(new URLSearchParams(window.location.search).get('selected'))
+      setSelectedDefinition(null)
+    }
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [])
+
+  // The Banner's trail and the page's scope, from the route: a record or a place names its list, then itself.
+  const destinationLabel = (id: string) => destinations.find(destination => destination.id === id)?.label ?? BODY[id]?.title ?? resolveLabel(`workshop.${id}`)
+  const listStep: BannerTrailStep | null = route.page === 'record' || route.page === 'place' ? { label: destinationLabel(route.dest), href: routePath({ page: 'list', dest: route.dest }) } : null
+  const trail: readonly BannerTrailStep[] = activeItemId === 'not-found' ? [{ label: 'Not found' }]
+    : route.page === 'record' && listStep ? [listStep, { label: tasksRecords.find(record => record.id === route.record)?.title ?? route.record }]
+    : route.page === 'place' && listStep ? [listStep, { label: route.path[route.path.length - 1] }]
+    : [{ label: activeItemId === 'home' ? 'Home' : destinationLabel(activeItemId) }]
+  const organization = ACCOUNT.organizations.find(org => org.id === organizationId) ?? ACCOUNT.organizations[0]
+  const bannerTitle: BannerTitleModel = { trail, initials: railLabels ? initials(trail[0].label) : null, tenant: { mark: organization.mark, name: organization.name }, go }
+  const scope: PageScope = route.page === 'record' || route.page === 'place' || route.page === 'list'
+    ? { base: routePath({ page: 'list', dest: route.dest }), title: destinationLabel(route.dest), go,
+      ...(route.page === 'record' ? { record: route.record } : route.page === 'place' ? { tree: route.tree, path: route.path } : {}) }
+    : { base: '', title: '', go }
 
   const rail: NavRailModel = {
     account: ACCOUNT, organizationId, destinations, activeItemId, labels: railLabels,
@@ -346,7 +385,7 @@ export function App() {
         onRailLabelsChange={setRailLabels}
         navigation={<NavRailContext.Provider value={rail}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>}
         banner={<>
-          <BannerTitleContext.Provider value={[{ id: activeItemId, label: destinations.find(destination => destination.id === activeItemId)?.label ?? body.title }]}>
+          <BannerTitleContext.Provider value={bannerTitle}>
             <BannerPanesContext.Provider value={panes}><BlockRegistry page={bannerPage} /></BannerPanesContext.Provider>
           </BannerTitleContext.Provider>
         </>}
@@ -364,7 +403,9 @@ export function App() {
               : <section className="happ-pilot"><p>{panel.id === 'pilot' ? `Pilot sees what you see — Portfolio · ${body.title}.` : `${panelLabel(panel)}: This application surface is not available in this version.`}</p></section>}
           </section>
         ))}
-        main={activeItemId === 'tasks' ? <div className="happ-page"><BlockRegistry page={campusTasksPage} /></div>
+        main={activeItemId === 'not-found'
+        ? <div className="happ-page"><PageScopeContext.Provider value={{ ...scope, missing: window.location.pathname }}><BlockRegistry page={notFoundPage} /></PageScopeContext.Provider></div>
+        : activeItemId === 'tasks' ? <div className="happ-page"><PageScopeContext.Provider value={scope}><BlockRegistry key={routePath(route)} page={route.page === 'record' ? campusTaskPage : campusTasksPage} /></PageScopeContext.Provider></div>
         : activeItemId === 'access.holders' ? <div className="happ-page"><AccessHoldersPage /></div>
         : activeItemId === CONFIGURATION_ITEM_ID
         ? <div className="happ-page"><ConfigurationActivationPage client={configurationActivationClient} /></div>

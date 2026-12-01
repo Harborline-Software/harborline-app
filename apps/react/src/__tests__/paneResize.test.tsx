@@ -29,7 +29,7 @@ it('draws the End sidebar, Bottom panel and End panel switches at the Banner end
   const { container } = await renderApp()
   expect(switches(container)).toEqual([['End sidebar', 'false'], ['Bottom panel', 'false'], ['End panel', 'false']])
   const banner = container.querySelector('[data-pane="banner"]')!
-  expect([...banner.querySelectorAll('[data-block-kind]')].map(block => block.getAttribute('data-block-kind'))).toEqual(['nav.shortcuts', 'nav.bar'])
+  expect([...banner.querySelectorAll('[data-block-kind]')].map(block => block.getAttribute('data-block-kind'))).toEqual(['banner.title', 'nav.bar'])
   expect(banner.querySelector('[role="group"][aria-label="Layout"]')).not.toBeNull()
 })
 

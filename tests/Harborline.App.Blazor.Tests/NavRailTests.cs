@@ -132,14 +132,14 @@ public sealed class NavRailTests : BunitContext
     public void Switching_organization_changes_the_tenant_row_header_line_and_destinations()
     {
         var shell = RenderShell();
-        shell.Find("[data-pane='navigation'] a[href='/workspaces/tasks']").Click();
+        shell.Find("[data-pane='navigation'] a[href='/tasks']").Click();
         shell.Find("button.happ-rail__me").Click();
         shell.FindAll("[role=menuitemradio]").Single(option => option.TextContent == "Lakeside Property Trust").Click();
         Assert.Empty(shell.FindAll("[role=menu]"));
         Assert.Equal("Lakeside Property Trust", shell.Find(".happ-rail__tenant").TextContent);
         Assert.Equal("LP", shell.Find(".happ-rail__mark").TextContent);
         Assert.Equal(["Home", "Assets", "Run report", "Settings"], Links(shell));
-        Assert.Equal("page", shell.Find("[data-pane='navigation'] a[href='/workspaces/home']").GetAttribute("aria-current"));
+        Assert.Equal("page", shell.Find("[data-pane='navigation'] a[href='/']").GetAttribute("aria-current"));
         shell.Find("button.happ-rail__me").Click();
         Assert.Contains("Facilities manager · Lakeside Property Trust", shell.Find("[role=menu]").TextContent, StringComparison.Ordinal);
         Assert.Equal("true", shell.FindAll("[role=menuitemradio]").Single(option => option.TextContent == "Lakeside Property Trust").GetAttribute("aria-current"));
@@ -149,8 +149,8 @@ public sealed class NavRailTests : BunitContext
     [Fact]
     public void Home_restores_from_the_address()
     {
-        var shell = RenderShell("http://localhost/?item=home");
-        shell.WaitForAssertion(() => Assert.Equal("page", shell.Find("[data-pane='navigation'] a[href='/workspaces/home']").GetAttribute("aria-current")));
-        Assert.EndsWith("item=home", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+        var shell = RenderShell("http://localhost/");
+        shell.WaitForAssertion(() => Assert.Equal("page", shell.Find("[data-pane='navigation'] a[href='/']").GetAttribute("aria-current")));
+        Assert.Equal("http://localhost/", Services.GetRequiredService<NavigationManager>().Uri);
     }
 }

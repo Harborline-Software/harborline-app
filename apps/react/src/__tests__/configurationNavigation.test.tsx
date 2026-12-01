@@ -44,7 +44,7 @@ it('a caller holding packages:operate reaches the configuration activation surfa
   const { result, request } = await mount(navigation)
 
   const item = await screen.findByRole('link', { name: 'Activation' })
-  expect(item).toHaveAttribute('href', '/workspaces/configuration.activation')
+  expect(item).toHaveAttribute('href', '/configuration.activation')
   await act(async () => item.click())
 
   expect(await screen.findByTestId('effective-generation')).toHaveTextContent(EFFECTIVE.digest)

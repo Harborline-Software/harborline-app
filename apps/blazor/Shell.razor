@@ -20,11 +20,11 @@
    static server rendering none of them would respond. App.razor is the document and cannot itself
    carry a render mode.
 
-   Navigation is ACTIVATION-DRIVEN, not href-driven, and deliberately mirrors
-   apps/react/src/App.tsx exactly: the same rev7 panes (Navigation, Banner, Main, End panel), same
-   workspace, same item ids, same labels, same body response to selection, same Pilot panel behind
-   its Banner toggle. Two lanes of one app must not disagree about whether navigation routes or
-   activates. The End panel overlays Main when the window is too narrow to dock it, by the same rev7
+   The page is the PATH, built from identity (Navigation/ShellRoute.cs; App.razor's catch-all route serves
+   every address), and this deliberately mirrors apps/react/src/App.tsx exactly: the same rev7 panes, the
+   same paths, item ids and labels, the same body response to selection, the same Pilot panel behind the
+   Banner's End panel switch. Navigation pushes an entry; Back and Forward come back through
+   LocationChanged; the panels and selection stay in the query and replace the current entry. The End panel overlays Main when the window is too narrow to dock it, by the same rev7
    geometry React resolves from window.innerWidth; wwwroot/viewport.js reports the width and each resize. *@
 @if (navigationError is not null)
 {
@@ -43,41 +43,45 @@
         <CascadingValue Value="@RailModel"><BlockRegistry Page="@BlockData.Navigation" /></CascadingValue>
     </Navigation>
     <Banner>
-        <CascadingValue Value="@BannerTrail"><CascadingValue Value="@Panes"><BlockRegistry Page="@BlockData.Banner" /></CascadingValue></CascadingValue>
+        <CascadingValue Value="@BannerTitle"><CascadingValue Value="@Panes"><BlockRegistry Page="@BlockData.Banner" /></CascadingValue></CascadingValue>
     </Banner>
     <Main>
-    @if (activeItemId == "tasks")
+    @if (ActiveItemId == NotFoundId)
     {
-        <div class="happ-page"><BlockRegistry Page="@BlockData.CampusTasks" /></div>
+        <div class="happ-page"><CascadingValue Value="@(Scope with { Missing = new Uri(BrowserNavigation.Uri).AbsolutePath })"><BlockRegistry Page="@BlockData.NotFound" /></CascadingValue></div>
     }
-    else if (activeItemId == "access.holders")
+    else if (ActiveItemId == "tasks")
+    {
+        <div class="happ-page"><CascadingValue Value="@Scope"><BlockRegistry @key="route.Path" Page="@(route is ShellRoute.Record ? BlockData.CampusTask : BlockData.CampusTasks)" /></CascadingValue></div>
+    }
+    else if (ActiveItemId == "access.holders")
     {
         <div class="happ-page"><AccessHoldersPage /></div>
     }
-    else if (activeItemId == ConfigurationItemId)
+    else if (ActiveItemId == ConfigurationItemId)
     {
         <div class="happ-page"><ConfigurationActivationPage /></div>
     }
-    else if (activeItemId == ProposalItemId)
+    else if (ActiveItemId == ProposalItemId)
     {
         <div class="happ-page"><ConfigurationProposalPage ProposalId="@proposalId" /></div>
     }
-    else if (activeItemId == "admin-authorization")
+    else if (ActiveItemId == "admin-authorization")
     {
         <div class="happ-page">
             <AuthorizationAdminPage />
         </div>
     }
-    else if (WorkshopItemIds(packNavigation).Contains(activeItemId))
+    else if (WorkshopItemIds(packNavigation).Contains(ActiveItemId))
     {
         <div class="happ-page"><h1>@ActiveLabel</h1>
-            @if (activeItemId == "views" && surface == "platform.editor.views")
+            @if (ActiveItemId == "views" && surface == "platform.editor.views")
             {
                 <ViewAuthoringPage />
             }
             else
             {
-                <SeededListPage ItemId="@activeItemId" ViewId="@(surface is null || surface == "platform.editor.views" ? null : $"platform.{surface}.{activeItemId}")" SelectedRowId="@selectedRowId" RowActivated="@SelectDefinitionAsync" SelectionRestored="@(row => selectedDefinition = row)" />
+                <SeededListPage ItemId="@ActiveItemId" ViewId="@(surface is null || surface == "platform.editor.views" ? null : $"platform.{surface}.{ActiveItemId}")" SelectedRowId="@selectedRowId" RowActivated="@SelectDefinitionAsync" SelectionRestored="@(row => selectedDefinition = row)" />
             }
         </div>
     }
@@ -154,7 +158,9 @@
     private static readonly ShellNavigationState NavigationState = new(
         Items: NavigationItems.Append(new ShellNavItem("tasks", "Tasks")).ToDictionary(item => item.Id));
 
-    private string activeItemId = "assets";
+    private ShellRoute route = new ShellRoute.Home();
+    private bool navigationSettled;
+    private const string NotFoundId = "not-found";
     private IReadOnlyList<string> openPanelIds = [];
     private string organizationId = BlockData.Account.Organizations[0].Id;
     private bool railLabels = true;
@@ -184,7 +190,8 @@
     private IJSObjectReference? viewportModule;
     private DotNetObjectReference<Shell>? viewportReference;
 
-    private string ActiveLabel => activeItemId switch
+    private string ActiveLabel => LabelOf(ActiveItemId);
+    private static string LabelOf(string id) => id switch
     {
         "access.holders" => "Holders",
         ConfigurationItemId => "Configuration activation",
@@ -194,18 +201,55 @@
         "assets" => "Assets",
         "tasks" => "Tasks",
         "home" => "Home",
-        _ when WorkshopLabels.TryGetValue(activeItemId, out var label) => label,
-        _ => activeItemId,
+        _ when WorkshopLabels.TryGetValue(id, out var label) => label,
+        _ => id,
     };
-    private string ActiveDescription => activeItemId == "run-report"
+    private string ActiveDescription => ActiveItemId == "run-report"
         ? "Generate a report across the assets your organization tracks."
-        : activeItemId == "assets" ? "Browse and manage the physical assets your organization tracks."
-        : activeItemId == "home" ? ""
+        : ActiveItemId == "assets" ? "Browse and manage the physical assets your organization tracks."
+        : ActiveItemId == "home" ? ""
         : "This application surface is not available in this version.";
 
     // The page the person is on, named as the rail names it; a record page would add the record after its list.
-    private IReadOnlyList<BannerTrailStep> BannerTrail =>
-        [new(RailModel.Destinations.FirstOrDefault(destination => destination.Id == activeItemId)?.Label ?? ActiveLabel, activeItemId)];
+    // Whether the route names something: a declared or built-in destination, a Campus task, or a place some task sits in.
+    // A pack-declared destination is unknown until the pack's navigation arrives, so only a settled miss is not found.
+    private bool RouteExists => route switch
+    {
+        ShellRoute.Home => true,
+        ShellRoute.List list => list.Dest is "tasks" || NavigationItems.Any(item => item.Id == list.Dest) || DeclaredItemIds(WithCampusTasks(packNavigation ?? Navigation)).Contains(list.Dest, StringComparer.Ordinal),
+        ShellRoute.Record record => record.Dest == "tasks" && BlockData.CampusTasks.Records.Any(task => task.Id == record.Id),
+        ShellRoute.Place place => place.Dest == "tasks" && BlockData.CampusTasks.Records.Any(task => place.Keys.Select((key, index) => (key, index)).All(pair => task.On(place.Tree).Count > pair.index && task.On(place.Tree)[pair.index] == pair.key)),
+        _ => false,
+    };
+    private string ActiveItemId => route is ShellRoute.Home ? "home"
+        : route.Destination is { } dest && (RouteExists || (!navigationSettled && route is ShellRoute.List)) ? dest : NotFoundId;
+
+    // The Banner's trail and the page's scope, from the route: a record or a place names its list, then itself. Mirrors App.tsx.
+    private string DestinationLabel(string id) => RailModel.Destinations.FirstOrDefault(destination => destination.Id == id)?.Label ?? LabelOf(id);
+    private BannerTitleModel BannerTitle
+    {
+        get
+        {
+            var list = route.Destination is { } dest ? new BannerTrailStep(DestinationLabel(dest), new ShellRoute.List(dest).Path) : null;
+            IReadOnlyList<BannerTrailStep> trail = (ActiveItemId, route) switch
+            {
+                (NotFoundId, _) => [new("Not found")],
+                (_, ShellRoute.Record record) => [list!, new(BlockData.CampusTasks.Records.FirstOrDefault(task => task.Id == record.Id)?.Title ?? record.Id)],
+                (_, ShellRoute.Place place) => [list!, new(place.Keys[^1])],
+                ("home", _) => [new("Home")],
+                _ => [new(DestinationLabel(ActiveItemId))],
+            };
+            var organization = BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? BlockData.Account.Organizations[0];
+            return new(trail, railLabels ? NavRail.Initials(trail[0].Label) : null, organization.Mark, organization.Name, EventCallback.Factory.Create<string>(this, GoAsync));
+        }
+    }
+    private PageScope Scope => route switch
+    {
+        ShellRoute.Record record => new(new ShellRoute.List(record.Dest).Path, DestinationLabel(record.Dest), EventCallback.Factory.Create<string>(this, GoAsync), Record: record.Id),
+        ShellRoute.Place place => new(new ShellRoute.List(place.Dest).Path, DestinationLabel(place.Dest), EventCallback.Factory.Create<string>(this, GoAsync), place.Tree, place.Keys),
+        ShellRoute.List list => new(list.Path, DestinationLabel(list.Dest), EventCallback.Factory.Create<string>(this, GoAsync)),
+        _ => new(string.Empty, string.Empty, EventCallback.Factory.Create<string>(this, GoAsync)),
+    };
     private ShellNavigationViewModel NavigationModel => PackNavigationMapper.Map(WithCampusTasks(packNavigation ?? Navigation), ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
     // The rail lists the current organization's destinations as one flat list: every item of every workspace it holds.
     private NavRailModel RailModel
@@ -217,7 +261,7 @@
                 .Where(workspace => railWorkspaceIds is null || railWorkspaceIds.Contains(workspace.Id, StringComparer.Ordinal))
                 .SelectMany(workspace => workspace.Groups.SelectMany(group => group.Items))
                 .Select(item => new NavRailDestination(item.Id, item.Label)).ToArray();
-            return new(BlockData.Account, organizationId, destinations, activeItemId, railLabels,
+            return new(BlockData.Account, organizationId, destinations, ActiveItemId, railLabels,
                 EventCallback.Factory.Create<string>(this, NavigateAsync),
                 EventCallback.Factory.Create<string>(this, ChooseOrganizationAsync),
                 EventCallback.Factory.Create<bool>(this, SetRailLabelsAsync));
@@ -334,13 +378,29 @@
         return NavigateAsync("home");
     }
 
-    private async Task NavigateAsync(string id)
+    private Task NavigateAsync(string id) => GoAsync(NavRail.DestinationHref(id));
+
+    // Navigation pushes a history entry; Back and Forward come back through LocationChanged, which reads the page from the path.
+    private Task GoAsync(string href)
     {
-        activeItemId = id;
+        route = ShellRoute.Parse(href);
         selectedRowId = null;
         selectedDefinition = null;
-        ReplaceAddress();
-        await Task.CompletedTask;
+        var retained = Retained(QueryHelpers.ParseQuery(BrowserNavigation.ToAbsoluteUri(BrowserNavigation.Uri).Query), "selected");
+        BrowserNavigation.NavigateTo(retained.Count == 0 ? href : $"{href}?{string.Join('&', retained)}");
+        return Task.CompletedTask;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        var uri = new Uri(args.Location);
+        var next = ShellRoute.Parse(uri.AbsolutePath);
+        if (next == route) return;
+        route = next;
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        selectedRowId = query.TryGetValue("selected", out var selected) && WorkshopItemIds(packNavigation).Contains(ActiveItemId) ? selected.ToString() : null;
+        selectedDefinition = null;
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private async Task TogglePanelAsync(string id)
@@ -378,16 +438,17 @@
             openPanelIds = address.HasPanelState
                 ? address.OpenPanelIds.Where(DeclaredPanels(navigation).Contains).ToArray()
                 : navigation.PanelSet?.Where(panel => panel.DefaultOpen).Select(panel => panel.Id).ToArray() ?? [];
-            activeItemId = address.ItemId is { } itemId && (itemId is "assets" or "tasks" or "home" || DeclaredItemIds(navigation).Contains(itemId, StringComparer.Ordinal))
-                ? itemId : "assets";
-            selectedRowId = WorkshopItemIds(packNavigation).Contains(activeItemId) ? address.SelectedRowId : null;
+            route = ShellRoute.Parse(new Uri(BrowserNavigation.Uri).AbsolutePath);
+            navigationSettled = true;
+            selectedRowId = WorkshopItemIds(packNavigation).Contains(ActiveItemId) ? address.SelectedRowId : null;
             selectedDefinition = null;
-            if (address.ItemId is not null || address.SelectedRowId is not null || address.HasPanelState) ReplaceAddress();
+            if (address.HasItem || address.SelectedRowId is not null || address.HasPanelState) ReplaceAddress();
         }
         catch (OperationCanceledException) when (navigationCancellation.IsCancellationRequested) { }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
         {
             navigationError = "Unable to load application navigation. Retry the request.";
+            navigationSettled = true;
         }
     }
 
@@ -416,6 +477,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        BrowserNavigation.LocationChanged -= OnLocationChanged;
         navigationCancellation.Cancel();
         navigationCancellation.Dispose();
         if (viewportModule is not null)
@@ -432,6 +494,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        route = ShellRoute.Parse(new Uri(BrowserNavigation.Uri).AbsolutePath);
+        BrowserNavigation.LocationChanged += OnLocationChanged;
         await LoadNavigationAsync();
         try
         {
@@ -465,13 +529,13 @@
         return string.IsNullOrEmpty(title) ? row.Id : title;
     }
 
-    private sealed record ChromeAddress(string? ItemId, string? SelectedRowId, IReadOnlyList<string> OpenPanelIds, bool HasPanelState, string? Surface, string? ProposalId);
+    private sealed record ChromeAddress(bool HasItem, string? SelectedRowId, IReadOnlyList<string> OpenPanelIds, bool HasPanelState, string? Surface, string? ProposalId);
 
     private ChromeAddress ReadAddress()
     {
         var query = QueryHelpers.ParseQuery(BrowserNavigation.ToAbsoluteUri(BrowserNavigation.Uri).Query);
         return new(
-            query.TryGetValue("item", out var item) ? item.ToString() : null,
+            query.ContainsKey("item"),
             query.TryGetValue("selected", out var selected) ? selected.ToString() : null,
             query.TryGetValue("panels", out var panels) ? panels.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries) : [],
             query.ContainsKey("panels"),
@@ -479,17 +543,19 @@
             query.TryGetValue("proposal", out var proposal) && proposal.ToString().Length > 0 ? proposal.ToString() : null);
     }
 
+    private static List<string> Retained(Dictionary<string, Microsoft.Extensions.Primitives.StringValues> query, params string[] dropped) => query
+        .Where(pair => !dropped.Contains(pair.Key))
+        .SelectMany(pair => pair.Value, (pair, value) => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value!)}")
+        .ToList();
+
     private void ReplaceAddress()
     {
         var uri = BrowserNavigation.ToAbsoluteUri(BrowserNavigation.Uri);
-        var retained = QueryHelpers.ParseQuery(uri.Query)
-            .Where(pair => pair.Key is not ("item" or "selected" or "panels"))
-            .SelectMany(pair => pair.Value, (pair, value) => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value!)}")
-            .ToList();
-        retained.Add($"item={Uri.EscapeDataString(activeItemId)}");
+        // In-page state replaces the current entry: the path is the page's (GoAsync pushes it); the query keeps the panels and selection.
+        var retained = Retained(QueryHelpers.ParseQuery(uri.Query), "item", "selected", "panels");
         if (selectedRowId is not null) retained.Add($"selected={Uri.EscapeDataString(selectedRowId)}");
         if (openPanelIds.Count > 0) retained.Add($"panels={Uri.EscapeDataString(string.Join(',', openPanelIds))}");
-        var target = new Uri($"{uri.GetLeftPart(UriPartial.Path)}?{string.Join('&', retained)}{uri.Fragment}");
+        var target = new Uri($"{uri.GetLeftPart(UriPartial.Path)}{(retained.Count == 0 ? "" : "?" + string.Join('&', retained))}{uri.Fragment}");
         if (Uri.Compare(uri, target, UriComponents.AbsoluteUri, UriFormat.UriEscaped, StringComparison.Ordinal) == 0) return;
         BrowserNavigation.NavigateTo(target.AbsoluteUri, replace: true);
     }

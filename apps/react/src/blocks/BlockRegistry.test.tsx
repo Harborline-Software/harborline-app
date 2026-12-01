@@ -19,9 +19,8 @@ it('draws the Campus tasks page solely as ordered blocks with its fixture record
   ])
   const view = container.querySelector('[data-block-view="list"]')!
   expect(Array.from(view.children, node => [node.getAttribute('data-block-id'), node.getAttribute('data-block-kind')])).toEqual([['places', 'layout.list'], ['systems', 'layout.list'], ['rows', 'layout.list']])
-  expect(view.querySelector('[data-block-id=places]')!.textContent).toContain('North Hall | 2')
-  expect(view.querySelector('[data-block-id=places]')!.textContent).toContain('Library | 2')
-  expect(view.querySelector('[data-block-id=places]')!.textContent).toContain('Science Center | 1')
+  // By place lists the top of the location tree (campus); the buildings are a level down, on each campus's place page.
+  expect([...view.querySelectorAll('[data-block-id=places] p')].map(row => row.textContent)).toEqual(['North Campus | 4', 'South Campus | 1'])
   expect(view.querySelector('[data-block-id=systems]')!.textContent).toContain('HVAC | 2')
   expect(view.querySelector('[data-block-id=systems]')!.textContent).toContain('Electrical | 2')
   expect(view.querySelector('[data-block-id=systems]')!.textContent).toContain('Heating | 1')
@@ -43,7 +42,7 @@ it('switches views and refuses an unknown nested block through the same registry
 })
 
 it('reads the prototype kind catalogue', () => {
-  expect(blockKinds).toEqual(["measure.summary", "layout.table", "layout.board", "layout.map", "layout.list", "layout.views", "record.details", "harness.welcome", "text.runs", "page.header", "page.feature", "navigator.tree", "capture.field", "layout.calendar", "layout.files", "helm.widget", "people.profile", "note.list", "note.start", "note.room", "people.org", "people.conversation", "measure.chart", "layout.timeline", "layout.pivot", "record.activity", "record.path", "nav.shortcuts", "media.image", "media.embed", "layout.tabs", "harness.ask", "form.section", "filter.bar", "nav.rail", "nav.bar", "harness.report"])
+  expect(blockKinds).toEqual(["measure.summary", "layout.table", "layout.board", "layout.map", "layout.list", "layout.views", "record.details", "harness.welcome", "text.runs", "page.header", "page.feature", "navigator.tree", "capture.field", "layout.calendar", "layout.files", "helm.widget", "people.profile", "note.list", "note.start", "note.room", "people.org", "people.conversation", "measure.chart", "layout.timeline", "layout.pivot", "record.activity", "record.path", "nav.shortcuts", "media.image", "media.embed", "layout.tabs", "harness.ask", "form.section", "filter.bar", "nav.rail", "nav.bar", "harness.report", "banner.title"])
 })
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); window.history.replaceState({}, '', '/') })
@@ -54,6 +53,6 @@ it('opens Tasks from the rail', async () => {
   fireEvent.click(screen.getByRole('link', { name: 'Tasks' }))
   await waitFor(() => expect(Array.from(container.querySelectorAll('main .happ-page > [data-block-kind]'), node => node.getAttribute('data-block-kind'))).toEqual(['page.header', 'layout.views']))
   expect(container.querySelector('[data-block-view="list"] > [data-block-kind="layout.list"]')).toBeTruthy()
-  expect(container.querySelector('[data-block-id="places"]')?.outerHTML).toBe('<div data-block-id="places" data-block-kind="layout.list"><div class="hl-card" data-hl-variant="outlined" data-hl-padding="md" data-hl-orientation="vertical" data-hl-separators="false"><h2 class="hl-card__title">By place</h2><div class="hl-card__content" data-hl-flex="false" data-hl-padding="md"><p>North Hall | 2</p><p>Library | 2</p><p>Science Center | 1</p></div></div></div>')
+  expect(container.querySelector('[data-block-id="places"]')?.outerHTML).toBe('<div data-block-id="places" data-block-kind="layout.list"><div class="hl-card" data-hl-variant="outlined" data-hl-padding="md" data-hl-orientation="vertical" data-hl-separators="false"><h2 class="hl-card__title">By place</h2><div class="hl-card__content" data-hl-flex="false" data-hl-padding="md"><p><a href="/tasks/place/loc/North%20Campus">North Campus | 4</a></p><p><a href="/tasks/place/loc/South%20Campus">South Campus | 1</a></p></div></div></div>')
   expect(container.querySelector('[data-pane="navigation"] a[aria-current="page"]')?.textContent).toBe('Tasks')
 })

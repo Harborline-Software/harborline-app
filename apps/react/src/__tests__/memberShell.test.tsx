@@ -39,7 +39,7 @@ async function mountMember(member: string, request: ReturnType<typeof shellFetch
   vi.stubEnv('VITE_FORMS_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://localhost:7308')
-  window.history.replaceState({}, '', `/?item=${member}`)
+  window.history.replaceState({}, '', `/${member}`)
   vi.stubGlobal('fetch', request)
   const { App } = await import('../App')
   return render(<App />)

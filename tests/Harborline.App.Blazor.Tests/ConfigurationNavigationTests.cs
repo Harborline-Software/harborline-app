@@ -56,7 +56,7 @@ public sealed class ConfigurationNavigationTests : BunitContext
     {
         var (result, handler) = Mount("configuration-navigation.json");
 
-        var item = result.Find("a[href='/workspaces/configuration.activation']");
+        var item = result.Find("a[href='/configuration.activation']");
         Assert.Equal("Activation", item.TextContent.Trim());
         item.Click();
 
@@ -72,7 +72,7 @@ public sealed class ConfigurationNavigationTests : BunitContext
         var (result, handler) = Mount("configuration-navigation-without-operate.json");
 
         Assert.Empty(result.FindAll("[data-switcher]"));
-        Assert.Empty(result.FindAll("a[href='/workspaces/configuration.activation']"));
+        Assert.Empty(result.FindAll("a[href='/configuration.activation']"));
         Assert.DoesNotContain("configuration.activation", result.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("Effective generation:", result.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("/api/local-node/configuration/effective", handler.Paths);

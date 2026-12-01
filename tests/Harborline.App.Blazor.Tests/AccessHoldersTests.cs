@@ -32,10 +32,10 @@ public sealed class AccessHoldersTests(ITestOutputHelper output) : BunitContext
         result.WaitForAssertion(() => Assert.Contains("Holders", result.Markup, StringComparison.Ordinal));
         // The nav.rail block lists every declared destination flat: no workspace switcher.
         Assert.Empty(result.FindAll("[data-switcher]"));
-        var item = result.Find("[data-pane='navigation'] a[href='/workspaces/access.holders']");
+        var item = result.Find("[data-pane='navigation'] a[href='/access.holders']");
         Assert.Equal("Holders", item.TextContent.Trim());
         item.Click();
-        Assert.Equal("Holders", result.Find(".happ-breadcrumb").TextContent.Trim());
+        Assert.Equal("Holders", result.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
         return result;
     }
     [Fact]

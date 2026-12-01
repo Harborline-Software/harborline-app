@@ -20,7 +20,7 @@ async function mount(request: typeof fetch) {
   // The nav.rail block lists every declared destination flat: no workspace switcher.
   expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
   const item = await screen.findByRole('link', { name: 'Holders' })
-  expect(item).toHaveAttribute('href', '/workspaces/access.holders')
+  expect(item).toHaveAttribute('href', '/access.holders')
   await act(async () => item.click())
   return result
 }

@@ -81,7 +81,7 @@ public sealed class ProposalNavigationTests : BunitContext
     {
         var (result, handler) = Mount("proposal-navigation.json");
 
-        var item = result.Find("a[href='/workspaces/configuration.proposal']");
+        var item = result.Find("a[href='/configuration.proposal']");
         Assert.Equal("Proposed change", item.TextContent.Trim());
         item.Click();
 
@@ -100,12 +100,12 @@ public sealed class ProposalNavigationTests : BunitContext
     {
         var (result, handler) = Mount("proposal-navigation-without-author.json");
 
-        Assert.Empty(result.FindAll("a[href='/workspaces/configuration.proposal']"));
+        Assert.Empty(result.FindAll("a[href='/configuration.proposal']"));
         Assert.DoesNotContain("configuration.proposal", result.Markup, StringComparison.Ordinal);
         // The workspace itself survives: the api scopes the two entries separately, so an operator who
         // cannot author still reaches activation.
         Assert.Equal("Activation",
-            result.Find("a[href='/workspaces/configuration.activation']").TextContent.Trim());
+            result.Find("a[href='/configuration.activation']").TextContent.Trim());
         Assert.DoesNotContain(handler.Paths, path => path.Contains("/proposals/", StringComparison.Ordinal));
     }
 

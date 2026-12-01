@@ -1,6 +1,7 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
 @using Harborline.UIAdapters.Blazor.Components.Layout
 @using Harborline.UIAdapters.Blazor.Components.Feedback
+@using Harborline.UIAdapters.Blazor.Components.Buttons
 
 @* A pane with no blocks draws its empty zone, as the prototype's paneBlocks(pane, x, 'empty') does. *@
 @if (Page.Blocks.Count == 0)
@@ -25,33 +26,124 @@
 
 @code {
     [Parameter, EditorRequired] public BlockPage Page { get; set; } = default!;
+    /// <summary>The page's chosen view, shared by its list.head switch and its layout.views block; a nested registry gets its page's.</summary>
+    [Parameter] public string? View { get; set; }
+    [Parameter] public EventCallback<string> ViewChanged { get; set; }
+    [CascadingParameter] public PageScope? Scope { get; set; }
+
+    private string? ownView;
+    private string? CurrentView => ViewChanged.HasDelegate ? View : ownView;
+    private Task ChooseView(string view)
+    {
+        if (ViewChanged.HasDelegate) return ViewChanged.InvokeAsync(view);
+        ownView = view;
+        return Task.CompletedTask;
+    }
+
+    private PageScope Here => Scope ?? new(string.Empty, Page.Many ?? string.Empty, default);
+    private IEnumerable<TaskRecord> Rows => Page.Records.Where(record => Here.Tree is not { } tree || Here.Keys is not { } keys
+        || keys.Select((key, index) => (key, index)).All(pair => record.On(tree).Count > pair.index && record.On(tree)[pair.index] == pair.key));
+
     private IReadOnlyDictionary<string, RenderFragment<BlockDefinition>> Renderers => new Dictionary<string, RenderFragment<BlockDefinition>>
     {
         ["page.header"] = Header,
         ["layout.list"] = List,
         ["layout.views"] = Views,
+        ["record.details"] = Details,
         ["nav.rail"] = Rail,
-        ["nav.shortcuts"] = Shortcuts,
+        ["banner.title"] = Title,
         ["nav.bar"] = Bar,
     };
     private static RenderFragment<BlockDefinition> Rail => _ => @<NavRail />;
+    private static RenderFragment<BlockDefinition> Title => _ => @<BannerTitle />;
     private static RenderFragment<BlockDefinition> Bar => block => @<NavBar Bind="@block.Bind" />;
-    private static RenderFragment<BlockDefinition> Shortcuts => block => @<NavShortcuts Bind="@block.Bind" />;
-    private RenderFragment<BlockDefinition> Views => block => @<BlockViews Block="@block" Records="@Page.Records" />;
-    private RenderFragment<BlockDefinition> Header => block => @<HarborlinePage Title="@(block.Title ?? string.Empty)" />;
+
+    // A link the Shell follows in place: Go pushes the address.
+    private RenderFragment Go(string href, string text) => @<a href="@href" @onclick="() => Here.Go.InvokeAsync(href)" @onclick:preventDefault>@text</a>;
+
+    private RenderFragment<BlockDefinition> Views => block => @<BlockViews Block="@block" Page="@Page" View="@CurrentView" ViewChanged="@ChooseView" />;
+
+    // page.header, by its binding: list.head (the prototype's list.head: title with count or, over a place, the summary line, the
+    // view switch, and the place crumb, the prototype's list.crumb, in its lead slot), record.head (the record's name) and
+    // route.not-found (the refusal). Mirrors Header in apps/react/src/blocks/BlockRegistry.tsx.
+    private RenderFragment<BlockDefinition> Header => block => block.Bind switch
+    {
+        ["text", "record.head"] => @<HarborlinePage Title="@(Page.Records.FirstOrDefault(record => record.Id == Here.Record)?.Title ?? Here.Record ?? string.Empty)" />,
+        ["text", "route.not-found"] => @<HarborlinePage Title="@(block.Title ?? string.Empty)"><p role="note">route.not_found: Nothing is at @Here.Missing</p></HarborlinePage>,
+        ["text", "list.head"] => ListHead(block),
+        _ => @<HarborlinePage Title="@(block.Title ?? string.Empty)" />,
+    };
+
+    private RenderFragment ListHead(BlockDefinition block)
+    {
+        var rows = Rows.ToArray();
+        var views = Page.Blocks.FirstOrDefault(candidate => candidate.Kind == "layout.views")?.Display?.Views ?? [];
+        (string Tree, IReadOnlyList<string> Keys)? place = Here.Tree is { } tree && Here.Keys is { Count: > 0 } keys ? (tree, keys) : null;
+        var word = (rows.Length == 1 ? Page.One : Page.Many?.ToLowerInvariant()) ?? string.Empty;
+        string? summary = place is { } at
+            ? string.Join(" · ", new[] { Page.Trees?.GetValueOrDefault(at.Tree)?.Levels.ElementAtOrDefault(at.Keys.Count - 1), $"{rows.Length} {word}", at.Keys.Count > 1 ? at.Keys[^2] : null }.Where(part => !string.IsNullOrEmpty(part)))
+            : null;
+        RenderFragment? subtitle = summary is null ? null : @<p class="happ-head__sub">@summary</p>;
+        return @<div class="happ-head">
+            @if (place is { } crumb)
+            {
+                <nav class="happ-crumb" aria-label="@(crumb.Tree == "sys" ? "System" : "Location")">
+                    @Go(Here.Base, Here.Title)
+                    @for (var index = 0; index < crumb.Keys.Count - 1; index++)
+                    {
+                        var depth = index + 1;
+                        <span aria-hidden="true">›</span>@Go(PageScope.PlaceHref(Here.Base, crumb.Tree, crumb.Keys.Take(depth)), crumb.Keys[index])
+                    }
+                </nav>
+            }
+            <HarborlinePage Title="@(place is { } named ? named.Keys[^1] : block.Title ?? Here.Title)" Subtitle="@subtitle">
+                <Actions>
+                    <span class="happ-head__ctl">
+                        @if (place is null)
+                        {
+                            <span class="happ-head__n">@rows.Length</span>
+                        }
+                        @if (views.Count > 0)
+                        {
+                            <HarborlineSegmentedControl AccessibleName="View" Size="SegmentedControlSize.Sm" Options="@views.Select(view => new SegmentedOption(view.Id, view.Label)).ToArray()"
+                                                        Value="@(CurrentView ?? views[0].Id)" ValueChanged="@ChooseView" />
+                        }
+                    </span>
+                </Actions>
+            </HarborlinePage>
+        </div>;
+    }
+
     private RenderFragment<BlockDefinition> List => block => @<HarborlineCard>
         <HarborlineCardTitle Level="2">@block.Title</HarborlineCardTitle>
         <HarborlineCardContent>
             @if (block.Bind is ["query", "list.records"])
             {
-                @foreach (var record in Page.Records) { <p>@record.Title | @record.Status</p> }
+                @foreach (var record in Rows) { <p>@Go($"{Here.Base}/{Uri.EscapeDataString(record.Id)}", record.Title) | @record.Status</p> }
             }
             else if (block.Bind is ["query", "list.by-tree"] && block.Display?.Tree is "loc" or "sys")
             {
-                @foreach (var group in Page.Records.GroupBy(record => block.Display.Tree == "loc" ? record.Loc : record.Sys))
-                { <p>@group.Key | @group.Count()</p> }
+                // The next level of the tree below this page: under the place on the same tree, else from the tree's top.
+                var tree = block.Display.Tree;
+                IReadOnlyList<string> at = Here.Tree == tree ? Here.Keys ?? [] : [];
+                var groups = Rows.Where(record => record.On(tree).Count > at.Count).GroupBy(record => record.On(tree)[at.Count]).ToArray();
+                @if (groups.Length == 0) { <p>Nothing below this place.</p> }
+                @foreach (var group in groups)
+                { <p>@Go(PageScope.PlaceHref(Here.Base, tree, [.. at, group.Key]), $"{group.Key} | {group.Count()}")</p> }
             }
             else { <p role="note">Unsupported list binding for @block.Id</p> }
         </HarborlineCardContent>
     </HarborlineCard>;
+
+    private RenderFragment<BlockDefinition> Details => block => Page.Records.FirstOrDefault(candidate => candidate.Id == Here.Record) is not { } record
+        ? @<p role="note">record.details has no record</p>
+        : @<HarborlineCard>
+            <HarborlineCardTitle Level="2">@block.Title</HarborlineCardTitle>
+            <HarborlineCardContent><dl>
+                @foreach (var (term, value) in new[] { ("Status", record.Status), (Page.Trees?.GetValueOrDefault("loc")?.Label ?? "loc", string.Join(" › ", record.Loc)), (Page.Trees?.GetValueOrDefault("sys")?.Label ?? "sys", string.Join(" › ", record.Sys)) })
+                {
+                    <div><dt>@term</dt><dd>@value</dd></div>
+                }
+            </dl></HarborlineCardContent>
+        </HarborlineCard>;
 }

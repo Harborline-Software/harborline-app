@@ -3,13 +3,14 @@
 
 @if (Current is { } current)
 {
-    @if (Views.Count > 1)
+    @* A page with a list.head carries the view switch in its head, as the prototype does; without one the views block keeps its own. *@
+    @if (!Headed && Views.Count > 1)
     {
         <HarborlineSegmentedControl AccessibleName="@(string.IsNullOrWhiteSpace(Block.Title) ? "Views" : Block.Title)"
             Options="@Views.Select(view => new SegmentedOption(view.Id, view.Label)).ToArray()"
-            Value="@current.Id" ValueChanged="@(value => selected = value)" />
+            Value="@current.Id" ValueChanged="@ViewChanged" />
     }
-    <div data-block-view="@current.Id"><BlockRegistry Page="@(new BlockPage(Block.Id, current.Blocks, Records))" /></div>
+    <div data-block-view="@current.Id"><BlockRegistry Page="@(Page with { Id = Block.Id, Blocks = current.Blocks })" /></div>
 }
 else
 {
@@ -18,8 +19,10 @@ else
 
 @code {
     [Parameter, EditorRequired] public BlockDefinition Block { get; set; } = default!;
-    [Parameter, EditorRequired] public IReadOnlyList<TaskRecord> Records { get; set; } = [];
-    private string? selected;
+    [Parameter, EditorRequired] public BlockPage Page { get; set; } = default!;
+    [Parameter] public string? View { get; set; }
+    [Parameter] public EventCallback<string> ViewChanged { get; set; }
     private IReadOnlyList<BlockView> Views => Block.Display?.Views ?? [];
-    private BlockView? Current => Views.FirstOrDefault(view => view.Id == selected) ?? Views.FirstOrDefault();
+    private BlockView? Current => Views.FirstOrDefault(view => view.Id == View) ?? Views.FirstOrDefault();
+    private bool Headed => Page.Blocks.Any(candidate => candidate is { Kind: "page.header", Bind: ["text", "list.head"] });
 }

@@ -70,7 +70,7 @@ it('a caller holding packages:author reaches the proposed-change surface from th
   const { request } = await mount(navigation)
 
   const item = await screen.findByRole('link', { name: 'Proposed change' })
-  expect(item).toHaveAttribute('href', '/workspaces/configuration.proposal')
+  expect(item).toHaveAttribute('href', '/configuration.proposal')
   await act(async () => item.click())
 
   // The existing T-461 surface, rendering the released detail through the shared SchemaForm exactly
@@ -89,7 +89,7 @@ it('a caller without packages:author is not shown the proposed-change entry, and
   // The workspace itself survives: the api scopes the two entries separately, so an operator who
   // cannot author still reaches activation.
   expect(await screen.findByRole('link', { name: 'Activation' }))
-    .toHaveAttribute('href', '/workspaces/configuration.activation')
+    .toHaveAttribute('href', '/configuration.activation')
 })
 
 it('no proposed-change request is made for a caller the api did not offer the entry', async () => {

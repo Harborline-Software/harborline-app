@@ -24,7 +24,7 @@ public sealed class ShellResizeTests : BunitContext
     {
         var shell = RenderShell();
         Assert.Equal([("End sidebar", "false"), ("Bottom panel", "false"), ("End panel", "false")], Switches(shell));
-        Assert.Equal(["nav.shortcuts", "nav.bar"], shell.FindAll("[data-pane='banner'] [data-block-kind]").Select(block => block.GetAttribute("data-block-kind")!));
+        Assert.Equal(["banner.title", "nav.bar"], shell.FindAll("[data-pane='banner'] [data-block-kind]").Select(block => block.GetAttribute("data-block-kind")!));
         Assert.NotNull(shell.Find("[data-pane='banner'] [role='group'][aria-label='Layout']"));
     }
 

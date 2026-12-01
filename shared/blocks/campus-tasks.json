@@ -75,38 +75,80 @@
       "id": "task-1",
       "title": "Inspect air handler",
       "status": "Open",
-      "loc": "North Hall",
-      "sys": "HVAC"
+      "loc": [
+        "North Campus",
+        "North Hall"
+      ],
+      "sys": [
+        "HVAC"
+      ]
     },
     {
       "id": "task-2",
       "title": "Repair lighting",
       "status": "Open",
-      "loc": "Library",
-      "sys": "Electrical"
+      "loc": [
+        "North Campus",
+        "Library"
+      ],
+      "sys": [
+        "Electrical"
+      ]
     },
     {
       "id": "task-3",
       "title": "Replace filter",
       "status": "In progress",
-      "loc": "North Hall",
-      "sys": "HVAC"
+      "loc": [
+        "North Campus",
+        "North Hall"
+      ],
+      "sys": [
+        "HVAC"
+      ]
     },
     {
       "id": "task-4",
       "title": "Test emergency power",
       "status": "Open",
-      "loc": "Library",
-      "sys": "Electrical"
+      "loc": [
+        "North Campus",
+        "Library"
+      ],
+      "sys": [
+        "Electrical"
+      ]
     },
     {
       "id": "task-5",
       "title": "Check boiler",
       "status": "Open",
-      "loc": "Science Center",
-      "sys": "Heating"
+      "loc": [
+        "South Campus",
+        "Science Center"
+      ],
+      "sys": [
+        "Heating"
+      ]
     }
   ],
   "title": "Tasks",
-  "list": "todo"
+  "list": "todo",
+  "one": "task",
+  "many": "Tasks",
+  "trees": {
+    "loc": {
+      "label": "Location",
+      "levels": [
+        "Campus",
+        "Building"
+      ]
+    },
+    "sys": {
+      "label": "System",
+      "levels": [
+        "System"
+      ]
+    }
+  }
 }
