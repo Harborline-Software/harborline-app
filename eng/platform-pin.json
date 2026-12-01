@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "Harborline-Software/harborline-platform",
-  "commit": "eda5e62976c1e6d8aafe12e06ba0d3bcd2cbc26e",
-  "recordedAt": "2026-09-24 (T-243 RC1: platform origin/main commit eda5e629, T-705 D3, moves the SDK and Microsoft package pins to 11.0.100-rc.1.26425.128; supersedes the T-461 pin at 7176ab5a)",
+  "commit": "47a42182f07b47d23547a094f03990df9260fb37",
+  "recordedAt": "2026-12-01 (T-1317 app-merge-chain: platform origin/main commit 47a42182, the platform#609 merge that adds app-shell revision 7; supersedes the T-243 RC1 pin at eda5e629)",
   "why": [
     "Both app lanes consume the platform's UI packages from a local feed built out of a sibling",
     "platform checkout. The feed directories are gitignored, so a clean CI runner had no package",
