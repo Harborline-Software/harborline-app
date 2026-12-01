@@ -29,7 +29,8 @@ public sealed class ShellPaneTests : BunitContext
         Assert.Equal("false", endPanel.GetAttribute("aria-pressed"));
         endPanel.Click();
         Assert.Equal(["navigation", "banner", "main", "end-panel"], Panes(shell));
-        Assert.Equal("Pilot", shell.Find("[data-pane='end-panel'] [data-panel-id='pilot'] h2").TextContent);
+        Assert.Equal(["Pilot"], shell.FindAll("[data-pane='end-panel'] [role='tab']").Select(tab => tab.TextContent));
+        Assert.Contains("Pilot sees what you see", shell.Find("[data-pane='end-panel'] [data-panel-id='pilot']").TextContent, StringComparison.Ordinal);
         Assert.Null(shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay"));
     }
 
@@ -54,10 +55,11 @@ public sealed class ShellPaneTests : BunitContext
         var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
 
         var notes = shell.WaitForElement("[data-panel-id='notes']");
-        Assert.Equal(["H2", "BUTTON", "SECTION"], notes.Children.Select(child => child.TagName));
-        Assert.Equal("panels.notes", notes.Children[0].TextContent);
-        Assert.Equal("happ-pilot", notes.Children[2].ClassName);
-        Assert.Equal("<p>panels.notes: This application surface is not available in this version.</p>", notes.Children[2].InnerHtml);
+        // The End panel's tab strip names the panel; its body sits directly in the panel.
+        Assert.Equal(["SECTION"], notes.Children.Select(child => child.TagName));
+        Assert.Equal("panels.notes", shell.Find("[data-pane='end-panel'] [role='tab'][aria-selected='true']").TextContent);
+        Assert.Equal("happ-pilot", notes.Children[0].ClassName);
+        Assert.Equal("<p>panels.notes: This application surface is not available in this version.</p>", notes.Children[0].InnerHtml);
     }
 
     [Fact]

@@ -222,9 +222,10 @@ public sealed class PackNavigationTests : BunitContext
         Assert.Equal($"panels.{panel.Id}.toggle", panel.Binding);
         Assert.Null(declaration.ModeSwitch);
         var inspector = shell.Find("[data-panel-id='inspector']");
-        Assert.Equal(new[] { "H2", "BUTTON", "P", "SECTION" }, inspector.Children.Select(child => child.TagName));
-        Assert.Equal("Inspection · follows selection", inspector.Children[2].TextContent);
-        Assert.Equal("Definition inspector", inspector.Children[3].GetAttribute("aria-label"));
+        // The End panel's tab strip names the panel; its body sits directly in the panel.
+        Assert.Equal(new[] { "P", "SECTION" }, inspector.Children.Select(child => child.TagName));
+        Assert.Equal("Inspection · follows selection", inspector.Children[0].TextContent);
+        Assert.Equal("Definition inspector", inspector.Children[1].GetAttribute("aria-label"));
         Assert.Null(inspector.QuerySelector(".happ-pilot"));
         var address = QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query);
         // One implicit facet and one open record: the selected definition in this bounded fixture.
@@ -233,7 +234,7 @@ public sealed class PackNavigationTests : BunitContext
              address["selected"].ToString(), inspector.QuerySelector("[role='tablist']") is null ? "default" : null,
              Assert.Single(shell.FindAll("[data-pane='end-panel'] [data-panel-id]")).GetAttribute("data-panel-id"),
              shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay")));
-        Assert.Equal(inspectorLabel, inspector.QuerySelector("h2")!.TextContent);
+        Assert.Equal(inspectorLabel, shell.Find("[data-pane='end-panel'] [role='tab'][aria-selected='true']").TextContent);
         Assert.Equal(new[] { "inspection@1.0.0" }, inspector.QuerySelectorAll("[aria-label='Definition inspector'] h3").Select(heading => heading.TextContent == "Inspection" ? "inspection@1.0.0" : null));
         Assert.Equal("inspector", address["panels"].ToString());
         // The address asked for an undeclared Pilot panel: it is dropped, and nothing offers it.

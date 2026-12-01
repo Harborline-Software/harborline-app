@@ -9,6 +9,7 @@ import { NavRail } from './NavRail'
 import { BannerTitle, follow } from './BannerTitle'
 import { NavBar } from './NavBar'
 import emptyPane from '../../../../shared/blocks/empty-pane.json'
+import endPanel from '../../../../shared/blocks/end-panel.json'
 import banner from '../../../../shared/blocks/banner.json'
 import type { Tree } from '../navigation/route'
 import '../../../../shared/blocks/list-head.css'
@@ -34,6 +35,10 @@ export const navigationPage: BlockPage = navigation
 export const bannerPage: BlockPage = banner
 /** The layout of a pane the app has nothing for yet (End sidebar, Bottom panel, an End panel with no declared panel): its empty zone. */
 export const emptyPanePage: BlockPage = emptyPane
+/** The End panel's head: its tab strip (panel.tabs). */
+export const endPanelPage: BlockPage = endPanel
+/** A pane's layout with its blocks for this rail state: a block whose options.showWhen is rail-hidden draws only while the rail is hidden. */
+export const forRail = (page: BlockPage, railShown: boolean): BlockPage => ({ ...page, blocks: page.blocks.filter(block => !railShown || block.options?.showWhen !== 'rail-hidden') })
 
 /**
  * Where a page is: the list's address and name, and the place, record or refused address it shows. The host supplies it from

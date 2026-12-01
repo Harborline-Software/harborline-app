@@ -38,7 +38,8 @@ public sealed class ShellResizeTests : BunitContext
         Switch(shell, "Bottom panel").Click();
         Assert.Contains("Nothing here yet", shell.Find("[data-pane='bottom-panel']").TextContent, StringComparison.Ordinal);
         Switch(shell, "End panel").Click();
-        Assert.Equal("Pilot", shell.Find("[data-pane='end-panel'] [data-panel-id='pilot'] h2").TextContent);
+        Assert.Equal(["Pilot"], shell.FindAll("[data-pane='end-panel'] [role='tab']").Select(tab => tab.TextContent));
+        Assert.Contains("Pilot sees what you see", shell.Find("[data-pane='end-panel'] [data-panel-id='pilot']").TextContent, StringComparison.Ordinal);
         Assert.Equal([("End sidebar", "true"), ("Bottom panel", "true"), ("End panel", "true")], Switches(shell));
         Assert.Equal(["navigation", "banner", "main", "end-sidebar", "end-panel", "bottom-panel"], Panes(shell));
 
@@ -77,22 +78,23 @@ public sealed class ShellResizeTests : BunitContext
         Assert.Contains("--hl-app-shell-rail-size-labeled: 360px", style, StringComparison.Ordinal);
         Assert.Contains("--hl-app-shell-panel-size: 496px", style, StringComparison.Ordinal);
         Assert.Contains("--hl-app-shell-bottom-size: 120px", style, StringComparison.Ordinal);
-        Assert.Equal("""{"sizes":{"rail":360,"end-panel":496,"bottom-panel":120},"railLabels":true}""", Saved());
+        Assert.Equal("""{"sizes":{"rail":360,"end-panel":496,"bottom-panel":120},"railLabels":true,"railShown":true}""", Saved());
 
         Handle(shell, "end-panel").DoubleClick();
         Assert.Equal("480", Handle(shell, "end-panel").GetAttribute("aria-valuenow"));
     }
 
     [Fact]
-    public void The_rail_handle_and_the_rail_switch_share_one_railLabels_state()
+    public void The_rail_handle_folds_the_rail_to_compact_and_unfolds_it_at_180_keeping_the_rail_shown()
     {
         var shell = RenderShell();
         Handle(shell, "rail").KeyDown(new KeyboardEventArgs { Key = "Home" });
         Assert.Equal("false", shell.Find("[data-revision='7']").GetAttribute("data-rail-labels"));
-        Assert.Equal("false", shell.Find("[data-pane='navigation'] button[aria-label='Navigation']").GetAttribute("aria-pressed"));
+        Assert.NotEmpty(shell.FindAll("[data-pane='navigation']"));
         Assert.False(JsonDocument.Parse(Saved()).RootElement.GetProperty("railLabels").GetBoolean());
-        shell.Find("[data-pane='navigation'] button[aria-label='Navigation']").Click();
+        Handle(shell, "rail").KeyDown(new KeyboardEventArgs { Key = "End" });
         Assert.Equal("true", shell.Find("[data-revision='7']").GetAttribute("data-rail-labels"));
+        Assert.Equal("180", Handle(shell, "rail").GetAttribute("aria-valuenow"));
         Assert.True(JsonDocument.Parse(Saved()).RootElement.GetProperty("railLabels").GetBoolean());
     }
 

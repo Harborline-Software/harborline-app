@@ -13,10 +13,11 @@ export interface NavRailModel {
   readonly organizationId: string
   readonly destinations: readonly NavRailDestination[]
   readonly activeItemId: string
-  readonly labels: boolean
+  /** Whether the rail is shown; hidden, the Banner carries its controls (banner.lead, banner.you). */
+  readonly shown: boolean
   onNavigate(id: string): void
   onOrganizationChange(id: string): void
-  onLabelsChange(labels: boolean): void
+  onShownChange(shown: boolean): void
 }
 export const NavRailContext = createContext<NavRailModel | null>(null)
 
@@ -33,19 +34,13 @@ const CHECK = 'm5 12 5 5 9-10'
 
 export function NavRail() {
   const rail = useContext(NavRailContext)
-  const [open, setOpen] = useState(false)
-  const trigger = useRef<HTMLButtonElement>(null)
   if (!rail) return <p role="note">nav.rail has no rail source</p>
-  const { account } = rail
-  const organization = account.organizations.find(org => org.id === rail.organizationId) ?? account.organizations[0]
-  const avatar = <span className="happ-rail__avatar" aria-hidden="true"><span className="happ-rail__dot" />{account.initials}</span>
+  const organization = rail.account.organizations.find(org => org.id === rail.organizationId) ?? rail.account.organizations[0]
   const go = (id: string) => (event: MouseEvent) => { event.preventDefault(); rail.onNavigate(id) }
-  const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
-  const item = (label: string, side: ReactNode = '', onClick?: () => void) =>
-    <button type="button" role="menuitem" className="happ-rail__mi" disabled={!onClick} onClick={onClick}><span>{label}</span><span className="happ-rail__side">{side}</span></button>
+  // The rail switch hides the rail, as the prototype's rail-toggle does; the Banner then carries it (NavBar's banner.lead).
   return <nav className="happ-rail" aria-label="Navigation">
     <div className="happ-rail__top">
-      <IconButton aria-label="Navigation" aria-pressed={rail.labels} variant="ghost" size="sm" onClick={() => rail.onLabelsChange(!rail.labels)}>{icon(SIDEBAR)}</IconButton>
+      <IconButton aria-label="Navigation" aria-pressed={rail.shown} data-tip="Hide the rail" variant="ghost" size="sm" onClick={() => rail.onShownChange(false)}>{icon(SIDEBAR)}</IconButton>
       <b className="happ-rail__mark" aria-hidden="true">{organization.mark}</b>
       <span className="happ-rail__tenant">{organization.name}</span>
     </div>
@@ -60,10 +55,31 @@ export function NavRail() {
         </a>
       </li>)}
     </ul>
-    <div className="happ-rail__you">
-      <button ref={trigger} type="button" className="happ-rail__me" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {avatar}<span className="happ-rail__label"><b>{account.name}</b><span>{account.role}</span></span>
-      </button>
+    <div className="happ-rail__you"><Account /></div>
+  </nav>
+}
+
+/**
+ * The account button and its menu: at the rail's foot, or in the Banner while the rail is hidden (the prototype's banner.you,
+ * the avatar alone). One menu, so both places offer the same items.
+ */
+export function Account({ banner = false }: { readonly banner?: boolean }) {
+  const rail = useContext(NavRailContext)
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  if (!rail) return <p role="note">The account has no rail source</p>
+  const { account } = rail
+  const organization = account.organizations.find(org => org.id === rail.organizationId) ?? account.organizations[0]
+  const avatar = <span className="happ-rail__avatar" aria-hidden="true"><span className="happ-rail__dot" />{account.initials}</span>
+  const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
+  const item = (label: string, side: ReactNode = '', onClick?: () => void) =>
+    <button type="button" role="menuitem" className="happ-rail__mi" disabled={!onClick} onClick={onClick}><span>{label}</span><span className="happ-rail__side">{side}</span></button>
+  return <>
+      {banner
+        ? <button ref={trigger} type="button" className="happ-me" aria-haspopup="menu" aria-expanded={open} aria-label={`${account.name}, account and rail`} onClick={() => setOpen(!open)}>{account.initials}</button>
+        : <button ref={trigger} type="button" className="happ-rail__me" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {avatar}<span className="happ-rail__label"><b>{account.name}</b><span>{account.role}</span></span>
+        </button>}
       {open && <div className="happ-rail__menu" role="menu" aria-label="Account" onKeyDown={close}>
         <div className="happ-rail__who">{avatar}<span><b>{account.name}</b><span>{`${account.role} · ${organization.name}`}</span></span></div>
         {item('Online', 'Sync')}
@@ -87,6 +103,5 @@ export function NavRail() {
         <Separator decorative={false} />
         {item('Sign out')}
       </div>}
-    </div>
-  </nav>
+  </>
 }

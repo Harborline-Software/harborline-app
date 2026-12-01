@@ -10,9 +10,9 @@ const account = {
   organizations: [{ id: 'meridian', name: 'Meridian Campus Group', mark: 'MC' }, { id: 'lakeside', name: 'Lakeside Property Trust', mark: 'LP', workspaces: ['portfolio'] }],
 }
 const model = (overrides: Partial<NavRailModel> = {}): NavRailModel => ({
-  account, organizationId: 'meridian', activeItemId: 'tasks', labels: true,
+  account, organizationId: 'meridian', activeItemId: 'tasks', shown: true,
   destinations: [{ id: 'assets', label: 'Assets' }, { id: 'tasks', label: 'Tasks' }],
-  onNavigate: () => {}, onOrganizationChange: () => {}, onLabelsChange: () => {}, ...overrides,
+  onNavigate: () => {}, onOrganizationChange: () => {}, onShownChange: () => {}, ...overrides,
 })
 const renderRail = (value: NavRailModel) => render(<NavRailContext.Provider value={value}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>)
 const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Morgan Ortiz/ }))
@@ -42,11 +42,11 @@ it('shows only the organization section when the user has two or more organizati
   expect(view.container.querySelector('[role=group]')).toBeNull()
 })
 
-it('hides labels from the rail toggle and closes the menu with Escape', () => {
-  const onLabelsChange = vi.fn()
-  renderRail(model({ onLabelsChange }))
+it('hides the rail from the rail switch and closes the menu with Escape', () => {
+  const onShownChange = vi.fn()
+  renderRail(model({ onShownChange }))
   fireEvent.click(screen.getByRole('button', { name: 'Navigation', pressed: true }))
-  expect(onLabelsChange).toHaveBeenCalledWith(false)
+  expect(onShownChange).toHaveBeenCalledWith(false)
   openMenu()
   fireEvent.keyDown(screen.getByRole('menu', { name: 'Account' }), { key: 'Escape' })
   expect(screen.queryByRole('menu')).toBeNull()

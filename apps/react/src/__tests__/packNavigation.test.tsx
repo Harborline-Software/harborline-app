@@ -195,16 +195,17 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(await screen.findByRole('grid', {}, { timeout: 10_000 })).toBeInTheDocument()
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).not.toBeNull())
   const inspector = view.container.querySelector<HTMLElement>('[data-panel-id="inspector"]')!
-  expect([...inspector.children].map(child => child.tagName)).toEqual(['H2', 'BUTTON', 'P', 'SECTION'])
-  expect(inspector.children[2]).toHaveTextContent('Inspection · follows selection')
-  expect(inspector.children[3]).toHaveAttribute('aria-label', 'Definition inspector')
+  // The End panel's tab strip names the panel; its body sits directly in the panel.
+  expect([...inspector.children].map(child => child.tagName)).toEqual(['P', 'SECTION'])
+  expect(inspector.children[0]).toHaveTextContent('Inspection · follows selection')
+  expect(inspector.children[1]).toHaveAttribute('aria-label', 'Definition inspector')
   expect(inspector.querySelector('.happ-pilot')).toBeNull()
   expect(inspector).toHaveTextContent('"cascadeLayer": "Pack"')
   const address = new URLSearchParams(window.location.search)
   // This fixture has one implicit facet and one open record: the selected definition.
   expect({
     workspace: rail.querySelector('a[aria-current="page"]')?.getAttribute('href') === '/forms' ? workspace.id : null,
-    heading: within(inspector).getByRole('heading', { level: 2 }).textContent,
+    heading: within(view.container.querySelector<HTMLElement>('[data-pane="end-panel"]')!).getByRole('tab', { selected: true }).textContent,
     mode: address.get('mode'), selection: address.get('selected'),
     facet: inspector.querySelector('[role="tablist"]') === null ? 'default' : null,
     openRecords: [...inspector.querySelectorAll('[aria-label="Definition inspector"] h3')].map(heading => heading.textContent === 'Inspection' ? 'inspection@1.0.0' : null),
@@ -365,10 +366,10 @@ it('labels a panel without a label key panels.<id> and puts its body directly in
   const view = render(<App />)
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="notes"]')).not.toBeNull())
   const notes = view.container.querySelector<HTMLElement>('[data-panel-id="notes"]')!
-  expect([...notes.children].map(child => child.tagName)).toEqual(['H2', 'BUTTON', 'SECTION'])
-  expect(notes.children[0]).toHaveTextContent('panels.notes')
-  expect(notes.children[2].className).toBe('happ-pilot')
-  expect(notes.children[2].innerHTML).toBe('<p>panels.notes: This application surface is not available in this version.</p>')
+  expect([...notes.children].map(child => child.tagName)).toEqual(['SECTION'])
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('panels.notes')
+  expect(notes.children[0].className).toBe('happ-pilot')
+  expect(notes.children[0].innerHTML).toBe('<p>panels.notes: This application surface is not available in this version.</p>')
 })
 
 class Refusal extends Component<{ children: ReactNode }, { error: Error | null }> {

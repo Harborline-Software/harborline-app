@@ -1,0 +1,5 @@
+{
+  "id": "end-panel",
+  "blocks": [{ "id": "tabs", "kind": "nav.bar", "title": "Open tabs", "bind": ["query", "panel.tabs"] }],
+  "records": []
+}

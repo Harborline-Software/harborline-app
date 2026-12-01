@@ -37,8 +37,14 @@ public sealed record BannerTitleModel(IReadOnlyList<BannerTrailStep> Trail, stri
 public enum BannerPane { EndSidebar, BottomPanel, EndPanel }
 /// <summary>The nav.bar block's source: whether each pane is open, and the switch.</summary>
 public sealed record BannerPanes(Func<BannerPane, bool> Open, EventCallback<BannerPane> Toggle);
-public sealed record NavRailModel(NavRailAccount Account, string OrganizationId, IReadOnlyList<NavRailDestination> Destinations, string ActiveItemId, bool Labels,
-    EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> LabelsChanged);
+/// <summary>One tab of the End panel's tab strip (panel.tabs).</summary>
+public sealed record PanelTab(string Id, string Label, string Icon);
+/// <summary>The panel.tabs source: the open panels, the current one, the panels the add menu offers, and what each control does.</summary>
+public sealed record PanelTabs(IReadOnlyList<PanelTab> Tabs, string? Current, IReadOnlyList<PanelTab> Addable,
+    EventCallback<string> Select, EventCallback<string> Add, EventCallback<string> Close, EventCallback ClosePanel);
+/// <summary>The rail's source; Shown is whether the rail is shown (hidden, the Banner carries its controls).</summary>
+public sealed record NavRailModel(NavRailAccount Account, string OrganizationId, IReadOnlyList<NavRailDestination> Destinations, string ActiveItemId, bool Shown,
+    EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> ShownChanged);
 
 public static class BlockData
 {
@@ -72,6 +78,11 @@ public static class BlockData
     public static BlockPage Banner { get; } = Read<BlockPage>("banner");
     /// <summary>The layout of a pane the app has nothing for yet (End sidebar, Bottom panel, an End panel with no declared panel): its empty zone.</summary>
     public static BlockPage EmptyPane { get; } = Read<BlockPage>("empty-pane");
+    /// <summary>The End panel's head: its tab strip (panel.tabs).</summary>
+    public static BlockPage EndPanel { get; } = Read<BlockPage>("end-panel");
+    /// <summary>A pane's layout with its blocks for this rail state: a block whose options.showWhen is rail-hidden draws only while the rail is hidden.</summary>
+    public static BlockPage ForRail(BlockPage page, bool railShown) => page with { Blocks = page.Blocks.Where(block => !railShown
+        || block.Options is not { ValueKind: JsonValueKind.Object } options || !options.TryGetProperty("showWhen", out var when) || when.GetString() != "rail-hidden").ToArray() };
     /// <summary>The signed-in person and their organizations. No account service exists yet, so this is a fixture shared with React.</summary>
     public static NavRailAccount Account { get; } = Read<NavRailAccount>("account");
 }

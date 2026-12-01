@@ -1,11 +1,11 @@
-import { BlockRegistry, PageScopeContext, bannerPage, campusTaskPage, campusTasksPage, emptyPanePage, navigationPage, notFoundPage, type PageScope } from './blocks/BlockRegistry'
-import { BannerPanesContext, type BannerPane } from './blocks/NavBar'
+import { BlockRegistry, PageScopeContext, bannerPage, campusTaskPage, campusTasksPage, emptyPanePage, endPanelPage, forRail, navigationPage, notFoundPage, type PageScope } from './blocks/BlockRegistry'
+import { BannerPanesContext, PanelTabsContext, type BannerPane, type PanelTabs } from './blocks/NavBar'
 import { BannerTitleContext, type BannerTitleModel, type BannerTrailStep } from './blocks/BannerTitle'
 import { NavRailContext, destinationHref, initials, type NavRailAccount, type NavRailModel } from './blocks/NavRail'
 import { parseRoute, routePath, type Route } from './navigation/route'
 import account from '../../../shared/blocks/account.json'
 import { AccessHoldersPage } from './admin/authorization/AccessHoldersPage'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { readPackNavigation } from './navigation/packNavigation'
 import { RoleVocabulary, type HeldRoleSet } from '@harborline-software/contracts/authorization'
 import { AppShellRev7, REV7_PANE_RESIZE, mapPackNavigationDeclaration, resolveRev7ShellGeometry, validateNav, type PackNavigationDeclaration, type PackPanelDeclaration, type ShellNavigationState, type Rev7ResizablePane, type ViewRuntimeRow } from '@harborline-software/ui-react'
@@ -183,15 +183,15 @@ function displayTitle(row: ViewRuntimeRow): string {
 const panelLabel = (panel: PackPanelDeclaration) => resolveLabel(panel.labelKey ?? `panels.${panel.id}`)
 // The pane sizes and the rail fold, kept per browser (the prototype keeps them in its PREF). Shell.razor uses the same key and shape.
 const LAYOUT_KEY = 'happ.shell.layout'
-interface ShellLayout { readonly sizes: Partial<Record<Rev7ResizablePane, number>>; readonly railLabels: boolean }
+interface ShellLayout { readonly sizes: Partial<Record<Rev7ResizablePane, number>>; readonly railLabels: boolean; readonly railShown: boolean }
 function readLayout(): ShellLayout {
   try {
     const stored: unknown = JSON.parse(window.localStorage.getItem(LAYOUT_KEY) ?? '{}')
-    const value = (stored ?? {}) as { sizes?: Record<string, unknown>; railLabels?: unknown }
+    const value = (stored ?? {}) as { sizes?: Record<string, unknown>; railLabels?: unknown; railShown?: unknown }
     const sizes = Object.fromEntries(Object.entries(value.sizes ?? {}).filter(([pane, size]) => pane in REV7_PANE_RESIZE && typeof size === 'number' && size > 0))
-    return { sizes, railLabels: value.railLabels !== false }
+    return { sizes, railLabels: value.railLabels !== false, railShown: value.railShown !== false }
   } catch {
-    return { sizes: {}, railLabels: true }
+    return { sizes: {}, railLabels: true, railShown: true }
   }
 }
 
@@ -212,6 +212,9 @@ export function App() {
   const [initialLayout] = useState(readLayout)
   const [paneSizes, setPaneSizes] = useState(initialLayout.sizes)
   const [railLabels, setRailLabels] = useState(initialLayout.railLabels)
+  // The rail switch hides the rail entirely (the prototype's rail-toggle); the handle's drag fold keeps the compact rail.
+  const [railShown, setRailShown] = useState(initialLayout.railShown)
+  const [currentPanelId, setCurrentPanelId] = useState<string | null>(null)
   const [endSidebarOpen, setEndSidebarOpen] = useState(false)
   const [bottomPanelOpen, setBottomPanelOpen] = useState(false)
   const [endPanelEmpty, setEndPanelEmpty] = useState(false)
@@ -292,8 +295,8 @@ export function App() {
     openInspector()
   }, [openInspector])
   useEffect(() => {
-    try { window.localStorage.setItem(LAYOUT_KEY, JSON.stringify({ sizes: paneSizes, railLabels })) } catch { /* storage refused: the layout lasts for this page only */ }
-  }, [paneSizes, railLabels])
+    try { window.localStorage.setItem(LAYOUT_KEY, JSON.stringify({ sizes: paneSizes, railLabels, railShown })) } catch { /* storage refused: the layout lasts for this page only */ }
+  }, [paneSizes, railLabels, railShown])
   const resizePane = useCallback((pane: Rev7ResizablePane, size: number) => setPaneSizes(current => ({ ...current, [pane]: size })), [])
   // The End panel switch shows the open panels; opening it opens the pack's default panels, or its first panel, or with no
   // declared panel its empty zone.
@@ -309,7 +312,36 @@ export function App() {
     open: { 'end-sidebar': endSidebarOpen, 'bottom-panel': bottomPanelOpen, 'end-panel': endPanelOpen },
     onToggle: (pane: BannerPane) => pane === 'end-sidebar' ? setEndSidebarOpen(!endSidebarOpen) : pane === 'bottom-panel' ? setBottomPanelOpen(!bottomPanelOpen) : toggleEndPanel(),
   }
-  const togglePanel = (id: string) => setOpenPanelIds(current => current.includes(id) ? current.filter(open => open !== id) : [...current, id])
+
+  // The prototype's shortcuts for the pane switches: Ctrl+Shift+B, Ctrl+J and Ctrl+Alt+B.
+  const togglePane = useRef(panes.onToggle)
+  togglePane.current = panes.onToggle
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return
+      const key = event.key.toLowerCase()
+      const pane: BannerPane | null = key === 'j' && !event.shiftKey && !event.altKey ? 'bottom-panel'
+        : key === 'b' && event.shiftKey && !event.altKey ? 'end-sidebar' : key === 'b' && event.altKey && !event.shiftKey ? 'end-panel' : null
+      if (!pane) return
+      event.preventDefault()
+      togglePane.current(pane)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // The End panel's tab strip (panel.tabs): the open panels as tabs, the current one drawn below it.
+  const currentPanel = openPanels.find(panel => panel.id === currentPanelId) ?? openPanels[openPanels.length - 1]
+  const panelIcon = (id: string) => id === 'pilot' ? 'spark' : id === 'inspector' ? 'info' : 'list'
+  const panelTabs: PanelTabs = {
+    tabs: openPanels.map(panel => ({ id: panel.id, label: panelLabel(panel), icon: panelIcon(panel.id) })),
+    current: currentPanel?.id ?? null,
+    addable: panels.filter(panel => !openPanelIds.includes(panel.id)).map(panel => ({ id: panel.id, label: panelLabel(panel), icon: panelIcon(panel.id) })),
+    onSelect: setCurrentPanelId,
+    onAdd: id => { setOpenPanelIds(current => [...current, id]); setCurrentPanelId(id); setEndPanelEmpty(false) },
+    onClose: id => setOpenPanelIds(current => current.filter(open => open !== id)),
+    onClosePanel: () => { setOpenPanelIds([]); setEndPanelEmpty(false) },
+  }
 
   useEffect(() => {
     const update = () => setEndPanelOverlay(readPanelOverlay())
@@ -346,15 +378,15 @@ export function App() {
     : route.page === 'place' && listStep ? [listStep, { label: route.path[route.path.length - 1] }]
     : [{ label: activeItemId === 'home' ? 'Home' : destinationLabel(activeItemId) }]
   const organization = ACCOUNT.organizations.find(org => org.id === organizationId) ?? ACCOUNT.organizations[0]
-  const bannerTitle: BannerTitleModel = { trail, initials: railLabels ? initials(trail[0].label) : null, tenant: { mark: organization.mark, name: organization.name }, go }
+  const bannerTitle: BannerTitleModel = { trail, initials: railShown && railLabels ? initials(trail[0].label) : null, tenant: { mark: organization.mark, name: organization.name }, go }
   const scope: PageScope = route.page === 'record' || route.page === 'place' || route.page === 'list'
     ? { base: routePath({ page: 'list', dest: route.dest }), title: destinationLabel(route.dest), go,
       ...(route.page === 'record' ? { record: route.record } : route.page === 'place' ? { tree: route.tree, path: route.path } : {}) }
     : { base: '', title: '', go }
 
   const rail: NavRailModel = {
-    account: ACCOUNT, organizationId, destinations, activeItemId, labels: railLabels,
-    onNavigate: navigate, onLabelsChange: setRailLabels,
+    account: ACCOUNT, organizationId, destinations, activeItemId, shown: railShown,
+    onNavigate: navigate, onShownChange: setRailShown,
     onOrganizationChange: id => { setOrganizationId(id); navigate('home') },
   }
 
@@ -383,18 +415,18 @@ export function App() {
         bottomWidth={paneSizes['bottom-panel'] ?? REV7_PANE_RESIZE['bottom-panel'].def}
         onPaneResize={resizePane}
         onRailLabelsChange={setRailLabels}
-        navigation={<NavRailContext.Provider value={rail}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>}
-        banner={<>
+        navigation={railShown ? <NavRailContext.Provider value={rail}><BlockRegistry page={navigationPage} /></NavRailContext.Provider> : undefined}
+        banner={<NavRailContext.Provider value={rail}>
           <BannerTitleContext.Provider value={bannerTitle}>
-            <BannerPanesContext.Provider value={panes}><BlockRegistry page={bannerPage} /></BannerPanesContext.Provider>
+            <BannerPanesContext.Provider value={panes}><BlockRegistry page={forRail(bannerPage, railShown)} /></BannerPanesContext.Provider>
           </BannerTitleContext.Provider>
-        </>}
+        </NavRailContext.Provider>}
         endSidebar={endSidebarOpen ? <BlockRegistry page={emptyPanePage} /> : undefined}
         bottomPanel={bottomPanelOpen ? <BlockRegistry page={emptyPanePage} /> : undefined}
-        endPanel={openPanels.length === 0 ? (endPanelEmpty ? <BlockRegistry page={emptyPanePage} /> : undefined) : openPanels.map(panel => (
+        endPanel={!endPanelOpen ? undefined : <>
+          <PanelTabsContext.Provider value={panelTabs}><BlockRegistry page={endPanelPage} /></PanelTabsContext.Provider>
+          {!currentPanel ? <BlockRegistry page={emptyPanePage} /> : [currentPanel].map(panel => (
           <section key={panel.id} data-panel-id={panel.id} aria-label={panelLabel(panel)}>
-            <h2>{panelLabel(panel)}</h2>
-            <button type="button" aria-label={`Close ${panelLabel(panel)}`} onClick={() => togglePanel(panel.id)}>Close</button>
             {panel.id === 'inspector' ? <p>{selectedDefinition ? `${displayTitle(selectedDefinition)} · follows selection` : 'No selection · follows selection'}</p> : null}
             {panel.id === 'inspector'
               ? <section aria-label="Definition inspector">{selectedDefinition
@@ -402,7 +434,7 @@ export function App() {
                 : <p>Select a Workshop definition to inspect it.</p>}</section>
               : <section className="happ-pilot"><p>{panel.id === 'pilot' ? `Pilot sees what you see — Portfolio · ${body.title}.` : `${panelLabel(panel)}: This application surface is not available in this version.`}</p></section>}
           </section>
-        ))}
+        ))}</>}
         main={activeItemId === 'not-found'
         ? <div className="happ-page"><PageScopeContext.Provider value={{ ...scope, missing: window.location.pathname }}><BlockRegistry page={notFoundPage} /></PageScopeContext.Provider></div>
         : activeItemId === 'tasks' ? <div className="happ-page"><PageScopeContext.Provider value={scope}><BlockRegistry key={routePath(route)} page={route.page === 'record' ? campusTaskPage : campusTasksPage} /></PageScopeContext.Provider></div>

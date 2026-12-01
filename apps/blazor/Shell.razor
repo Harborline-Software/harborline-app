@@ -38,12 +38,11 @@
                         BottomWidth="@(Size(AppShellRev7ResizablePane.BottomPanel) ?? AppShellRev7Layout.PaneResizeLimits(AppShellRev7ResizablePane.BottomPanel).Default)"
                         OnPaneResize="@ResizePaneAsync"
                         EndSidebar="@(endSidebarOpen ? EmptyPaneFragment : null)" BottomPanel="@(bottomPanelOpen ? EmptyPaneFragment : null)"
-                        EndPanel="@(OpenPanels.Count > 0 ? EndPanelFragment : endPanelEmpty ? EmptyPaneFragment : null)">
-    <Navigation>
-        <CascadingValue Value="@RailModel"><BlockRegistry Page="@BlockData.Navigation" /></CascadingValue>
-    </Navigation>
+                        Navigation="@(railShown ? NavigationFragment : null)" EndPanel="@(EndPanelOpen ? EndPanelFragment : null)">
     <Banner>
-        <CascadingValue Value="@BannerTitle"><CascadingValue Value="@Panes"><BlockRegistry Page="@BlockData.Banner" /></CascadingValue></CascadingValue>
+        <CascadingValue Value="@RailModel"><CascadingValue Value="@BannerTitle"><CascadingValue Value="@Panes">
+            <BlockRegistry Page="@BlockData.ForRail(BlockData.Banner, railShown)" />
+        </CascadingValue></CascadingValue></CascadingValue>
     </Banner>
     <Main>
     @if (ActiveItemId == NotFoundId)
@@ -164,11 +163,14 @@
     private IReadOnlyList<string> openPanelIds = [];
     private string organizationId = BlockData.Account.Organizations[0].Id;
     private bool railLabels = true;
+    // The rail switch hides the rail entirely (the prototype's rail-toggle); the handle's drag fold keeps the compact rail.
+    private bool railShown = true;
+    private string? currentPanelId;
     // The pane sizes and the rail fold, kept per browser through localStorage (the prototype keeps them in its PREF);
     // apps/react/src/App.tsx uses the same key and shape.
     private const string LayoutKey = "happ.shell.layout";
     private static readonly JsonSerializerOptions LayoutJsonOptions = new(JsonSerializerDefaults.Web);
-    private sealed record ShellLayout(Dictionary<string, double>? Sizes, bool? RailLabels);
+    private sealed record ShellLayout(Dictionary<string, double>? Sizes, bool? RailLabels, bool? RailShown);
     private readonly Dictionary<string, double> paneSizes = [];
     private bool endSidebarOpen;
     private bool bottomPanelOpen;
@@ -240,7 +242,7 @@
                 _ => [new(DestinationLabel(ActiveItemId))],
             };
             var organization = BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? BlockData.Account.Organizations[0];
-            return new(trail, railLabels ? NavRail.Initials(trail[0].Label) : null, organization.Mark, organization.Name, EventCallback.Factory.Create<string>(this, GoAsync));
+            return new(trail, railShown && railLabels ? NavRail.Initials(trail[0].Label) : null, organization.Mark, organization.Name, EventCallback.Factory.Create<string>(this, GoAsync));
         }
     }
     private PageScope Scope => route switch
@@ -261,12 +263,13 @@
                 .Where(workspace => railWorkspaceIds is null || railWorkspaceIds.Contains(workspace.Id, StringComparer.Ordinal))
                 .SelectMany(workspace => workspace.Groups.SelectMany(group => group.Items))
                 .Select(item => new NavRailDestination(item.Id, item.Label)).ToArray();
-            return new(BlockData.Account, organizationId, destinations, ActiveItemId, railLabels,
+            return new(BlockData.Account, organizationId, destinations, ActiveItemId, railShown,
                 EventCallback.Factory.Create<string>(this, NavigateAsync),
                 EventCallback.Factory.Create<string>(this, ChooseOrganizationAsync),
-                EventCallback.Factory.Create<bool>(this, SetRailLabelsAsync));
+                EventCallback.Factory.Create<bool>(this, SetRailShownAsync));
         }
     }
+    private RenderFragment NavigationFragment => @<CascadingValue Value="@RailModel"><BlockRegistry Page="@BlockData.Navigation" /></CascadingValue>;
     private static RenderFragment EmptyPaneFragment => @<BlockRegistry Page="@BlockData.EmptyPane" />;
     private double? Size(AppShellRev7ResizablePane pane) => paneSizes.TryGetValue(AppShellRev7Layout.PaneName(pane), out var size) ? size : null;
     private bool EndPanelOpen => OpenPanels.Count > 0 || endPanelEmpty;
@@ -310,6 +313,32 @@
         return SaveLayoutAsync();
     }
 
+    private Task SetRailShownAsync(bool shown)
+    {
+        railShown = shown;
+        return SaveLayoutAsync();
+    }
+
+    /// <summary>The prototype's shortcuts for the pane switches (Ctrl+Shift+B, Ctrl+J, Ctrl+Alt+B), from wwwroot/viewport.js.</summary>
+    [JSInvokable]
+    public async Task TogglePaneByKey(string pane)
+    {
+        await TogglePaneAsync(pane switch { "end-sidebar" => BannerPane.EndSidebar, "bottom-panel" => BannerPane.BottomPanel, _ => BannerPane.EndPanel });
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // The End panel's tab strip (panel.tabs): the open panels as tabs, the current one drawn below it. Mirrors App.tsx.
+    private PackPanelDeclaration? CurrentPanel => OpenPanels.FirstOrDefault(panel => panel.Id == currentPanelId) ?? OpenPanels.LastOrDefault();
+    private static string PanelIcon(string id) => id switch { "pilot" => "spark", "inspector" => "info", _ => "list" };
+    private PanelTabs Tabs => new(
+        OpenPanels.Select(panel => new PanelTab(panel.Id, PanelLabel(panel), PanelIcon(panel.Id))).ToArray(),
+        CurrentPanel?.Id,
+        ((packNavigation ?? Navigation).PanelSet ?? []).Where(panel => !openPanelIds.Contains(panel.Id, StringComparer.Ordinal)).Select(panel => new PanelTab(panel.Id, PanelLabel(panel), PanelIcon(panel.Id))).ToArray(),
+        EventCallback.Factory.Create<string>(this, id => currentPanelId = id),
+        EventCallback.Factory.Create<string>(this, id => { openPanelIds = [.. openPanelIds, id]; currentPanelId = id; endPanelEmpty = false; ReplaceAddress(); }),
+        EventCallback.Factory.Create<string>(this, id => { openPanelIds = openPanelIds.Where(open => open != id).ToArray(); ReplaceAddress(); }),
+        EventCallback.Factory.Create(this, () => { openPanelIds = []; endPanelEmpty = false; ReplaceAddress(); }));
+
     private Task SetRailLabelsAsync(bool labels)
     {
         railLabels = labels;
@@ -318,7 +347,7 @@
 
     private async Task SaveLayoutAsync()
     {
-        try { await JS.InvokeVoidAsync("localStorage.setItem", LayoutKey, JsonSerializer.Serialize(new ShellLayout(paneSizes, railLabels), LayoutJsonOptions)); }
+        try { await JS.InvokeVoidAsync("localStorage.setItem", LayoutKey, JsonSerializer.Serialize(new ShellLayout(paneSizes, railLabels, railShown), LayoutJsonOptions)); }
         catch (JSException) { } // storage refused: the layout lasts for this page only
         catch (JSDisconnectedException) { }
     }
@@ -334,6 +363,7 @@
                 if (size > 0 && pane is "rail" or "start-sidebar" or "end-panel" or "bottom-panel") paneSizes[pane] = size;
             }
             railLabels = layout?.RailLabels != false;
+            railShown = layout?.RailShown != false;
             StateHasChanged();
         }
         catch (JsonException) { }
@@ -345,11 +375,14 @@
         .Select(id => (packNavigation ?? Navigation).PanelSet?.FirstOrDefault(panel => panel.Id == id))
         .OfType<PackPanelDeclaration>().ToArray();
     private RenderFragment EndPanelFragment => @<text>
-        @foreach (var panel in OpenPanels)
+        <CascadingValue Value="@Tabs"><BlockRegistry Page="@BlockData.EndPanel" /></CascadingValue>
+        @if (CurrentPanel is null)
+        {
+            <BlockRegistry Page="@BlockData.EmptyPane" />
+        }
+        @foreach (var panel in CurrentPanel is { } shown ? [shown] : Array.Empty<PackPanelDeclaration>())
         {
             <section aria-label="@PanelLabel(panel)" data-panel-id="@panel.Id">
-                <h2>@PanelLabel(panel)</h2>
-                <button type="button" aria-label="Close @PanelLabel(panel)" @onclick="() => TogglePanelAsync(panel.Id)">Close</button>
                 @if (panel.Id == "inspector")
                 {
                     <p>@(selectedDefinition is null ? "No selection · follows selection" : $"{DisplayTitle(selectedDefinition)} · follows selection")</p>
@@ -403,13 +436,6 @@
         _ = InvokeAsync(StateHasChanged);
     }
 
-    private async Task TogglePanelAsync(string id)
-    {
-        openPanelIds = openPanelIds.Contains(id, StringComparer.Ordinal) ? openPanelIds.Where(open => open != id).ToArray() : [.. openPanelIds, id];
-        ReplaceAddress();
-        await Task.CompletedTask;
-    }
-
     private async Task OpenInspectorAsync()
     {
         if (!DeclaredPanels().Contains("inspector", StringComparer.Ordinal)) return;
@@ -461,6 +487,8 @@
             await RestoreLayoutAsync();
             viewportModule = await JS.InvokeAsync<IJSObjectReference>("import", "./viewport.js");
             await SetViewportWidth(await viewportModule.InvokeAsync<double>("watchWidth", viewportReference));
+            // A browser holding an older cached viewport.js has no watchKeys: the shortcuts wait for its next load, the circuit lives on.
+            try { await viewportModule.InvokeVoidAsync("watchKeys", viewportReference); } catch (JSException) { }
         }
         catch (JSDisconnectedException) { }
     }

@@ -41,7 +41,8 @@ it('opens and closes each pane from its switch, with an empty state where the ap
   fireEvent.click(screen.getByRole('button', { name: 'Bottom panel' }))
   expect(container.querySelector('[data-pane="bottom-panel"]')).toHaveTextContent('Nothing here yet')
   fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
-  expect(container.querySelector('[data-pane="end-panel"] [data-panel-id="pilot"] h2')).toHaveTextContent('Pilot')
+  expect([...container.querySelectorAll('[data-pane="end-panel"] [role="tab"]')].map(tab => tab.textContent)).toEqual(['Pilot'])
+  expect(container.querySelector('[data-pane="end-panel"] [data-panel-id="pilot"]')).toHaveTextContent('Pilot sees what you see')
   expect(switches(container)).toEqual([['End sidebar', 'true'], ['Bottom panel', 'true'], ['End panel', 'true']])
   expect(panes(container)).toEqual(['navigation', 'banner', 'main', 'end-sidebar', 'end-panel', 'bottom-panel'])
 
@@ -76,22 +77,22 @@ it('stores a resize, passes it back to the frame and saves it for this browser',
   expect(shell.style.getPropertyValue('--hl-app-shell-rail-size-labeled')).toBe('360px')
   expect(shell.style.getPropertyValue('--hl-app-shell-panel-size')).toBe('496px')
   expect(shell.style.getPropertyValue('--hl-app-shell-bottom-size')).toBe('120px')
-  expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual({ sizes: { rail: 360, 'end-panel': 496, 'bottom-panel': 120 }, railLabels: true })
+  expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual({ sizes: { rail: 360, 'end-panel': 496, 'bottom-panel': 120 }, railLabels: true, railShown: true })
 
   fireEvent.doubleClick(handle(container, 'end-panel'))
   expect(handle(container, 'end-panel')).toHaveAttribute('aria-valuenow', '480')
 })
 
-it('folds the rail from its handle and from the rail switch through one railLabels state', async () => {
+it('folds the rail to compact from its handle and unfolds it at 180, keeping the rail shown', async () => {
   const { container } = await renderApp()
   const shell = () => container.querySelector('[data-revision="7"]')!
-  const railSwitch = () => container.querySelector('[data-pane="navigation"] button[aria-label="Navigation"]')!
   fireEvent.keyDown(handle(container, 'rail'), { key: 'Home' })
   expect(shell()).toHaveAttribute('data-rail-labels', 'false')
-  expect(railSwitch()).toHaveAttribute('aria-pressed', 'false')
+  expect(container.querySelector('[data-pane="navigation"]')).not.toBeNull()
   expect(JSON.parse(window.localStorage.getItem(KEY)!).railLabels).toBe(false)
-  await act(async () => fireEvent.click(railSwitch()))
+  await act(async () => fireEvent.keyDown(handle(container, 'rail'), { key: 'End' }))
   expect(shell()).toHaveAttribute('data-rail-labels', 'true')
+  expect(handle(container, 'rail')).toHaveAttribute('aria-valuenow', '180')
   expect(JSON.parse(window.localStorage.getItem(KEY)!).railLabels).toBe(true)
 })
 
