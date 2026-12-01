@@ -1,10 +1,12 @@
-import { Card, CardContent, CardTitle, Page, SegmentedControl } from '@harborline-software/ui-react'
+import { Card, CardContent, CardTitle, EmptyState, Page, SegmentedControl } from '@harborline-software/ui-react'
 import { useState, type ReactNode } from 'react'
 import kinds from '../../../../shared/blocks/kinds.json'
 import tasks from '../../../../shared/blocks/campus-tasks.json'
 import navigation from '../../../../shared/blocks/navigation.json'
 import { NavRail } from './NavRail'
 import { NavShortcuts } from './NavShortcuts'
+import { NavBar } from './NavBar'
+import emptyPane from '../../../../shared/blocks/empty-pane.json'
 import banner from '../../../../shared/blocks/banner.json'
 
 export interface BlockView { readonly id: string; readonly label: string; readonly icon?: string; readonly blocks: readonly BlockDefinition[] }
@@ -17,6 +19,8 @@ export const campusTasksPage: BlockPage = tasks
 export const navigationPage: BlockPage = navigation
 /** The Banner's layout: its page title. */
 export const bannerPage: BlockPage = banner
+/** The layout of a pane the app has nothing for yet (End sidebar, Bottom panel, an End panel with no declared panel): its empty zone. */
+export const emptyPanePage: BlockPage = emptyPane
 
 type Renderer = (block: BlockDefinition, records: readonly TaskRecord[]) => ReactNode
 const renderers: Readonly<Record<string, Renderer>> = {
@@ -25,6 +29,7 @@ const renderers: Readonly<Record<string, Renderer>> = {
   'layout.views': (block, records) => <Views block={block} records={records} />,
   'nav.rail': () => <NavRail />,
   'nav.shortcuts': block => <NavShortcuts bind={block.bind} />,
+  'nav.bar': block => <NavBar bind={block.bind} />,
 }
 
 function List({ block, records }: { readonly block: BlockDefinition; readonly records: readonly TaskRecord[] }) {
@@ -62,5 +67,7 @@ function Blocks({ blocks, records }: { readonly blocks: readonly BlockDefinition
 }
 
 export function BlockRegistry({ page }: { readonly page: BlockPage }) {
+  // A pane with no blocks draws its empty zone, as the prototype's paneBlocks(pane, x, 'empty') does.
+  if (page.blocks.length === 0) return <div className="happ-empty-pane"><EmptyState variant="informational" title="Nothing here yet" /></div>
   return <Blocks blocks={page.blocks} records={page.records} />
 }

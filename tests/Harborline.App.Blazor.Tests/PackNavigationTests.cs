@@ -215,8 +215,9 @@ public sealed class PackNavigationTests : BunitContext
         Assert.All(WorkshopKeys, key => Assert.DoesNotContain(key, rail.TextContent, StringComparison.Ordinal));
         Assert.Equal("page", shell.Find("a[href='/workspaces/forms']").GetAttribute("aria-current"));
         Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='Breadcrumb']").TextContent.Trim());
-        // One Banner toggle per declared panel, labelled from the panel's label key.
-        Assert.Equal([inspectorLabel], shell.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => toggle.TextContent.Trim()));
+        // The Banner's pane switches (nav.bar bound to banner.panes); the End panel one is on with the restored Inspector.
+        Assert.Equal([("End sidebar", "false"), ("Bottom panel", "false"), ("End panel", "true")],
+            shell.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => (toggle.GetAttribute("aria-label")!, toggle.GetAttribute("aria-pressed")!)));
         Assert.Equal($"panels.{panel.Id}.toggle", panel.Binding);
         Assert.Null(declaration.ModeSwitch);
         var inspector = shell.Find("[data-panel-id='inspector']");
@@ -237,18 +238,18 @@ public sealed class PackNavigationTests : BunitContext
         // The address asked for an undeclared Pilot panel: it is dropped, and nothing offers it.
         Assert.Empty(shell.FindAll("[data-panel-id='pilot']"));
         Assert.DoesNotContain(shell.FindAll("button"), button => button.TextContent.Trim() == "Pilot");
-        var toggle = shell.Find("[data-pane='banner'] button[aria-pressed]");
+        var toggle = shell.Find("[data-pane='banner'] button[aria-label='End panel']");
         Assert.Equal("true", toggle.GetAttribute("aria-pressed"));
         shell.Find($"button[aria-label='Close {inspectorLabel}']").Click();
         Assert.Empty(shell.FindAll("[data-panel-id]"));
         Assert.Empty(shell.FindAll("[data-pane='end-panel']"));
-        Assert.Equal("false", shell.Find("[data-pane='banner'] button[aria-pressed]").GetAttribute("aria-pressed"));
+        Assert.Equal("false", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed"));
         Assert.False(QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query).ContainsKey("panels"));
-        shell.Find("[data-pane='banner'] button[aria-pressed]").Click();
-        Assert.Equal("true", shell.Find("[data-pane='banner'] button[aria-pressed]").GetAttribute("aria-pressed"));
+        shell.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
+        Assert.Equal("true", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed"));
         Assert.Contains("Inspection", shell.Find("[data-panel-id='inspector']").TextContent, StringComparison.Ordinal);
         Assert.Equal(panel.Id, QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query)["panels"].ToString());
-        shell.Find("[data-pane='banner'] button[aria-pressed]").Click();
+        shell.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
         Assert.Empty(shell.FindAll("[data-panel-id]"));
         Assert.False(QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query).ContainsKey("panels"));
     }
@@ -400,19 +401,23 @@ public sealed class PackNavigationTests : BunitContext
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(new HttpClient(handler) { BaseAddress = new Uri("http://localhost:7308/") }));
         JSInterop.Mode = JSRuntimeMode.Loose;
         var first = Render<Shell>();
-        first.WaitForAssertion(() => Assert.Contains("Access", first.Markup, StringComparison.Ordinal));
+        first.WaitForAssertion(() => Assert.Contains("Holders", first.Markup, StringComparison.Ordinal));
         Assert.Equal("/api/local-node/navigation/workspaces", handler.LastPath);
         // One workspace (Access, holding Holders) and one panel (Access details) reach the panes.
         Assert.Empty(first.FindAll("[data-switcher]"));
         Assert.Equal(["/workspaces/home", "/workspaces/access.holders", "/workspaces/tasks"], first.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
-        Assert.Equal(["Access details"], first.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => toggle.TextContent.Trim()));
+        first.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
+        Assert.NotNull(first.Find("[data-pane='end-panel'] [data-panel-id='access-details']"));
         first.Dispose();
 
         handler.Json = JsonSerializer.Serialize(response with { Pack = response.Pack! with { SeedWorkspaces = [], PanelSet = [] } });
         var removed = Render<Shell>();
         removed.WaitForAssertion(() => Assert.Equal(["/workspaces/home"], removed.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href"))));
         Assert.DoesNotContain("Access", removed.Markup, StringComparison.Ordinal);
-        Assert.Empty(removed.FindAll("[data-pane='banner'] button[aria-pressed]"));
+        // With no declared panel, the End panel opens on its empty zone.
+        removed.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
+        Assert.Contains("Nothing here yet", removed.Find("[data-pane='end-panel']").TextContent, StringComparison.Ordinal);
+        Assert.Empty(removed.FindAll("[data-panel-id]"));
         removed.Dispose();
 
         handler.Status = HttpStatusCode.Forbidden;
@@ -421,7 +426,7 @@ public sealed class PackNavigationTests : BunitContext
         handler.Status = HttpStatusCode.OK;
         handler.Json = fixture;
         refused.Find("[role='alert'] button").Click();
-        refused.WaitForAssertion(() => Assert.Contains("Access", refused.Markup, StringComparison.Ordinal));
+        refused.WaitForAssertion(() => Assert.Contains("Holders", refused.Markup, StringComparison.Ordinal));
         Assert.Empty(refused.FindAll("[role='alert']"));
     }
 

@@ -25,7 +25,7 @@ it.each([['tasks', 'Tasks'], ['home', 'Home']])('starts the %s breadcrumb with t
   const { container } = render(<App />)
   await waitFor(() => expect(trail(container)).toEqual([label]))
   const banner = container.querySelector('[data-pane="banner"]')!
-  expect([...banner.querySelectorAll('[data-block-kind]')].map(block => block.getAttribute('data-block-kind'))).toEqual(['nav.shortcuts'])
+  expect([...banner.querySelectorAll('[data-block-kind]')].map(block => block.getAttribute('data-block-kind'))).toEqual(['nav.shortcuts', 'nav.bar'])
   expect(banner.querySelector('.happ-crumbs__icon')).toHaveAttribute('data-initials', label[0])
   for (const text of ['Harborline', 'Campus', 'Portfolio', '/']) expect(banner.querySelector('nav')!.textContent).not.toContain(text)
 })

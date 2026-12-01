@@ -15,7 +15,8 @@ const workshopItems = [
 const workshopKeys = ['workshop.workspace', 'workshop.definitions', ...workshopItems.map(([id]) => `workshop.${id}`)]
 // The rev7 Navigation pane is one nav.rail block: Home, then every declared item as one flat list, with no workspace switcher.
 const railLinks = (container: HTMLElement) => [...container.querySelectorAll('[data-pane="navigation"] a')].map(link => [link.getAttribute('href'), link.textContent])
-const panelToggles = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('[data-pane="banner"] button[aria-pressed]')]
+// The Banner's pane switches (nav.bar bound to banner.panes): End sidebar, Bottom panel, End panel, each with its pressed state.
+const panelToggles = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('[data-pane="banner"] button[aria-pressed]')].map(button => [button.getAttribute('aria-label'), button.getAttribute('aria-pressed')])
 const accessFirst = { ...workshop, pack: { ...workshop.pack, seedWorkspaces: [...fixture.pack.seedWorkspaces, ...workshop.pack.seedWorkspaces] } }
 
 it.each(['admin-forms', 'admin-reports', 'admin-views', 'admin-data-exchange', 'admin-scheduling'])
@@ -101,9 +102,9 @@ it('renders the declared Access workspace and panels, removes them with the decl
   vi.stubGlobal('fetch', request)
   const { App } = await import('../App')
   const first = render(<App />)
-  await waitFor(() => expect(first.container.textContent).toContain('Access'))
+  await waitFor(() => expect(first.container.textContent).toContain('Holders'))
   expect(request.mock.calls.some(([url]) => String(url).endsWith('/api/local-node/navigation/workspaces'))).toBe(true)
-  const toggle = screen.getByRole('button', { name: 'Access details', pressed: false })
+  const toggle = screen.getByRole('button', { name: 'End panel', pressed: false })
   await act(async () => toggle.click())
   expect(toggle).toHaveAttribute('aria-pressed', 'true')
   expect(first.container.querySelector('[data-pane="end-panel"] [data-panel-id="access-details"]')).not.toBeNull()
@@ -112,8 +113,11 @@ it('renders the declared Access workspace and panels, removes them with the decl
   response.value.pack.seedWorkspaces = []
   response.value.pack.panelSet = []
   const removed = await act(async () => render(<App />))
-  expect(removed.container.textContent).not.toContain('Access')
-  expect(screen.queryByRole('button', { name: 'Access details' })).toBeNull()
+  expect(removed.container.textContent).not.toContain('Holders')
+  // With no declared panel, the End panel opens on its empty zone.
+  await act(async () => screen.getByRole('button', { name: 'End panel', pressed: false }).click())
+  expect(removed.container.querySelector('[data-pane="end-panel"]')).toHaveTextContent('Nothing here yet')
+  expect(removed.container.querySelector('[data-panel-id]')).toBeNull()
   removed.unmount()
 
   response.status = 403
@@ -122,7 +126,7 @@ it('renders the declared Access workspace and panels, removes them with the decl
   response.status = 200
   response.value = structuredClone(fixture)
   await act(async () => screen.getByRole('button', { name: 'Retry navigation' }).click())
-  await waitFor(() => expect(refused.container.textContent).toContain('Access'))
+  await waitFor(() => expect(refused.container.textContent).toContain('Holders'))
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -184,8 +188,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(rail).not.toHaveTextContent('Definitions')
   for (const key of workshopKeys) expect(rail).not.toHaveTextContent(key)
   expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page')
-  expect(panelToggles(view.container).map(control => control.textContent)).toEqual(workshop.pack.panelSet.map(declared => labels[declared.labelKey]))
-  expect(screen.getByRole('button', { name: labels[panel.labelKey], pressed: true })).toBeInTheDocument()
+  expect(panelToggles(view.container)).toEqual([['End sidebar', 'false'], ['Bottom panel', 'false'], ['End panel', 'true']])
   expect(panel.binding).toBe(`panels.${panel.id}.toggle`)
   expect(workshop.pack.modeSwitch).toBeNull()
   expect(await screen.findByRole('grid', {}, { timeout: 10_000 })).toBeInTheDocument()
@@ -220,14 +223,14 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   fireEvent.click(screen.getByRole('button', { name: /Close inspector/i }))
   expect(view.container.querySelector('[data-panel-id="inspector"]')).toBeNull()
   expect(view.container.querySelector('[data-pane="end-panel"]')).toBeNull()
-  expect(screen.getByRole('button', { name: labels[panel.labelKey], pressed: false })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'End panel', pressed: false })).toBeInTheDocument()
   expect(new URLSearchParams(window.location.search).has('panels')).toBe(false)
-  fireEvent.click(screen.getByRole('button', { name: labels[panel.labelKey] }))
+  fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
   expect(new URLSearchParams(window.location.search).get('panels')).toBe(panel.id)
-  fireEvent.click(screen.getByRole('button', { name: labels[panel.labelKey], pressed: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'End panel', pressed: true }))
   expect(new URLSearchParams(window.location.search).has('panels')).toBe(false)
-  // Rev7 routes no panel shortcuts (a platform gap filed on T-1306), so the panel reopens from its Banner toggle, as in the Blazor lane.
-  fireEvent.click(screen.getByRole('button', { name: labels[panel.labelKey], pressed: false }))
+  // Rev7 routes no panel shortcuts (a platform gap filed on T-1306), so the panel reopens from the Banner's End panel switch, as in the Blazor lane.
+  fireEvent.click(screen.getByRole('button', { name: 'End panel', pressed: false }))
   expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Work order')
   expect(new URLSearchParams(window.location.search).get('panels')).toBe(panel.id)
   if (multipleWorkspaces) {
@@ -321,7 +324,8 @@ it('renders the rev7 panes in order: Navigation, Banner, Main, then the End pane
   const { App } = await import('../App')
   const view = render(<App />)
   const panes = () => [...view.container.querySelectorAll('[data-pane]')].map(pane => pane.getAttribute('data-pane'))
-  const toggle = await screen.findByRole('button', { name: 'Access details', pressed: false })
+  await waitFor(() => expect(view.container.textContent).toContain('Holders'))
+  const toggle = screen.getByRole('button', { name: 'End panel', pressed: false })
   expect(view.container.querySelector('[data-revision="7"]')).toHaveAttribute('data-shell-id', 'harborline-app')
   expect(panes()).toEqual(['navigation', 'banner', 'main'])
   await act(async () => toggle.click())

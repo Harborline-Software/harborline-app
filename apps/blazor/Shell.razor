@@ -31,17 +31,19 @@
     <section role="alert"><p>@navigationError</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
 }
 @{ HarborlineAppShell.ValidateNav(NavigationModel.Workspaces); }
-<HarborlineAppShellRev7 ShellId="harborline-app" EndPanelOverlay="@endPanelOverlay" RailLabels="@railLabels"
-                        EndPanel="@(OpenPanels.Count > 0 ? EndPanelFragment : null)">
+@* Style: the frame fills its container, which has no height of its own; hold it to the viewport so Main scrolls inside it
+   and the Bottom panel sits on screen. apps/react/src/App.tsx passes the same. *@
+<HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@endPanelOverlay" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync"
+                        RailWidth="@Size(AppShellRev7ResizablePane.Rail)" PanelWidth="@Size(AppShellRev7ResizablePane.EndPanel)"
+                        BottomWidth="@(Size(AppShellRev7ResizablePane.BottomPanel) ?? AppShellRev7Layout.PaneResizeLimits(AppShellRev7ResizablePane.BottomPanel).Default)"
+                        OnPaneResize="@ResizePaneAsync"
+                        EndSidebar="@(endSidebarOpen ? EmptyPaneFragment : null)" BottomPanel="@(bottomPanelOpen ? EmptyPaneFragment : null)"
+                        EndPanel="@(OpenPanels.Count > 0 ? EndPanelFragment : endPanelEmpty ? EmptyPaneFragment : null)">
     <Navigation>
         <CascadingValue Value="@RailModel"><BlockRegistry Page="@BlockData.Navigation" /></CascadingValue>
     </Navigation>
     <Banner>
-        <CascadingValue Value="@BannerTrail"><BlockRegistry Page="@BlockData.Banner" /></CascadingValue>
-        @foreach (var panel in (packNavigation ?? Navigation).PanelSet ?? [])
-        {
-            <button type="button" aria-pressed="@(openPanelIds.Contains(panel.Id) ? "true" : "false")" @onclick="() => TogglePanelAsync(panel.Id)">@PanelLabel(panel)</button>
-        }
+        <CascadingValue Value="@BannerTrail"><CascadingValue Value="@Panes"><BlockRegistry Page="@BlockData.Banner" /></CascadingValue></CascadingValue>
     </Banner>
     <Main>
     @if (activeItemId == "tasks")
@@ -156,6 +158,15 @@
     private IReadOnlyList<string> openPanelIds = [];
     private string organizationId = BlockData.Account.Organizations[0].Id;
     private bool railLabels = true;
+    // The pane sizes and the rail fold, kept per browser through localStorage (the prototype keeps them in its PREF);
+    // apps/react/src/App.tsx uses the same key and shape.
+    private const string LayoutKey = "happ.shell.layout";
+    private static readonly JsonSerializerOptions LayoutJsonOptions = new(JsonSerializerDefaults.Web);
+    private sealed record ShellLayout(Dictionary<string, double>? Sizes, bool? RailLabels);
+    private readonly Dictionary<string, double> paneSizes = [];
+    private bool endSidebarOpen;
+    private bool bottomPanelOpen;
+    private bool endPanelEmpty;
     private string? selectedRowId;
     private string? surface;
     // T-668. The entry addresses this install's one working proposed change, named by the entry's own
@@ -209,9 +220,82 @@
             return new(BlockData.Account, organizationId, destinations, activeItemId, railLabels,
                 EventCallback.Factory.Create<string>(this, NavigateAsync),
                 EventCallback.Factory.Create<string>(this, ChooseOrganizationAsync),
-                EventCallback.Factory.Create<bool>(this, labels => railLabels = labels));
+                EventCallback.Factory.Create<bool>(this, SetRailLabelsAsync));
         }
     }
+    private static RenderFragment EmptyPaneFragment => @<BlockRegistry Page="@BlockData.EmptyPane" />;
+    private double? Size(AppShellRev7ResizablePane pane) => paneSizes.TryGetValue(AppShellRev7Layout.PaneName(pane), out var size) ? size : null;
+    private bool EndPanelOpen => OpenPanels.Count > 0 || endPanelEmpty;
+    private BannerPanes Panes => new(pane => pane switch
+    {
+        BannerPane.EndSidebar => endSidebarOpen,
+        BannerPane.BottomPanel => bottomPanelOpen,
+        _ => EndPanelOpen,
+    }, EventCallback.Factory.Create<BannerPane>(this, TogglePaneAsync));
+
+    private Task TogglePaneAsync(BannerPane pane)
+    {
+        if (pane == BannerPane.EndSidebar) endSidebarOpen = !endSidebarOpen;
+        else if (pane == BannerPane.BottomPanel) bottomPanelOpen = !bottomPanelOpen;
+        else ToggleEndPanel();
+        return Task.CompletedTask;
+    }
+
+    // The End panel switch shows the open panels; opening it opens the pack's default panels, or its first panel, or with no
+    // declared panel its empty zone. Mirrors toggleEndPanel in apps/react/src/App.tsx.
+    private void ToggleEndPanel()
+    {
+        if (EndPanelOpen)
+        {
+            openPanelIds = [];
+            endPanelEmpty = false;
+        }
+        else
+        {
+            var declared = (packNavigation ?? Navigation).PanelSet ?? [];
+            var defaults = declared.Where(panel => panel.DefaultOpen).ToArray();
+            openPanelIds = (defaults.Length > 0 ? defaults : declared.Take(1)).Select(panel => panel.Id).ToArray();
+            endPanelEmpty = declared.Count == 0;
+        }
+        ReplaceAddress();
+    }
+
+    private Task ResizePaneAsync(AppShellRev7PaneResize resize)
+    {
+        paneSizes[AppShellRev7Layout.PaneName(resize.Pane)] = resize.Size;
+        return SaveLayoutAsync();
+    }
+
+    private Task SetRailLabelsAsync(bool labels)
+    {
+        railLabels = labels;
+        return SaveLayoutAsync();
+    }
+
+    private async Task SaveLayoutAsync()
+    {
+        try { await JS.InvokeVoidAsync("localStorage.setItem", LayoutKey, JsonSerializer.Serialize(new ShellLayout(paneSizes, railLabels), LayoutJsonOptions)); }
+        catch (JSException) { } // storage refused: the layout lasts for this page only
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task RestoreLayoutAsync()
+    {
+        try
+        {
+            if (await JS.InvokeAsync<string?>("localStorage.getItem", LayoutKey) is not { } stored) return;
+            var layout = JsonSerializer.Deserialize<ShellLayout>(stored, LayoutJsonOptions);
+            foreach (var (pane, size) in layout?.Sizes ?? [])
+            {
+                if (size > 0 && pane is "rail" or "start-sidebar" or "end-panel" or "bottom-panel") paneSizes[pane] = size;
+            }
+            railLabels = layout?.RailLabels != false;
+            StateHasChanged();
+        }
+        catch (JsonException) { }
+        catch (JSException) { }
+    }
+
     private string PanelLabel(PackPanelDeclaration panel) => ResolveLabel(panel.LabelKey ?? $"panels.{panel.Id}");
     private IReadOnlyList<PackPanelDeclaration> OpenPanels => openPanelIds
         .Select(id => (packNavigation ?? Navigation).PanelSet?.FirstOrDefault(panel => panel.Id == id))
@@ -313,6 +397,7 @@
         viewportReference = DotNetObjectReference.Create(this);
         try
         {
+            await RestoreLayoutAsync();
             viewportModule = await JS.InvokeAsync<IJSObjectReference>("import", "./viewport.js");
             await SetViewportWidth(await viewportModule.InvokeAsync<double>("watchWidth", viewportReference));
         }

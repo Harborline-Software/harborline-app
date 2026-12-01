@@ -1,0 +1,10 @@
+/* The Banner's pane switches (a nav.bar block bound to banner.panes), after the DES-0008 prototype's .v7-lt, .v7-ico and .v7-lay:
+   End sidebar, then the Layout group (Bottom panel, End panel) at the Banner's inline end. Both hosts load this one file. */
+[data-block-kind="nav.bar"] { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.happ-panes__lay { display: inline-flex; gap: 4px; margin-inline-start: 6px; padding-inline-start: 8px; border-inline-start: 1px solid var(--hl-border, #e3e6ec); }
+.happ-panes .hl-icon-button { color: var(--hl-muted-foreground, #5b6577); }
+.happ-panes .hl-icon-button[aria-pressed="true"] { background: color-mix(in srgb, var(--hl-foreground, #1d2330) 8%, transparent); color: var(--hl-foreground, #1d2330); }
+.happ-panes svg { flex: none; inline-size: 16px; block-size: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 640px) { .happ-panes [aria-label="Bottom panel"] { display: none; } }
+/* A pane the app has nothing for yet: the platform empty state, centred in the pane. */
+.happ-empty-pane { display: grid; place-items: center; block-size: 100%; min-block-size: 96px; padding: 16px; }

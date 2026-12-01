@@ -72,7 +72,7 @@ public sealed class ProposalNavigationTests : BunitContext
         Services.AddSingleton<IConfigurationProposalClient>(new HttpConfigurationProposalClient(http));
         JSInterop.Mode = JSRuntimeMode.Loose;
         var result = Render<Shell>();
-        result.WaitForAssertion(() => Assert.Contains("Access", result.Markup, StringComparison.Ordinal));
+        result.WaitForAssertion(() => Assert.Contains("Holders", result.Markup, StringComparison.Ordinal));
         return (result, handler);
     }
 

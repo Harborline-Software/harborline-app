@@ -16,6 +16,10 @@ public sealed record NavRailAccount(string Name, string Role, string Initials, s
 public sealed record NavRailDestination(string Id, string Label);
 /// <summary>One step of the Banner's trail (the nav.shortcuts block bound to banner.title); a step with an id is a link to that item.</summary>
 public sealed record BannerTrailStep(string Label, string? Id = null);
+/// <summary>The panes the Banner's nav.bar block (banner.panes) switches.</summary>
+public enum BannerPane { EndSidebar, BottomPanel, EndPanel }
+/// <summary>The nav.bar block's source: whether each pane is open, and the switch.</summary>
+public sealed record BannerPanes(Func<BannerPane, bool> Open, EventCallback<BannerPane> Toggle);
 public sealed record NavRailModel(NavRailAccount Account, string OrganizationId, IReadOnlyList<NavRailDestination> Destinations, string ActiveItemId, bool Labels,
     EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> LabelsChanged);
 
@@ -36,11 +40,15 @@ public static class BlockData
     public static string RailCss { get; } = ReadText("nav-rail.css");
     /// <summary>The Banner title block's CSS (shared/blocks/nav-shortcuts.css), the same file React imports.</summary>
     public static string ShortcutsCss { get; } = ReadText("nav-shortcuts.css");
+    /// <summary>The Banner pane switches' CSS (shared/blocks/nav-bar.css), the same file React imports.</summary>
+    public static string NavBarCss { get; } = ReadText("nav-bar.css");
     private static string ReadText(string name) { using var reader = new StreamReader(Open(name)); return reader.ReadToEnd(); }
     /// <summary>The Navigation pane's layout: the blocks it holds, drawn by kind like any page.</summary>
     public static BlockPage Navigation { get; } = Read<BlockPage>("navigation");
     /// <summary>The Banner's layout: its page title.</summary>
     public static BlockPage Banner { get; } = Read<BlockPage>("banner");
+    /// <summary>The layout of a pane the app has nothing for yet (End sidebar, Bottom panel, an End panel with no declared panel): its empty zone.</summary>
+    public static BlockPage EmptyPane { get; } = Read<BlockPage>("empty-pane");
     /// <summary>The signed-in person and their organizations. No account service exists yet, so this is a fixture shared with React.</summary>
     public static NavRailAccount Account { get; } = Read<NavRailAccount>("account");
 }

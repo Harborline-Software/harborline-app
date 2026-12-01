@@ -40,7 +40,7 @@ public sealed class NavShortcutsTests : BunitContext
         var shell = Render<Shell>();
         shell.WaitForAssertion(() => Assert.Equal([label], shell.FindAll("[data-pane='banner'] nav[aria-label='Breadcrumb'] li").Select(step => step.TextContent.Trim())));
         var banner = shell.Find("[data-pane='banner']");
-        Assert.Equal(["nav.shortcuts"], banner.QuerySelectorAll("[data-block-kind]").Select(block => block.GetAttribute("data-block-kind")));
+        Assert.Equal(["nav.shortcuts", "nav.bar"], banner.QuerySelectorAll("[data-block-kind]").Select(block => block.GetAttribute("data-block-kind")));
         Assert.Equal(initials, banner.QuerySelector(".happ-crumbs__icon")!.GetAttribute("data-initials"));
         foreach (var text in new[] { "Harborline", "Campus", "Portfolio", "/" })
             Assert.DoesNotContain(text, banner.QuerySelector("nav")!.TextContent, StringComparison.Ordinal);

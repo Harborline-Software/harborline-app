@@ -25,9 +25,9 @@ public sealed class ShellPaneTests : BunitContext
         Assert.Equal("harborline-app", shell.Find("[data-revision='7']").GetAttribute("data-shell-id"));
 
         shell.WaitForAssertion(() => Assert.Equal(["navigation", "banner", "main"], Panes(shell)));
-        var pilot = shell.FindAll("[data-pane='banner'] button[aria-pressed]").Single(button => button.TextContent.Trim() == "Pilot");
-        Assert.Equal("false", pilot.GetAttribute("aria-pressed"));
-        pilot.Click();
+        var endPanel = shell.Find("[data-pane='banner'] button[aria-label='End panel']");
+        Assert.Equal("false", endPanel.GetAttribute("aria-pressed"));
+        endPanel.Click();
         Assert.Equal(["navigation", "banner", "main", "end-panel"], Panes(shell));
         Assert.Equal("Pilot", shell.Find("[data-pane='end-panel'] [data-panel-id='pilot'] h2").TextContent);
         Assert.Null(shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay"));

@@ -1,0 +1,40 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Components.Feedback
+
+@* The Banner's pane switches: a nav.bar block bound to banner.panes, as in the DES-0008 prototype (banner.panes): the End sidebar,
+   then the Layout group with the Bottom panel and the End panel, each an icon button with its pressed state and a tooltip.
+   apps/react/src/blocks/NavBar.tsx draws the same; change both or neither. *@
+@if (Bind is not ["query", "banner.panes"] || Panes is null)
+{
+    <p role="note">Unsupported nav.bar binding</p>
+}
+else
+{
+    <div class="happ-panes">
+        @Switch(All[0])
+        <span class="happ-panes__lay" role="group" aria-label="Layout">@Switch(All[1])@Switch(All[2])</span>
+    </div>
+}
+
+@code {
+    [Parameter] public string[]? Bind { get; set; }
+    [CascadingParameter] public BannerPanes? Panes { get; set; }
+
+    // The prototype's ICONS.details, .pbottom and .pside.
+    private static readonly (BannerPane Pane, string Label, string Name, string Path)[] All =
+    [
+        (BannerPane.EndSidebar, "End sidebar", "the end sidebar", "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"),
+        (BannerPane.BottomPanel, "Bottom panel", "the bottom panel", "M4 4h16v16H4zM4 14h16"),
+        (BannerPane.EndPanel, "End panel", "the end panel", "M4 4h16v16H4zM14 4v16"),
+    ];
+
+    // HarborlineTooltipTrigger is the tooltip's own button; it carries the icon button's classes, as React's Tooltip wraps IconButton.
+    private RenderFragment Switch((BannerPane Pane, string Label, string Name, string Path) pane) => __builder =>
+    {
+        var on = Panes!.Open(pane.Pane);
+        <HarborlineTooltip Content="@($"{(on ? "Hide" : "Show")} {pane.Name}")" Side="TooltipSide.Bottom">
+            <HarborlineTooltipTrigger Class="hl-icon-button hl-icon-button--ghost hl-icon-button--sm" aria-label="@pane.Label" aria-pressed="@(on ? "true" : "false")"
+                                      @onclick="@(() => Panes.Toggle.InvokeAsync(pane.Pane))"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="@pane.Path" /></svg></HarborlineTooltipTrigger>
+        </HarborlineTooltip>
+    };
+}

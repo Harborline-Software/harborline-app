@@ -16,7 +16,7 @@ async function mount(request: typeof fetch) {
   vi.stubGlobal('fetch', request)
   const { App } = await import('../App')
   const result = render(<App />)
-  await waitFor(() => expect(result.container.textContent).toContain('Access'))
+  await waitFor(() => expect(result.container.textContent).toContain('Holders'))
   // The nav.rail block lists every declared destination flat: no workspace switcher.
   expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
   const item = await screen.findByRole('link', { name: 'Holders' })

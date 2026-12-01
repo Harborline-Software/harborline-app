@@ -1,5 +1,12 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
 @using Harborline.UIAdapters.Blazor.Components.Layout
+@using Harborline.UIAdapters.Blazor.Components.Feedback
+
+@* A pane with no blocks draws its empty zone, as the prototype's paneBlocks(pane, x, 'empty') does. *@
+@if (Page.Blocks.Count == 0)
+{
+    <div class="happ-empty-pane"><HarborlineEmptyState Title="Nothing here yet" /></div>
+}
 
 @foreach (var block in Page.Blocks)
 {
@@ -25,8 +32,10 @@
         ["layout.views"] = Views,
         ["nav.rail"] = Rail,
         ["nav.shortcuts"] = Shortcuts,
+        ["nav.bar"] = Bar,
     };
     private static RenderFragment<BlockDefinition> Rail => _ => @<NavRail />;
+    private static RenderFragment<BlockDefinition> Bar => block => @<NavBar Bind="@block.Bind" />;
     private static RenderFragment<BlockDefinition> Shortcuts => block => @<NavShortcuts Bind="@block.Bind" />;
     private RenderFragment<BlockDefinition> Views => block => @<BlockViews Block="@block" Records="@Page.Records" />;
     private RenderFragment<BlockDefinition> Header => block => @<HarborlinePage Title="@(block.Title ?? string.Empty)" />;

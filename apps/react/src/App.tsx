@@ -1,4 +1,5 @@
-import { BlockRegistry, bannerPage, campusTasksPage, navigationPage } from './blocks/BlockRegistry'
+import { BlockRegistry, bannerPage, campusTasksPage, emptyPanePage, navigationPage } from './blocks/BlockRegistry'
+import { BannerPanesContext, type BannerPane } from './blocks/NavBar'
 import { BannerTitleContext } from './blocks/NavShortcuts'
 import { NavRailContext, type NavRailAccount, type NavRailModel } from './blocks/NavRail'
 import account from '../../../shared/blocks/account.json'
@@ -6,7 +7,7 @@ import { AccessHoldersPage } from './admin/authorization/AccessHoldersPage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { readPackNavigation } from './navigation/packNavigation'
 import { RoleVocabulary, type HeldRoleSet } from '@harborline-software/contracts/authorization'
-import { AppShellRev7, mapPackNavigationDeclaration, resolveRev7ShellGeometry, validateNav, type PackNavigationDeclaration, type PackPanelDeclaration, type ShellNavigationState, type ViewRuntimeRow } from '@harborline-software/ui-react'
+import { AppShellRev7, REV7_PANE_RESIZE, mapPackNavigationDeclaration, resolveRev7ShellGeometry, validateNav, type PackNavigationDeclaration, type PackPanelDeclaration, type ShellNavigationState, type Rev7ResizablePane, type ViewRuntimeRow } from '@harborline-software/ui-react'
 import { AuthorizationAdminPage } from './admin/authorization/AuthorizationAdminPage'
 import { AuthorizationAdminClientProvider } from './admin/authorization/AuthorizationAdminClientContext'
 import { createAuthorizationAdminClient, type AuthorizationAdminClient } from './admin/authorization/client'
@@ -179,6 +180,20 @@ function displayTitle(row: ViewRuntimeRow): string {
 }
 
 const panelLabel = (panel: PackPanelDeclaration) => resolveLabel(panel.labelKey ?? `panels.${panel.id}`)
+// The pane sizes and the rail fold, kept per browser (the prototype keeps them in its PREF). Shell.razor uses the same key and shape.
+const LAYOUT_KEY = 'happ.shell.layout'
+interface ShellLayout { readonly sizes: Partial<Record<Rev7ResizablePane, number>>; readonly railLabels: boolean }
+function readLayout(): ShellLayout {
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(LAYOUT_KEY) ?? '{}')
+    const value = (stored ?? {}) as { sizes?: Record<string, unknown>; railLabels?: unknown }
+    const sizes = Object.fromEntries(Object.entries(value.sizes ?? {}).filter(([pane, size]) => pane in REV7_PANE_RESIZE && typeof size === 'number' && size > 0))
+    return { sizes, railLabels: value.railLabels !== false }
+  } catch {
+    return { sizes: {}, railLabels: true }
+  }
+}
+
 const readPanelOverlay = () => !resolveRev7ShellGeometry({ hostWidth: window.innerWidth, panelOpen: true }).panelDocked
 
 export function App() {
@@ -192,7 +207,12 @@ export function App() {
   const [navigationAttempt, setNavigationAttempt] = useState(0)
   const [roleVocabulary, setRoleVocabulary] = useState(EMPTY_ROLE_VOCABULARY)
   const [organizationId, setOrganizationId] = useState(ACCOUNT.organizations[0].id)
-  const [railLabels, setRailLabels] = useState(true)
+  const [initialLayout] = useState(readLayout)
+  const [paneSizes, setPaneSizes] = useState(initialLayout.sizes)
+  const [railLabels, setRailLabels] = useState(initialLayout.railLabels)
+  const [endSidebarOpen, setEndSidebarOpen] = useState(false)
+  const [bottomPanelOpen, setBottomPanelOpen] = useState(false)
+  const [endPanelEmpty, setEndPanelEmpty] = useState(false)
   const [endPanelOverlay, setEndPanelOverlay] = useState(readPanelOverlay)
   const body = BODY[activeItemId] ?? { title: resolveLabel(`workshop.${activeItemId}`), description: 'Definitions supplied by the active platform pack.' }
   const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(withCampusTasks(packNavigation ?? NAVIGATION), { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
@@ -261,6 +281,24 @@ export function App() {
     setSelectedRowId(row.id)
     openInspector()
   }, [openInspector])
+  useEffect(() => {
+    try { window.localStorage.setItem(LAYOUT_KEY, JSON.stringify({ sizes: paneSizes, railLabels })) } catch { /* storage refused: the layout lasts for this page only */ }
+  }, [paneSizes, railLabels])
+  const resizePane = useCallback((pane: Rev7ResizablePane, size: number) => setPaneSizes(current => ({ ...current, [pane]: size })), [])
+  // The End panel switch shows the open panels; opening it opens the pack's default panels, or its first panel, or with no
+  // declared panel its empty zone.
+  const endPanelOpen = openPanels.length > 0 || endPanelEmpty
+  const toggleEndPanel = () => {
+    if (endPanelOpen) { setOpenPanelIds([]); setEndPanelEmpty(false); return }
+    const declared = (packNavigation ?? NAVIGATION).panelSet ?? []
+    const defaults = declared.filter(panel => panel.defaultOpen)
+    setOpenPanelIds((defaults.length > 0 ? defaults : declared.slice(0, 1)).map(panel => panel.id))
+    setEndPanelEmpty(declared.length === 0)
+  }
+  const panes = {
+    open: { 'end-sidebar': endSidebarOpen, 'bottom-panel': bottomPanelOpen, 'end-panel': endPanelOpen },
+    onToggle: (pane: BannerPane) => pane === 'end-sidebar' ? setEndSidebarOpen(!endSidebarOpen) : pane === 'bottom-panel' ? setBottomPanelOpen(!bottomPanelOpen) : toggleEndPanel(),
+  }
   const togglePanel = (id: string) => setOpenPanelIds(current => current.includes(id) ? current.filter(open => open !== id) : [...current, id])
 
   useEffect(() => {
@@ -296,16 +334,25 @@ export function App() {
       {navigationError && <section role="alert"><p>{navigationError}</p><button type="button" onClick={() => setNavigationAttempt(value => value + 1)}>Retry navigation</button></section>}
       <AppShellRev7
         shellId="harborline-app"
+        // The frame fills its container, and #root has no height of its own: hold the shell to the viewport so Main scrolls
+        // inside it and the Bottom panel sits on screen. Shell.razor passes the same.
+        style={{ blockSize: '100dvh' }}
         endPanelOverlay={endPanelOverlay}
         railLabels={railLabels}
+        railWidth={paneSizes.rail}
+        panelWidth={paneSizes['end-panel']}
+        bottomWidth={paneSizes['bottom-panel'] ?? REV7_PANE_RESIZE['bottom-panel'].def}
+        onPaneResize={resizePane}
+        onRailLabelsChange={setRailLabels}
         navigation={<NavRailContext.Provider value={rail}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>}
         banner={<>
           <BannerTitleContext.Provider value={[{ id: activeItemId, label: destinations.find(destination => destination.id === activeItemId)?.label ?? body.title }]}>
-            <BlockRegistry page={bannerPage} />
+            <BannerPanesContext.Provider value={panes}><BlockRegistry page={bannerPage} /></BannerPanesContext.Provider>
           </BannerTitleContext.Provider>
-          {panels.map(panel => <button key={panel.id} type="button" aria-pressed={openPanelIds.includes(panel.id)} onClick={() => togglePanel(panel.id)}>{panelLabel(panel)}</button>)}
         </>}
-        endPanel={openPanels.length === 0 ? undefined : openPanels.map(panel => (
+        endSidebar={endSidebarOpen ? <BlockRegistry page={emptyPanePage} /> : undefined}
+        bottomPanel={bottomPanelOpen ? <BlockRegistry page={emptyPanePage} /> : undefined}
+        endPanel={openPanels.length === 0 ? (endPanelEmpty ? <BlockRegistry page={emptyPanePage} /> : undefined) : openPanels.map(panel => (
           <section key={panel.id} data-panel-id={panel.id} aria-label={panelLabel(panel)}>
             <h2>{panelLabel(panel)}</h2>
             <button type="button" aria-label={`Close ${panelLabel(panel)}`} onClick={() => togglePanel(panel.id)}>Close</button>

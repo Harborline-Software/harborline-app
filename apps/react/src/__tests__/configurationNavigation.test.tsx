@@ -36,7 +36,7 @@ async function mount(declaration: unknown) {
   vi.stubGlobal('fetch', request)
   const { App } = await import('../App')
   const result = render(<App />)
-  await waitFor(() => expect(result.container.textContent).toContain('Access'))
+  await waitFor(() => expect(result.container.textContent).toContain('Holders'))
   return { result, request }
 }
 

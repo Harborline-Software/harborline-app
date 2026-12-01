@@ -47,7 +47,7 @@ public sealed class ConfigurationNavigationTests : BunitContext
         Services.AddSingleton<IConfigurationActivationClient>(new HttpConfigurationActivationClient(http));
         JSInterop.Mode = JSRuntimeMode.Loose;
         var result = Render<Shell>();
-        result.WaitForAssertion(() => Assert.Contains("Access", result.Markup, StringComparison.Ordinal));
+        result.WaitForAssertion(() => Assert.Contains("Holders", result.Markup, StringComparison.Ordinal));
         return (result, handler);
     }
 
