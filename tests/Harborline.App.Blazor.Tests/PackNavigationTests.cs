@@ -39,7 +39,7 @@ public sealed class PackNavigationTests : BunitContext
         shell.WaitForAssertion(() => Assert.Equal("assets", QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query)["item"].ToString()));
         Assert.Equal("Assets", shell.Find("main h1").TextContent.Trim());
         Assert.Empty(shell.FindAll("[role=grid]"));
-        Assert.Equal(["/workspaces/assets", "/workspaces/run-report", "/workspaces/admin-authorization"],
+        Assert.Equal(["/workspaces/assets", "/workspaces/run-report", "/workspaces/admin-authorization", "/workspaces/patients"],
             shell.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
     }
 
@@ -210,7 +210,7 @@ public sealed class PackNavigationTests : BunitContext
         Assert.Empty(shell.FindAll("[data-switcher]"));
         shell.Find("button.hl-app-shell__show-more").Click();
         rail = shell.Find("[data-pane='navigation']");
-        Assert.Equal(WorkshopItems.Select(item => ($"/workspaces/{item.Id}", item.Label)),
+        Assert.Equal(WorkshopItems.Select(item => ($"/workspaces/{item.Id}", item.Label)).Append(("/workspaces/patients", "Patients")),
             rail.QuerySelectorAll("a").Select(link => (link.GetAttribute("href")!, link.TextContent.Trim())));
         Assert.Contains("Definitions", rail.TextContent, StringComparison.Ordinal);
         Assert.Contains("Asset types", rail.TextContent, StringComparison.Ordinal);
@@ -414,7 +414,7 @@ public sealed class PackNavigationTests : BunitContext
         Assert.Equal("/api/local-node/navigation/workspaces", handler.LastPath);
         // One workspace (Access, holding Holders) and one panel (Access details) reach the panes.
         Assert.Empty(first.FindAll("[data-switcher]"));
-        Assert.Equal(["/workspaces/access.holders"], first.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
+        Assert.Equal(["/workspaces/access.holders", "/workspaces/patients"], first.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
         Assert.Equal(["Access details"], first.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => toggle.TextContent.Trim()));
         first.Dispose();
 

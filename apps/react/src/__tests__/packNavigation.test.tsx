@@ -179,7 +179,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(rail).toHaveTextContent('Harborline')
   fireEvent.click(screen.getByRole('button', { name: 'Show 6 more' }))
   expect([...rail.querySelectorAll('a')].map(link => [link.getAttribute('href'), link.textContent?.trim()])).toEqual(
-    workshopItems.map(([id, label]) => [`/workspaces/${id}`, label]))
+    [...workshopItems.map(([id, label]) => [`/workspaces/${id}`, label]), ...(multipleWorkspaces ? [] : [['/workspaces/patients', 'Patients']])])
   expect(rail).toHaveTextContent('Definitions')
   expect(rail).toHaveTextContent('Asset types')
   expect(rail.textContent!.indexOf('Definitions')).toBeLessThan(rail.textContent!.indexOf('Asset types'))

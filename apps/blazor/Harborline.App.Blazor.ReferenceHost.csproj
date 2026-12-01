@@ -7,6 +7,8 @@
     <PackageReference Include="Harborline.UIAdapters.Blazor" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../shared/blocks/kinds.json" LogicalName="Harborline.App.Blocks.kinds.json" />
+    <EmbeddedResource Include="../../shared/blocks/patients.json" LogicalName="Harborline.App.Blocks.patients.json" />
     <!-- T-460. The platform's RELEASED configuration activation Form (platform-package-ck-7),
          written into the local feed out of the pinned platform checkout by
          scripts/build-local-feed.mjs. Embedded rather than checked in so the definition this host

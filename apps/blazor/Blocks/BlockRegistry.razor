@@ -1,0 +1,36 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Components.Layout
+
+@foreach (var block in Page.Blocks)
+{
+    var renderer = BlockData.Kinds.Contains(block.Kind, StringComparer.Ordinal) && Renderers.TryGetValue(block.Kind, out var found) ? found : null;
+    <div data-block-id="@block.Id" data-block-kind="@block.Kind" data-block-gap="@(renderer is null ? "true" : null)" role="@(renderer is null ? "note" : null)">
+        @if (renderer is null)
+        {
+            <text>view_definition.kind_unknown: No renderer for block kind @block.Kind</text>
+        }
+        else
+        {
+            @renderer(block)
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public BlockPage Page { get; set; } = default!;
+    private IReadOnlyDictionary<string, RenderFragment<BlockDefinition>> Renderers => new Dictionary<string, RenderFragment<BlockDefinition>>
+    {
+        ["page.header"] = Header,
+        ["layout.list"] = List,
+    };
+    private RenderFragment<BlockDefinition> Header => block => @<HarborlinePage Title="@(block.Title ?? string.Empty)" />;
+    private RenderFragment<BlockDefinition> List => block => @<HarborlineCard>
+        <HarborlineCardTitle Level="2">@block.Title</HarborlineCardTitle>
+        <HarborlineCardContent>
+            @foreach (var record in Page.Records)
+            {
+                <p>@record.Name · @record.Status</p>
+            }
+        </HarborlineCardContent>
+    </HarborlineCard>;
+}
