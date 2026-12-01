@@ -3,7 +3,9 @@ using System.Text.Json;
 
 namespace Harborline.App.Blazor.ReferenceHost.Blocks;
 
-public sealed record BlockDefinition(string Id, string Kind, string? Title = null, string[]? Bind = null, JsonElement? Options = null);
+public sealed record BlockDefinition(string Id, string Kind, string? Title = null, string[]? Bind = null, JsonElement? Options = null, BlockDisplay? Display = null);
+public sealed record BlockDisplay(IReadOnlyList<BlockView>? Views = null);
+public sealed record BlockView(string Id, string Label, IReadOnlyList<BlockDefinition> Blocks, string? Icon = null);
 public sealed record PatientRecord(string Id, string Name, string Status);
 public sealed record BlockPage(string Id, IReadOnlyList<BlockDefinition> Blocks, IReadOnlyList<PatientRecord> Records);
 

@@ -12,17 +12,37 @@
       "sizing": "hug"
     },
     {
-      "id": "rows",
-      "kind": "layout.list",
-      "title": "All patients",
+      "id": "views",
+      "kind": "layout.views",
+      "title": "Patients",
       "bind": [
         "query",
-        "list.records"
+        "list.view"
       ],
       "display": {
-        "filtered": {
-          "title": "All patients in {filter}"
-        }
+        "views": [
+          {
+            "id": "list",
+            "label": "List",
+            "icon": "list",
+            "blocks": [
+              {
+                "id": "rows",
+                "kind": "layout.list",
+                "title": "All patients",
+                "bind": [
+                  "query",
+                  "list.records"
+                ],
+                "display": {
+                  "filtered": {
+                    "title": "All patients in {filter}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   ],

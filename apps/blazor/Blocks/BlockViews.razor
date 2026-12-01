@@ -1,0 +1,25 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Components.Buttons
+
+@if (Current is { } current)
+{
+    @if (Views.Count > 1)
+    {
+        <HarborlineSegmentedControl AccessibleName="@(string.IsNullOrWhiteSpace(Block.Title) ? "Views" : Block.Title)"
+            Options="@Views.Select(view => new SegmentedOption(view.Id, view.Label)).ToArray()"
+            Value="@current.Id" ValueChanged="@(value => selected = value)" />
+    }
+    <div data-block-view="@current.Id"><BlockRegistry Page="@(new BlockPage(Block.Id, current.Blocks, Records))" /></div>
+}
+else
+{
+    <div role="note">No views declared for @Block.Id</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public BlockDefinition Block { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<PatientRecord> Records { get; set; } = [];
+    private string? selected;
+    private IReadOnlyList<BlockView> Views => Block.Display?.Views ?? [];
+    private BlockView? Current => Views.FirstOrDefault(view => view.Id == selected) ?? Views.FirstOrDefault();
+}

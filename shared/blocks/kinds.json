@@ -4,6 +4,7 @@
   "layout.board",
   "layout.map",
   "layout.list",
+  "layout.views",
   "record.details",
   "harness.welcome",
   "text.runs",
