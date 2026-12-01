@@ -102,7 +102,7 @@ public sealed class NavRailTests : BunitContext
         Assert.Equal(["Home", "Assets", "Run report", "Settings", "Tasks"], Links(shell));
         Assert.Equal("SearchCtrl K", rail.QuerySelector("button[aria-label=Search]")!.TextContent);
         Assert.NotNull(rail.QuerySelector("button[aria-label=Create]"));
-        Assert.Equal("MOMorgan OrtizFacilities manager", rail.QuerySelector("button.happ-rail__me")!.TextContent);
+        Assert.Equal("Morgan OrtizFacilities manager", rail.QuerySelector("button.happ-rail__me")!.TextContent);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class NavRailTests : BunitContext
         foreach (var text in new[] { "Portfolio", "Workspaces", "PINNED", "Pinned", "GROUPS", "Groups" }) Assert.DoesNotContain(text, rail.TextContent, StringComparison.Ordinal);
         // The fixture's workspaces are Portfolio and Campus; neither names anything in the rail ("Campus" appears only inside the organization's name).
         Assert.DoesNotContain(rail.QuerySelectorAll("*"), node => node.TextContent is "Campus" or "Portfolio");
-        Assert.Equal(["MOMorgan OrtizFacilities manager"], rail.QuerySelectorAll("button[aria-haspopup]").Select(button => button.TextContent));
+        Assert.Equal(["Morgan OrtizFacilities manager"], rail.QuerySelectorAll("button[aria-haspopup]").Select(button => button.TextContent));
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class NavRailTests : BunitContext
         var shell = RenderShell();
         shell.Find("button.happ-rail__me").Click();
         Assert.Equal([
-            "who: MOMorgan OrtizFacilities manager · Meridian Campus Group", "Online", "—",
+            "who: Morgan OrtizFacilities manager · Meridian Campus Group", "Online", "—",
             "Organization: Meridian Campus Group (current), Lakeside Property Trust", "—",
             "Your profile", "Settings", "Admin settings", "Help and keyboard shortcuts", "About", "—", "Sign out",
         ], MenuOutline(shell.Find("[role=menu][aria-label=Account]")));

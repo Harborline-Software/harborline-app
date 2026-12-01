@@ -26,7 +26,8 @@ public sealed record PageScope(string Base, string Title, EventCallback<string> 
 }
 
 // The nav.rail block's source, the same shape as NavRailModel in apps/react/src/blocks/NavRail.tsx.
-public sealed record NavRailOrganization(string Id, string Name, string Mark, IReadOnlyList<string>? Workspaces = null);
+/// <summary>An organization the person belongs to, with their photo (a path under the app root, or none) and presence there: online, away, busy or offline.</summary>
+public sealed record NavRailOrganization(string Id, string Name, string Mark, IReadOnlyList<string>? Workspaces = null, string? Photo = null, string Presence = "online");
 public sealed record NavRailAccount(string Name, string Role, string Initials, string Version, IReadOnlyList<NavRailOrganization> Organizations);
 public sealed record NavRailDestination(string Id, string Label);
 /// <summary>One step of the Banner's trail (the banner.title block); a step with an address is a link to it.</summary>

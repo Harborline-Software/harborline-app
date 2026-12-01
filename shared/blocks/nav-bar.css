@@ -29,7 +29,7 @@
 /* banner.you: the prototype's .v7-me avatar, opening the rail's account menu below it. */
 .happ-topme { position: relative; display: inline-flex; flex: none;
   --rail-ink: var(--hl-foreground, #1d2330); --rail-muted: var(--hl-muted-foreground, #5b6577); --rail-line: var(--hl-border, #e3e6ec); --rail-raised: var(--hl-surface, #fff); --rail-hover: var(--happ-hover); }
-.happ-me { display: inline-flex; align-items: center; justify-content: center; inline-size: 32px; block-size: 32px; border: 0; border-radius: 50%; background: var(--hl-foreground, #1d2330); color: var(--hl-surface, #fff); font: 600 12px/1 inherit; cursor: pointer; }
+.happ-me { display: inline-flex; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .happ-me:focus-visible { outline: 2px solid var(--hl-foreground, #1d2330); outline-offset: 2px; }
 .happ-topme .happ-rail__menu { inset-block: calc(100% + 6px) auto; inset-inline: auto 0; }
 .happ-topme svg { inline-size: 16px; block-size: 16px; fill: none; stroke: currentColor; stroke-width: 2; }

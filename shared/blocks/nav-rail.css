@@ -45,14 +45,17 @@
 .happ-rail__me .happ-rail__label > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .happ-rail__me b { color: var(--rail-ink); font-weight: 600; font-size: 13px; line-height: 18px; }
 .happ-rail__me .happ-rail__label > span { font-size: 12px; line-height: 16px; }
-.happ-rail__avatar { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: 32px; block-size: 32px; flex: none; border-radius: 50%; background: var(--rail-ink); color: var(--rail-raised); font-weight: 600; font-size: 12px; line-height: 1; }
-.happ-rail__dot { position: absolute; inset-inline-end: -1px; inset-block-end: -1px; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--hl-ok, #3fb37f); box-shadow: 0 0 0 2px var(--rail-raised); }
+/* The person's avatar, one part for the rail's account row, the Banner's account button and the account menu: the prototype's
+   .v7-me (its photo, .v7-av-img, or the initials) with its .v7-medot presence dot at the lower inline end, coloured by presence. */
+.happ-av { --av: 32px; position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--av); block-size: var(--av); flex: none; border-radius: 50%; background: var(--rail-ink, var(--hl-foreground, #1d2330)); color: var(--rail-raised, var(--hl-surface, #fff)); font-weight: 600; font-size: calc(var(--av) * .375); line-height: 1; }
+.happ-av__img { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; border-radius: 50%; object-fit: cover; }
+.happ-av__dot { position: absolute; inset-inline-end: -1px; inset-block-end: -1px; inline-size: 9px; block-size: 9px; border-radius: 50%; background: #3fb37f; box-shadow: 0 0 0 2px var(--rail-raised, var(--hl-surface, #fff)); }
+.happ-av[data-presence="away"] .happ-av__dot { background: #c8871f; } .happ-av[data-presence="busy"] .happ-av__dot { background: #c2412d; } .happ-av[data-presence="offline"] .happ-av__dot { background: #7d8796; }
 
 .happ-rail__menu { position: absolute; inset-block-end: calc(100% - 4px); inset-inline-start: 8px; z-index: 50; display: flex; flex-direction: column; gap: 2px; inline-size: 320px; padding: 6px; border: 1px solid var(--rail-line); border-radius: 12px; background: var(--rail-raised); box-shadow: 0 12px 32px rgba(0, 0, 0, .14), 0 2px 6px rgba(0, 0, 0, .06); }
 .happ-rail__who { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
 .happ-rail__who > span:last-child { display: flex; flex-direction: column; }
 .happ-rail__who > span:last-child > span { color: var(--rail-muted); font-size: 12px; }
-.happ-rail__who .happ-rail__avatar { border: 1px solid var(--rail-line); font-size: 11px; }
 .happ-rail__menu .hl-separator { margin: 6px 4px; }
 .happ-rail__orgs { display: flex; flex-direction: column; gap: 2px; }
 .happ-rail__mh { margin: 4px 10px 2px; font-weight: 600; font-size: 12px; line-height: 16px; color: var(--rail-muted); }

@@ -12,7 +12,7 @@ else
 {
     @if (Banner)
     {
-        <button @ref="trigger" type="button" class="happ-me" aria-haspopup="menu" aria-expanded="@(open ? "true" : "false")" aria-label="@($"{Rail.Account.Name}, account and rail")" @onclick="() => open = !open">@Rail.Account.Initials</button>
+        <button @ref="trigger" type="button" class="happ-me" aria-haspopup="menu" aria-expanded="@(open ? "true" : "false")" aria-label="@($"{Rail.Account.Name}, account and rail")" @onclick="() => open = !open">@Avatar</button>
     }
     else
     {
@@ -57,7 +57,7 @@ else
     private const string Check = "m5 12 5 5 9-10";
     private static RenderFragment Icon(string d) => NavRail.Icon(d);
     private NavRailOrganization Organization => Rail!.Account.Organizations.FirstOrDefault(org => org.Id == Rail.OrganizationId) ?? Rail.Account.Organizations[0];
-    private RenderFragment Avatar => @<span class="happ-rail__avatar" aria-hidden="true"><span class="happ-rail__dot"></span>@Rail!.Account.Initials</span>;
+    private RenderFragment Avatar => @<Avatar Initials="@Rail!.Account.Initials" Photo="@Organization.Photo" Presence="@Organization.Presence" />;
 
     private RenderFragment Item(string label, string side = "", string? kbd = null, Func<Task>? onClick = null) =>
         @<button type="button" role="menuitem" class="happ-rail__mi" disabled="@(onClick is null)" @onclick="@(onClick ?? (() => Task.CompletedTask))"><span>@label</span><span class="happ-rail__side">@if (kbd is not null) {<kbd class="happ-rail__kbd">@kbd</kbd>} else {@side}</span></button>;

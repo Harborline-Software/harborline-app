@@ -1,11 +1,27 @@
 import { IconButton, Separator } from '@harborline-software/ui-react'
-import { createContext, useContext, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import '../../../../shared/blocks/nav-rail.css'
 
 // The nav.rail block (DES-0008 Harness v7 rail): tenant row, search and create, Home and the pack's destinations as one
 // flat list, and the account button with its menu. apps/blazor/Blocks/NavRail.razor emits the same markup
 // (tests/fixtures/nav-rail.html); change both or neither.
-export interface NavRailOrganization { readonly id: string; readonly name: string; readonly mark: string; readonly workspaces?: readonly string[] }
+/** An organization the person belongs to, with their photo there (a path under the app root, or none) and their presence. */
+export interface NavRailOrganization { readonly id: string; readonly name: string; readonly mark: string; readonly workspaces?: readonly string[]; readonly photo?: string; readonly presence?: string }
+/** Whom an avatar shows: initials, an optional photo, and presence (online, away, busy or offline). */
+export interface AvatarPerson { readonly initials: string; readonly photo?: string | null; readonly presence?: string }
+
+/**
+ * The person's avatar, the one part behind the rail's account row, the Banner's account button and the account menu: the prototype's
+ * .v7-me with its photo (avIn) or, without one or when it fails to load, the initials, and the .v7-medot presence dot. The platform
+ * has no Avatar. Avatar.razor in apps/blazor/Blocks emits the same markup.
+ */
+export function Avatar({ person, size = 32 }: { readonly person: AvatarPerson; readonly size?: number }) {
+  const [failed, setFailed] = useState<string | null>(null)
+  const photo = person.photo && person.photo !== failed ? person.photo : null
+  return <span className="happ-av" data-presence={person.presence ?? 'online'} aria-hidden="true" style={size === 32 ? undefined : { '--av': `${size}px` } as CSSProperties}>
+    {photo ? <img className="happ-av__img" src={photo} alt="" onError={() => setFailed(photo)} /> : person.initials}<span className="happ-av__dot" />
+  </span>
+}
 export interface NavRailAccount { readonly name: string; readonly role: string; readonly initials: string; readonly version: string; readonly organizations: readonly NavRailOrganization[] }
 export interface NavRailDestination { readonly id: string; readonly label: string }
 export interface NavRailModel {
@@ -70,13 +86,13 @@ export function Account({ banner = false }: { readonly banner?: boolean }) {
   if (!rail) return <p role="note">The account has no rail source</p>
   const { account } = rail
   const organization = account.organizations.find(org => org.id === rail.organizationId) ?? account.organizations[0]
-  const avatar = <span className="happ-rail__avatar" aria-hidden="true"><span className="happ-rail__dot" />{account.initials}</span>
+  const avatar = <Avatar person={{ initials: account.initials, photo: organization.photo, presence: organization.presence }} />
   const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
   const item = (label: string, side: ReactNode = '', onClick?: () => void) =>
     <button type="button" role="menuitem" className="happ-rail__mi" disabled={!onClick} onClick={onClick}><span>{label}</span><span className="happ-rail__side">{side}</span></button>
   return <>
       {banner
-        ? <button ref={trigger} type="button" className="happ-me" aria-haspopup="menu" aria-expanded={open} aria-label={`${account.name}, account and rail`} onClick={() => setOpen(!open)}>{account.initials}</button>
+        ? <button ref={trigger} type="button" className="happ-me" aria-haspopup="menu" aria-expanded={open} aria-label={`${account.name}, account and rail`} onClick={() => setOpen(!open)}>{avatar}</button>
         : <button ref={trigger} type="button" className="happ-rail__me" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
           {avatar}<span className="happ-rail__label"><b>{account.name}</b><span>{account.role}</span></span>
         </button>}
