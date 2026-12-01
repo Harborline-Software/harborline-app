@@ -4,7 +4,7 @@
 @* The person's avatar, the one part behind the rail's account row, the Banner's account button and the account menu: the prototype's
    .v7-me with its photo (avIn) or, without one or when it fails to load, the initials, and the .v7-medot presence dot. The platform
    has no Avatar. Avatar in apps/react/src/blocks/NavRail.tsx emits the same markup. *@
-<span class="happ-av" data-presence="@(Presence ?? "online")" aria-hidden="true" style="@(Size == 32 ? null : $"--av: {Size}px")">@if (ShownPhoto is { } photo)
+<span class="@(Ring ? "happ-av happ-av--ring" : "happ-av")" data-presence="@(Presence ?? "online")" aria-hidden="true" style="@(Size == 32 ? null : $"--av: {Size}px")">@if (ShownPhoto is { } photo)
 {<img class="happ-av__img" src="@photo" alt="" @onerror="() => failed = photo" />}
 else
 {@Initials}<span class="happ-av__dot"></span></span>
@@ -15,6 +15,8 @@ else
     /// <summary>online, away, busy or offline.</summary>
     [Parameter] public string? Presence { get; set; }
     [Parameter] public int Size { get; set; } = 32;
+    /// <summary>The profile card's large avatar: the prototype's ring (.v7-hero-av) around it.</summary>
+    [Parameter] public bool Ring { get; set; }
     private string? failed;
     private string? ShownPhoto => !string.IsNullOrEmpty(Photo) && Photo != failed ? Photo : null;
 }

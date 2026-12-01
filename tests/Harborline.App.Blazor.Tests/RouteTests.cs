@@ -45,7 +45,7 @@ public sealed class RouteTests : BunitContext
     public void The_rail_carries_the_real_paths()
     {
         var shell = Open("/");
-        Assert.Equal([("Home", "/"), ("Assets", "/assets"), ("Run report", "/run-report"), ("Settings", "/admin-authorization"), ("Tasks", "/tasks")],
+        Assert.Equal([("Home", "/"), ("Assets", "/assets"), ("Run report", "/run-report"), ("Tasks", "/tasks")],
             shell.FindAll("[data-pane='navigation'] a").Select(link => (link.TextContent, link.GetAttribute("href")!)));
         Assert.Empty(shell.FindAll("[data-pane='navigation'] a[data-enhance-nav]"));
     }

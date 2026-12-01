@@ -1,0 +1,114 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+// Settings, after the DES-0008 prototype (app.js meMenu, setNav, setCrumbs, banner.settings, closeSettings, personHero). Settings
+// opens only from the account menu, Ctrl+, and its own address; it is never a rail destination. Expected text is the prototype's.
+// Mirrors SettingsTests in the Blazor lane.
+const pane = (container: HTMLElement, name: string) => container.querySelector<HTMLElement>(`[data-pane="${name}"]`)
+const crumbs = (container: HTMLElement) => [...pane(container, 'banner')!.querySelectorAll('.happ-crumbs__step')].map(step => step.textContent)
+
+async function renderApp(path = '/') {
+  window.history.replaceState({}, '', path)
+  vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
+  const { App } = await import('../App')
+  const view = render(<App />)
+  await waitFor(() => expect(view.container.querySelector('[data-pane="banner"] nav[aria-label="You are here"]')).not.toBeNull())
+  return view
+}
+const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Morgan Ortiz/ }))
+
+beforeEach(() => { window.localStorage.clear(); Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 }) })
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); vi.useRealTimers(); window.history.replaceState({}, '', '/') })
+
+it('never lists Settings in the rail', async () => {
+  const { container } = await renderApp()
+  expect([...pane(container, 'navigation')!.querySelectorAll('a')].map(link => link.textContent)).toEqual(['Home', 'Assets', 'Run report', 'Tasks'])
+})
+
+it.each(['Settings', 'Your profile'])('opens Your profile from the account menu item %s', async name => {
+  await renderApp('/tasks')
+  openMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${name}`) }))
+  expect(window.location.pathname).toBe('/settings/profile')
+})
+
+it('opens Settings with Ctrl+,', async () => {
+  await renderApp('/tasks')
+  fireEvent.keyDown(window, { key: ',', ctrlKey: true })
+  expect(window.location.pathname).toBe('/settings/profile')
+})
+
+it('swaps the rail for the settings sections, in the prototype groups and order', async () => {
+  const { container } = await renderApp('/settings/profile')
+  const nav = pane(container, 'navigation')!
+  expect(container.querySelector('.hl-app-shell')).toHaveAttribute('data-rail-mode', 'settings')
+  expect(nav.querySelector('.happ-rail')).toBeNull()
+  expect(within(nav).getByRole('searchbox', { name: 'Search settings' })).toHaveAttribute('aria-keyshortcuts', '/')
+  expect([...nav.querySelectorAll('[role=group]')].map(group => [group.getAttribute('aria-label'), [...group.querySelectorAll('a')].map(link => link.textContent)])).toEqual([
+    ['You', ['Your profile', 'Security', 'Notifications', 'Pilot', 'Appearance', 'Language and region']],
+    ['Workspace', ['Rail and layout', 'Context menu', 'Time Machine and compare', 'Nodes and connection']],
+    ['Help', ['Help', 'About']],
+    ['Organization', ['Admin settings']],
+  ])
+  expect(within(nav).getByRole('link', { name: 'Your profile' })).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).getByRole('link', { name: 'Admin settings' })).toHaveAttribute('href', '/admin-authorization')
+  expect(nav).toHaveTextContent('Changes save as you make them.')
+  fireEvent.click(within(nav).getByRole('link', { name: 'Security' }))
+  expect(window.location.pathname).toBe('/settings/security')
+  expect(screen.getByRole('heading', { level: 1, name: 'Security' })).toBeInTheDocument()
+  expect(container.querySelector('[data-pane="main"] .hl-empty-state')).not.toBeNull()
+})
+
+it('titles the Banner Settings / Your profile and hides the destinations, pane switches and End panel', async () => {
+  const { container } = await renderApp('/settings/profile')
+  expect(crumbs(container)).toEqual(['Settings', 'Your profile'])
+  expect(within(pane(container, 'banner')!).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings/profile')
+  expect(pane(container, 'banner')!.querySelector('.happ-crumbs__tile')).not.toBeNull()
+  expect([...pane(container, 'banner')!.querySelectorAll('button')].map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['See how others see you', 'Close settings'])
+  expect(pane(container, 'end-panel')).toBeNull()
+  fireEvent.keyDown(window, { key: 'b', ctrlKey: true, altKey: true })
+  expect(pane(container, 'end-panel')).toBeNull()
+})
+
+it('closes back to the page it opened from, with the close button or Escape', async () => {
+  const { container } = await renderApp('/tasks')
+  fireEvent.keyDown(window, { key: ',', ctrlKey: true })
+  fireEvent.click(within(pane(container, 'banner')!).getByRole('button', { name: 'Close settings' }))
+  expect(window.location.pathname).toBe('/tasks')
+  fireEvent.keyDown(window, { key: ',', ctrlKey: true })
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(window.location.pathname).toBe('/tasks')
+  expect(crumbs(container)).toEqual(['Tasks'])
+})
+
+it('draws Your profile from the account fixture: name, role, organization, hours, Out of office and Pilot', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-24T16:50:00Z')) // a Tuesday, 11:50 AM in New York
+  const { container } = await renderApp('/settings/profile')
+  const card = container.querySelector<HTMLElement>('[data-block-kind="people.profile"]')!
+  expect(within(card).getByRole('heading', { level: 1 })).toHaveTextContent('Morgan Ortiz')
+  expect(card).toHaveTextContent('Your profile')
+  expect(card).toHaveTextContent('Facilities manager · Meridian Campus Group')
+  expect(card).toHaveTextContent('Working now')
+  expect(card).toHaveTextContent('Name, role and organization come from Meridian Campus Group.')
+  expect([...card.querySelectorAll('dt')].map(term => term.textContent)).toEqual(['Local time', 'Hours', 'Site', 'Here for'])
+  expect([...card.querySelectorAll('dd b')].map(value => value.textContent)).toEqual(['11:50 AM', '7 AM–3:30 PM', 'Shenandoah Residential Campus', '7 yrs'])
+  expect(card).toHaveTextContent('Mon–Fri')
+  expect(card.querySelector('.happ-hero__now')).toHaveTextContent('11:50 AM')
+  expect(['Change photo', 'Remove', 'Customize'].map(name => within(card).getByRole('button', { name }).textContent)).toEqual(['Change photo', 'Remove', 'Customize'])
+  expect(within(card).getByRole('switch', { name: 'Out of office' })).not.toBeChecked()
+  fireEvent.click(within(card).getByRole('switch', { name: 'Out of office' }))
+  expect(within(card).getByRole('switch', { name: 'Out of office' })).toBeChecked()
+  const pilot = within(container.querySelector<HTMLElement>('[data-block-kind="form.section"]')!)
+  expect(pilot.getByRole('heading', { name: 'Pilot' })).toBeInTheDocument()
+  fireEvent.change(pilot.getByRole('textbox', { name: 'What Pilot calls you' }), { target: { value: 'Mo' } })
+  expect(pilot.getByText('“Morning, Mo.”')).toBeInTheDocument()
+})
+
+it('draws the large avatar with the presence ring and dot', async () => {
+  const { container } = await renderApp('/settings/profile')
+  const avatar = container.querySelector('[data-block-kind="people.profile"] .happ-av')!
+  expect(avatar).toHaveClass('happ-av--ring')
+  expect(avatar.getAttribute('style')).toContain('--av: 120px')
+  expect(avatar.querySelector('.happ-av__dot')).not.toBeNull()
+})

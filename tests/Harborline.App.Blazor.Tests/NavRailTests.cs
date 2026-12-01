@@ -99,7 +99,7 @@ public sealed class NavRailTests : BunitContext
         Assert.Equal(["nav.rail"], rail.QuerySelectorAll("[data-block-kind]").Select(block => block.GetAttribute("data-block-kind")));
         Assert.Equal("Meridian Campus Group", rail.QuerySelector(".happ-rail__tenant")!.TextContent);
         Assert.Equal(["happ-rail__top", "happ-rail__search", "happ-rail__items", "happ-rail__you"], rail.QuerySelector("nav")!.Children.Select(part => part.ClassName));
-        Assert.Equal(["Home", "Assets", "Run report", "Settings", "Tasks"], Links(shell));
+        Assert.Equal(["Home", "Assets", "Run report", "Tasks"], Links(shell));
         Assert.Equal("SearchCtrl K", rail.QuerySelector("button[aria-label=Search]")!.TextContent);
         Assert.NotNull(rail.QuerySelector("button[aria-label=Create]"));
         Assert.Equal("Morgan OrtizFacilities manager", rail.QuerySelector("button.happ-rail__me")!.TextContent);
@@ -138,7 +138,7 @@ public sealed class NavRailTests : BunitContext
         Assert.Empty(shell.FindAll("[role=menu]"));
         Assert.Equal("Lakeside Property Trust", shell.Find(".happ-rail__tenant").TextContent);
         Assert.Equal("LP", shell.Find(".happ-rail__mark").TextContent);
-        Assert.Equal(["Home", "Assets", "Run report", "Settings"], Links(shell));
+        Assert.Equal(["Home", "Assets", "Run report"], Links(shell));
         Assert.Equal("page", shell.Find("[data-pane='navigation'] a[href='/']").GetAttribute("aria-current"));
         shell.Find("button.happ-rail__me").Click();
         Assert.Contains("Facilities manager · Lakeside Property Trust", shell.Find("[role=menu]").TextContent, StringComparison.Ordinal);

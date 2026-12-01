@@ -53,7 +53,13 @@
         ["nav.rail"] = Rail,
         ["banner.title"] = Title,
         ["nav.bar"] = Bar,
+        ["nav.shortcuts"] = Shortcuts,
+        ["people.profile"] = Profile,
+        ["form.section"] = Form,
     };
+    private static RenderFragment<BlockDefinition> Shortcuts => block => block.Bind is ["query", "settings.sections"] ? @<Settings Part="nav" /> : @<p role="note">Unsupported nav.shortcuts binding</p>;
+    private static RenderFragment<BlockDefinition> Profile => _ => @<Settings Part="profile" />;
+    private static RenderFragment<BlockDefinition> Form => block => @<Settings Part="form" Block="@block" />;
     private static RenderFragment<BlockDefinition> Rail => _ => @<NavRail />;
     private static RenderFragment<BlockDefinition> Title => _ => @<BannerTitle />;
     private static RenderFragment<BlockDefinition> Bar => block => @<NavBar Bind="@block.Bind" />;
@@ -69,6 +75,7 @@
     private RenderFragment<BlockDefinition> Header => block => block.Bind switch
     {
         ["text", "record.head"] => @<HarborlinePage Title="@(Page.Records.FirstOrDefault(record => record.Id == Here.Record)?.Title ?? Here.Record ?? string.Empty)" />,
+        ["text", "settings.section"] => @<HarborlinePage Title="@Here.Title"><HarborlineEmptyState Title="Not built yet" Description="@($"{Here.Title} isn’t built in this version.")" /></HarborlinePage>,
         ["text", "route.not-found"] => @<HarborlinePage Title="@(block.Title ?? string.Empty)"><p role="note">route.not_found: Nothing is at @Here.Missing</p></HarborlinePage>,
         ["text", "list.head"] => ListHead(block),
         _ => @<HarborlinePage Title="@(block.Title ?? string.Empty)" />,

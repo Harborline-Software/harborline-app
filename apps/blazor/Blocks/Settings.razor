@@ -1,0 +1,173 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using System.Globalization
+@using Harborline.UIAdapters.Blazor.Components.Buttons
+@using Microsoft.AspNetCore.Components.Web
+@inject IServiceProvider Services
+
+@* Settings, after the DES-0008 prototype (app.js setNav, banner.settings, personHero, people.profile, form.section). One component
+   for its four parts: nav (settings.sections in the Navigation pane), bar (banner.settings), profile (people.profile on Your profile)
+   and form (form.section). apps/react/src/blocks/Settings.tsx draws the same markup; change both or neither. *@
+@if (Model is null)
+{
+    <p role="note">Settings has no settings source</p>
+}
+else if (Part == "nav")
+{
+    var words = query.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    <nav class="happ-setnav" aria-label="Settings sections">
+        <div class="happ-setq">@Ic("search")<input type="search" aria-label="Search settings" placeholder="Search settings" autocomplete="off" aria-keyshortcuts="/" value="@query" @oninput="args => query = args.Value?.ToString() ?? string.Empty" /><kbd class="happ-rail__kbd" aria-hidden="true">/</kbd></div>
+        @foreach (var group in Data.Groups)
+        {
+            var sections = group.Sections.Select(Data.Section).OfType<SettingsSection>().Where(section => words.All(word => section.Label.Contains(word, StringComparison.OrdinalIgnoreCase))).ToArray();
+            if (sections.Length == 0) continue;
+            <div @key="group.Label" class="happ-setng" role="group" aria-label="@group.Label">
+                <p class="happ-setng__h" aria-hidden="true">@group.Label</p>
+                @foreach (var section in sections)
+                {
+                    <a @key="section.Id" class="happ-setni" href="@section.Address" aria-current="@(section.Id == Model.Section ? "page" : null)" @onclick="() => Model.Go.InvokeAsync(section.Address)" @onclick:preventDefault>@Ic(section.Icon)<span>@section.Label</span></a>
+                }
+            </div>
+        }
+        <p class="happ-setnav__f">@Ic("check", 14)@Data.Footer</p>
+    </nav>
+}
+else if (Part == "bar")
+{
+    <span class="happ-setbar">
+        @if (Model.Section == "profile")
+        {
+            <button type="button" class="happ-btn" aria-label="See how others see you" data-tip="See how others see you" disabled>@Ic("user", 14)<span class="happ-setbar__al">See how others see you</span></button><span class="happ-setbar__div" aria-hidden="true"></span>
+        }
+        <HarborlineIconButton AccessibleName="Close settings" aria-keyshortcuts="Escape" data-tip="Close settings (Esc)" Class="happ-ib" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
+                              OnClick="@(() => Model.Close.InvokeAsync())" Icon="@Ic("x")" />
+    </span>
+}
+else if (Part == "profile")
+{
+    if (Model.Account.Profile is not { } profile)
+    {
+        <p role="note">people.profile has no profile</p>
+    }
+    else
+    {
+        var now = Clock.GetUtcNow();
+        var (hours, day) = Local(profile.TimeZone, now);
+        double from = HoursOf(profile.From), to = HoursOf(profile.To);
+        var state = away ? "away" : profile.Days.Contains(day) && hours >= from && hours < to ? "on" : "off";
+        var status = state switch { "away" => "Out of office", "on" => "Working now", _ => $"Off hours · starts {TimeWord(profile.From)}" };
+        <header class="@($"happ-hero is-{state}")" style="@($"--sh: {profile.Hue}")">
+            <div class="happ-hero__bg" aria-hidden="true"></div>
+            <div class="happ-hero__id">
+                <Avatar Initials="@Model.Account.Initials" Photo="@Model.Organization.Photo" Presence="@(state switch { "on" => "online", "away" => "away", _ => "offline" })" Size="120" Ring="true" />
+                <div class="happ-hero__t">
+                    <p class="happ-hero__k">Your profile</p>
+                    <h1>@Model.Account.Name</h1>
+                    <p class="happ-hero__r">@($"{Model.Account.Role} · {Model.Organization.Name}")</p>
+                    <p class="happ-hero__st">@Ic(state == "on" ? "check" : "clock", 14)@status</p>
+                </div>
+            </div>
+            <div class="happ-hero__acts">
+                <button type="button" class="happ-btn" disabled>@Ic("upload", 14)Change photo</button>
+                <button type="button" class="happ-btn" disabled>Remove</button>
+                <button type="button" class="happ-btn" disabled>@Ic("layers", 14)Customize</button>
+                <p class="happ-hero__lock">@Ic("lock", 12)@($"Name, role and organization come from {Model.Organization.Name}.")</p>
+            </div>
+            <div class="happ-hero__day" role="img" aria-label="@($"Works {TimeWord(profile.From)} to {TimeWord(profile.To)}. It is {Clock12(hours)} for you.")">
+                <span class="happ-hero__shift" style="@($"inset-inline-start: {Pct(from)}; inline-size: {Pct(to - from)}")"></span>
+                <span class="happ-hero__now" style="@($"inset-inline-start: {Pct(hours)}")"><i>@Clock12(hours)</i></span>
+                @foreach (var (tick, index) in new[] { "12a", "6a", "12p", "6p" }.Select((tick, index) => (tick, index)))
+                {
+                    <span class="happ-hero__tk" style="@($"inset-inline-start: {index * 25}%")">@tick</span>
+                }
+            </div>
+            <dl class="happ-hero__tiles">
+                @Tile("Local time", Clock12(hours), profile.TimeZone.Split('/')[^1].Replace('_', ' '))
+                @Tile("Hours", $"{TimeWord(profile.From)}–{TimeWord(profile.To)}", DaysWord(profile.Days), true)
+                @Tile("Site", profile.Site, profile.Team)
+                @Tile("Here for", Tenure(profile.Started, now), $"since {DateWord(profile.Started)}, {profile.Started[..4]}")
+            </dl>
+        </header>
+        <div class="happ-setcard" role="group" aria-label="Out of office">
+            <div class="happ-sr">
+                <span class="happ-sr__t"><b id="sl-prof-ooo">Out of office</b><span>People who ask you see that you’re away, and who covers for you.</span></span>
+                <span class="happ-sr__c"><input type="checkbox" role="switch" class="happ-sw" aria-labelledby="sl-prof-ooo" checked="@away" @onchange="args => away = args.Value is true" /></span>
+            </div>
+        </div>
+    }
+}
+else if (Part == "form" && Block is not null)
+{
+    <section class="happ-sg" aria-labelledby="@($"sg-{Block.Id}")">
+        <h2 id="@($"sg-{Block.Id}")" class="happ-sg__h">@Block.Title</h2>
+        <div class="happ-setcard">
+            @foreach (var row in Rows)
+            {
+                <div @key="row.Row" class="happ-sr">
+                    <span class="happ-sr__t"><b id="@($"sl-{row.Row}")">@row.Label</b>@if (row.Says is not null) {<span>@row.Says.Replace("{pilotName}", Call)</span>}</span>
+                    <span class="happ-sr__c">
+                        @if (row.Control == "profCall")
+                        {
+                            <input class="happ-in" aria-labelledby="@($"sl-{row.Row}")" maxlength="40" autocomplete="nickname" value="@Call" @oninput="args => call = args.Value?.ToString() ?? string.Empty" />
+                        }
+                        else
+                        {
+                            <span role="note">No control @row.Control</span>
+                        }
+                    </span>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    /// <summary>nav, bar, profile or form.</summary>
+    [Parameter, EditorRequired] public string Part { get; set; } = string.Empty;
+    /// <summary>The form.section block, for its title and rows.</summary>
+    [Parameter] public BlockDefinition? Block { get; set; }
+    [CascadingParameter] public SettingsModel? Model { get; set; }
+
+    private static SettingsData Data => BlockData.Settings;
+    private string query = string.Empty;
+    private bool away;
+    private string? call;
+    private string Call => call ?? Model?.Account.Profile?.Call ?? string.Empty;
+    private TimeProvider Clock => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+
+    private sealed record FormRow(string Row, string Label, string? Says, string Control);
+    private IReadOnlyList<FormRow> Rows => Block?.Options is { ValueKind: System.Text.Json.JsonValueKind.Object } options && options.TryGetProperty("rows", out var rows)
+        ? System.Text.Json.JsonSerializer.Deserialize<FormRow[]>(rows, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)) ?? []
+        : [];
+
+    private static RenderFragment Ic(string name, int size = 16) =>
+        @<svg class="happ-ic" viewBox="0 0 24 24" width="@size" height="@size" aria-hidden="true"><path d="@Data.Icon(name)"></path></svg>;
+
+    private static RenderFragment Tile(string term, string value, string note, bool edit = false) =>
+        @<div><dt>@term</dt><dd><b>@value</b>@if (note.Length > 0) {<span>@note</span>}</dd>@if (edit) {<button type="button" class="happ-btn happ-hero__ed" disabled>Edit</button>}</div>;
+
+    // The person's clock and hours, as the prototype's pLocal, profT, profDays, pTenure and profDate work them out. Mirrors Settings.tsx.
+    private static readonly string[] Days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    private static double HoursOf(string time) => int.Parse(time[..2], CultureInfo.InvariantCulture) + int.Parse(time[3..], CultureInfo.InvariantCulture) / 60.0;
+    private static string Clock12(double hours) => $"{((int)Math.Floor(hours) % 12 is 0 ? 12 : (int)Math.Floor(hours) % 12)}:{(int)Math.Round(hours % 1 * 60, MidpointRounding.AwayFromZero):00} {(hours < 12 ? "AM" : "PM")}";
+    private static string TimeWord(string time)
+    {
+        var hour = int.Parse(time[..2], CultureInfo.InvariantCulture);
+        return $"{(hour % 12 is 0 ? 12 : hour % 12)}{(time[3..] == "00" ? "" : ":" + time[3..])} {(hour < 12 ? "AM" : "PM")}";
+    }
+    private static string DaysWord(IReadOnlyList<int> days) => new[] { 1, 2, 3, 4, 5 }.All(days.Contains)
+        ? string.Join(", ", new[] { "Mon–Fri" }.Concat(new[] { 6, 0 }.Where(days.Contains).Select(day => Days[day])))
+        : string.Join(", ", days.Order().Select(day => Days[day]));
+    private static string DateWord(string date) => DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("MMM d", CultureInfo.GetCultureInfo("en-US"));
+    private static string Tenure(string started, DateTimeOffset now)
+    {
+        var start = DateTimeOffset.ParseExact($"{started}T12:00:00Z", "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+        var months = Math.Max(0, (int)Math.Round((now - start).TotalMilliseconds / 2629800000, MidpointRounding.AwayFromZero));
+        return months < 12 ? $"{months} mo" : $"{months / 12} yr{(months >= 24 ? "s" : "")}";
+    }
+    private static (double Hours, int Day) Local(string timeZone, DateTimeOffset now)
+    {
+        var local = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(timeZone));
+        return (local.Hour + local.Minute / 60.0, (int)local.DayOfWeek);
+    }
+    private static string Pct(double hours) => (Math.Max(0, Math.Min(24, hours)) / 24 * 100).ToString("0.00", CultureInfo.InvariantCulture) + "%";
+}

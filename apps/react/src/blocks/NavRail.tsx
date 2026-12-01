@@ -15,14 +15,16 @@ export interface AvatarPerson { readonly initials: string; readonly photo?: stri
  * .v7-me with its photo (avIn) or, without one or when it fails to load, the initials, and the .v7-medot presence dot. The platform
  * has no Avatar. Avatar.razor in apps/blazor/Blocks emits the same markup.
  */
-export function Avatar({ person, size = 32 }: { readonly person: AvatarPerson; readonly size?: number }) {
+export function Avatar({ person, size = 32, ring = false }: { readonly person: AvatarPerson; readonly size?: number; readonly ring?: boolean }) {
   const [failed, setFailed] = useState<string | null>(null)
   const photo = person.photo && person.photo !== failed ? person.photo : null
-  return <span className="happ-av" data-presence={person.presence ?? 'online'} aria-hidden="true" style={size === 32 ? undefined : { '--av': `${size}px` } as CSSProperties}>
+  return <span className={ring ? 'happ-av happ-av--ring' : 'happ-av'} data-presence={person.presence ?? 'online'} aria-hidden="true" style={size === 32 ? undefined : { '--av': `${size}px` } as CSSProperties}>
     {photo ? <img className="happ-av__img" src={photo} alt="" onError={() => setFailed(photo)} /> : person.initials}<span className="happ-av__dot" />
   </span>
 }
-export interface NavRailAccount { readonly name: string; readonly role: string; readonly initials: string; readonly version: string; readonly organizations: readonly NavRailOrganization[] }
+/** The person's working profile (Settings, Your profile): team, site, start date, time zone, hours (HH:MM), working days (0 is Sunday), and what Pilot calls them. */
+export interface NavRailProfile { readonly team: string; readonly site: string; readonly started: string; readonly timeZone: string; readonly from: string; readonly to: string; readonly days: readonly number[]; readonly call: string; readonly hue: string }
+export interface NavRailAccount { readonly name: string; readonly role: string; readonly initials: string; readonly version: string; readonly organizations: readonly NavRailOrganization[]; readonly profile?: NavRailProfile }
 export interface NavRailDestination { readonly id: string; readonly label: string }
 export interface NavRailModel {
   readonly account: NavRailAccount
@@ -32,6 +34,8 @@ export interface NavRailModel {
   /** Whether the rail is shown; hidden, the Banner carries its controls (banner.lead, banner.you). */
   readonly shown: boolean
   onNavigate(id: string): void
+  /** Opens a Settings section (the account menu's Your profile, Settings, Help and About). */
+  onSettings(section: string): void
   onOrganizationChange(id: string): void
   onShownChange(shown: boolean): void
 }
@@ -87,6 +91,8 @@ export function Account({ banner = false }: { readonly banner?: boolean }) {
   const { account } = rail
   const organization = account.organizations.find(org => org.id === rail.organizationId) ?? account.organizations[0]
   const avatar = <Avatar person={{ initials: account.initials, photo: organization.photo, presence: organization.presence }} />
+  // The prototype's meMenu: each item opens its Settings section (settings:profile, settings:, settings:shortcuts, settings:about).
+  const settings = (section: string) => () => { setOpen(false); rail.onSettings(section) }
   const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
   const item = (label: string, side: ReactNode = '', onClick?: () => void) =>
     <button type="button" role="menuitem" className="happ-rail__mi" disabled={!onClick} onClick={onClick}><span>{label}</span><span className="happ-rail__side">{side}</span></button>
@@ -98,7 +104,7 @@ export function Account({ banner = false }: { readonly banner?: boolean }) {
         </button>}
       {open && <div className="happ-rail__menu" role="menu" aria-label="Account" onKeyDown={close}>
         <div className="happ-rail__who">{avatar}<span><b>{account.name}</b><span>{`${account.role} · ${organization.name}`}</span></span></div>
-        {item('Online', 'Sync')}
+        {item('Online', 'Sync', settings('nodes'))}
         <Separator decorative={false} />
         {account.organizations.length > 1 && <>
           <div role="group" aria-label="Organization" className="happ-rail__orgs">
@@ -111,11 +117,11 @@ export function Account({ banner = false }: { readonly banner?: boolean }) {
           </div>
           <Separator decorative={false} />
         </>}
-        {item('Your profile')}
-        {item('Settings', <kbd className="happ-rail__kbd">Ctrl ,</kbd>)}
+        {item('Your profile', '', settings('profile'))}
+        {item('Settings', <kbd className="happ-rail__kbd">Ctrl ,</kbd>, settings('profile'))}
         {item('Admin settings', '', () => { setOpen(false); rail.onNavigate('admin-authorization') })}
-        {item('Help and keyboard shortcuts', <kbd className="happ-rail__kbd">Ctrl /</kbd>)}
-        {item('About', account.version)}
+        {item('Help and keyboard shortcuts', <kbd className="happ-rail__kbd">Ctrl /</kbd>, settings('shortcuts'))}
+        {item('About', account.version, settings('about'))}
         <Separator decorative={false} />
         {item('Sign out')}
       </div>}

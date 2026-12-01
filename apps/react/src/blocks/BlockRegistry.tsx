@@ -11,6 +11,10 @@ import { NavBar } from './NavBar'
 import emptyPane from '../../../../shared/blocks/empty-pane.json'
 import endPanel from '../../../../shared/blocks/end-panel.json'
 import banner from '../../../../shared/blocks/banner.json'
+import settingsNavigation from '../../../../shared/blocks/settings-navigation.json'
+import settingsProfile from '../../../../shared/blocks/settings-profile.json'
+import settingsSectionPage from '../../../../shared/blocks/settings-section.json'
+import { FormSection, ProfileCard, SettingsNav } from './Settings'
 import type { Tree } from '../navigation/route'
 import '../../../../shared/blocks/list-head.css'
 
@@ -37,8 +41,22 @@ export const bannerPage: BlockPage = banner
 export const emptyPanePage: BlockPage = emptyPane
 /** The End panel's head: its tab strip (panel.tabs). */
 export const endPanelPage: BlockPage = endPanel
-/** A pane's layout with its blocks for this rail state: a block whose options.showWhen is rail-hidden draws only while the rail is hidden. */
-export const forRail = (page: BlockPage, railShown: boolean): BlockPage => ({ ...page, blocks: page.blocks.filter(block => !railShown || block.options?.showWhen !== 'rail-hidden') })
+/** The Navigation pane's layout while Settings is open: the settings sections. */
+export const settingsNavigationPage: BlockPage = settingsNavigation
+/** Settings, Your profile: the profile card and the Pilot group. */
+export const settingsProfilePage: BlockPage = settingsProfile
+/** A Settings section that is not built yet: its heading and an empty state. */
+export const settingsPage: BlockPage = settingsSectionPage
+/** The chrome a pane's blocks answer to: whether the rail shows and whether Settings is open. */
+export interface ChromeState { readonly railShown: boolean; readonly settings: boolean }
+/**
+ * A pane's layout with its blocks for this chrome, by options.showWhen: always; settings (only while Settings is open); rail-hidden
+ * (only while the rail is hidden, outside Settings); none (outside Settings). The prototype hides the same parts while Settings is open.
+ */
+export const forChrome = (page: BlockPage, chrome: ChromeState): BlockPage => ({ ...page, blocks: page.blocks.filter(block => {
+  const when = block.options?.showWhen
+  return when === 'always' || (when === 'settings' ? chrome.settings : !chrome.settings && (when !== 'rail-hidden' || !chrome.railShown))
+}) })
 
 /**
  * Where a page is: the list's address and name, and the place, record or refused address it shows. The host supplies it from
@@ -64,6 +82,9 @@ const renderers: Readonly<Record<string, Renderer>> = {
   'nav.rail': () => <NavRail />,
   'banner.title': () => <BannerTitle />,
   'nav.bar': block => <NavBar bind={block.bind} />,
+  'nav.shortcuts': block => block.bind?.join('.') === 'query.settings.sections' ? <SettingsNav /> : <p role="note">Unsupported nav.shortcuts binding</p>,
+  'people.profile': () => <ProfileCard />,
+  'form.section': block => <FormSection block={block} />,
 }
 
 function useScope(page: BlockPage): PageScope {
@@ -82,6 +103,7 @@ function Header({ block, page }: { readonly block: BlockDefinition; readonly pag
   const scope = useScope(page)
   const binding = block.bind?.join('.')
   if (binding === 'text.record.head') return <Page title={page.records.find(record => record.id === scope.record)?.title ?? scope.record ?? ''} />
+  if (binding === 'text.settings.section') return <Page title={scope.title}><EmptyState variant="informational" title="Not built yet" description={`${scope.title} isn’t built in this version.`} /></Page>
   if (binding === 'text.route.not-found') return <Page title={block.title ?? ''}><p role="note">route.not_found: Nothing is at {scope.missing}</p></Page>
   if (binding !== 'text.list.head') return <Page title={block.title ?? ''} />
   return <ListHead block={block} page={page} scope={scope} />

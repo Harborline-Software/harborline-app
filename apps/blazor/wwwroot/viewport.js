@@ -1,6 +1,7 @@
 // Reports the window width to Shell.razor on load and on each resize, so the End panel docks or
 // overlays by the same rev7 geometry apps/react/src/App.tsx resolves from window.innerWidth; and routes
-// the prototype's pane shortcuts (Ctrl+Shift+B, Ctrl+J, Ctrl+Alt+B) to the Shell, as App.tsx does.
+// the prototype's pane shortcuts (Ctrl+Shift+B, Ctrl+J, Ctrl+Alt+B), Ctrl+, (Settings) and Escape (close Settings) to the Shell, as
+// App.tsx does.
 // ponytail: one listener each per page, which holds while the page mounts one Shell.
 let listener
 let keys
@@ -15,7 +16,9 @@ export function watchWidth(shell) {
 export function watchKeys(shell) {
   window.removeEventListener('keydown', keys)
   keys = event => {
+    if (event.key === 'Escape' && !event.defaultPrevented) { shell.invokeMethodAsync('EscapeByKey'); return }
     if (!(event.ctrlKey || event.metaKey)) return
+    if (event.key === ',' && !event.shiftKey && !event.altKey) { event.preventDefault(); shell.invokeMethodAsync('OpenSettingsByKey'); return }
     const key = event.key.toLowerCase()
     const pane = key === 'j' && !event.shiftKey && !event.altKey ? 'bottom-panel'
       : key === 'b' && event.shiftKey && !event.altKey ? 'end-sidebar' : key === 'b' && event.altKey && !event.shiftKey ? 'end-panel' : null

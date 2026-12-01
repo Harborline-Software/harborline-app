@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, type MouseEvent } from 'react'
+import { createContext, Fragment, useContext, type CSSProperties, type MouseEvent } from 'react'
 import '../../../../shared/blocks/banner-title.css'
 
 // The Banner's page title: a banner.title block, as in the DES-0008 prototype (crumbs()). While the rail shows labels the trail
@@ -11,6 +11,8 @@ export interface BannerTitleModel {
   /** The page's icon (initials) while the rail shows labels; null shows the tenant instead. */
   readonly initials: string | null
   readonly tenant: { readonly mark: string; readonly name: string }
+  /** While Settings is open: the section's icon path and hue, drawn as the prototype's set-tile in place of the tenant. */
+  readonly tile?: { readonly icon: string; readonly hue: string }
   go(href: string): void
 }
 export const BannerTitleContext = createContext<BannerTitleModel | null>(null)
@@ -25,9 +27,11 @@ export const follow = (go: (href: string) => void, href: string) => (event: Mous
 export function BannerTitle() {
   const model = useContext(BannerTitleContext)
   if (!model) return <p role="note">banner.title has no page source</p>
-  const named = model.initials !== null
-  return <nav className="happ-crumbs" aria-label="You are here">
-    {named
+  const named = model.initials !== null || !!model.tile
+  return <nav className={model.tile ? 'happ-crumbs happ-crumbs--set' : 'happ-crumbs'} aria-label="You are here" style={model.tile ? { '--sh': model.tile.hue } as CSSProperties : undefined}>
+    {model.tile
+      ? <span className="happ-crumbs__tile" aria-hidden="true"><svg className="happ-ic" viewBox="0 0 24 24" width={16} height={16}><path d={model.tile.icon} /></svg></span>
+      : named
       ? <span className="happ-crumbs__icon" aria-hidden="true" data-initials={model.initials} />
       : <><b className="happ-crumbs__mark" aria-hidden="true">{model.tenant.mark}</b><span className="happ-crumbs__tenant">{model.tenant.name}</span></>}
     {model.trail.map((step, index) => <Fragment key={index}>

@@ -10,9 +10,13 @@
 }
 else
 {
-    var named = Model.Initials is not null;
-    <nav class="happ-crumbs" aria-label="You are here">
-        @if (named)
+    var named = Model.Initials is not null || Model.Tile is not null;
+    <nav class="@(Model.Tile is null ? "happ-crumbs" : "happ-crumbs happ-crumbs--set")" aria-label="You are here" style="@(Model.Tile is { } tinted ? $"--sh: {tinted.Hue}" : null)">
+        @if (Model.Tile is { } tile)
+        {
+            <span class="happ-crumbs__tile" aria-hidden="true"><svg class="happ-ic" viewBox="0 0 24 24" width="16" height="16"><path d="@tile.Icon"></path></svg></span>
+        }
+        else if (named)
         {
             <span class="happ-crumbs__icon" aria-hidden="true" data-initials="@Model.Initials"></span>
         }

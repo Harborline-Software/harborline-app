@@ -22,7 +22,7 @@ else
         {
             <div class="happ-rail__menu" role="menu" aria-label="Account" @onkeydown="CloseAsync">
                 <div class="happ-rail__who">@Avatar<span><b>@Rail.Account.Name</b><span>@($"{Rail.Account.Role} · {Organization.Name}")</span></span></div>
-                @Item("Online", "Sync")
+                @Item("Online", "Sync", onClick: Settings("nodes"))
                 <HarborlineSeparator Decorative="false" />
                 @if (Rail.Account.Organizations.Count > 1)
                 {
@@ -37,11 +37,11 @@ else
                     </div>
                     <HarborlineSeparator Decorative="false" />
                 }
-                @Item("Your profile")
-                @Item("Settings", kbd: "Ctrl ,")
+                @Item("Your profile", onClick: Settings("profile"))
+                @Item("Settings", kbd: "Ctrl ,", onClick: Settings("profile"))
                 @Item("Admin settings", onClick: () => { open = false; return Rail.Navigate.InvokeAsync("admin-authorization"); })
-                @Item("Help and keyboard shortcuts", kbd: "Ctrl /")
-                @Item("About", Rail.Account.Version)
+                @Item("Help and keyboard shortcuts", kbd: "Ctrl /", onClick: Settings("shortcuts"))
+                @Item("About", Rail.Account.Version, onClick: Settings("about"))
                 <HarborlineSeparator Decorative="false" />
                 @Item("Sign out")
             </div>
@@ -61,6 +61,9 @@ else
 
     private RenderFragment Item(string label, string side = "", string? kbd = null, Func<Task>? onClick = null) =>
         @<button type="button" role="menuitem" class="happ-rail__mi" disabled="@(onClick is null)" @onclick="@(onClick ?? (() => Task.CompletedTask))"><span>@label</span><span class="happ-rail__side">@if (kbd is not null) {<kbd class="happ-rail__kbd">@kbd</kbd>} else {@side}</span></button>;
+
+    // The prototype's meMenu: each item opens its Settings section (settings:profile, settings:, settings:shortcuts, settings:about).
+    private Func<Task> Settings(string section) => () => { open = false; return Rail!.OpenSettings.InvokeAsync(section); };
 
     private Task ChooseAsync(string id)
     {

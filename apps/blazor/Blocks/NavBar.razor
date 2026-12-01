@@ -7,6 +7,7 @@
      banner.panes  the End sidebar, Bottom panel and End panel switches
      banner.you    while the rail is hidden: the account avatar and its menu
      panel.tabs    the End panel's tab strip: add, one tab per open panel, and the panel's close
+     banner.settings  while Settings is open: See how others see you and Close settings
    Tooltips are the prototype's data-tip bubbles, drawn by shared/blocks/nav-bar.css: the platform Tooltip's content collapses to
    its trigger's width and restyles the button it wraps. apps/react/src/blocks/NavBar.tsx draws the same; change both or neither. *@
 @switch (Bind)
@@ -29,6 +30,9 @@
         break;
     case ["query", "banner.you"] when Rail is not null:
         <span class="happ-topme"><Account Banner="true" /></span>
+        break;
+    case ["query", "banner.settings"]:
+        <Settings Part="bar" />
         break;
     case ["query", "panel.tabs"] when Tabs is not null:
         <div class="happ-strip">

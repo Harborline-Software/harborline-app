@@ -21,6 +21,11 @@
     <EmbeddedResource Include="../../shared/blocks/empty-pane.json" LogicalName="Harborline.App.Blocks.empty-pane.json" />
     <EmbeddedResource Include="../../shared/blocks/end-panel.json" LogicalName="Harborline.App.Blocks.end-panel.json" />
     <EmbeddedResource Include="../../shared/blocks/nav-bar.css" LogicalName="Harborline.App.Blocks.nav-bar.css" />
+    <EmbeddedResource Include="../../shared/blocks/settings.json" LogicalName="Harborline.App.Blocks.settings.json" />
+    <EmbeddedResource Include="../../shared/blocks/settings-navigation.json" LogicalName="Harborline.App.Blocks.settings-navigation.json" />
+    <EmbeddedResource Include="../../shared/blocks/settings-profile.json" LogicalName="Harborline.App.Blocks.settings-profile.json" />
+    <EmbeddedResource Include="../../shared/blocks/settings-section.json" LogicalName="Harborline.App.Blocks.settings-section.json" />
+    <EmbeddedResource Include="../../shared/blocks/settings.css" LogicalName="Harborline.App.Blocks.settings.css" />
     <!-- T-460. The platform's RELEASED configuration activation Form (platform-package-ck-7),
          written into the local feed out of the pinned platform checkout by
          scripts/build-local-feed.mjs. Embedded rather than checked in so the definition this host

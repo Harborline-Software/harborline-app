@@ -1,0 +1,94 @@
+/* Settings, after the DES-0008 Harness v7 prototype's v7.css: the section list (.v7-setnav, .v7-setq, .v7-setng, .v7-set-ni,
+   .v7-setnav-f), the Banner's tile and controls (.v7-sethead, .v7-set-tile, .v7-set-al, .v7-set-div), the profile card (.v7-hero*,
+   .v7-pd*, .v7-ph-lock) and the settings rows (.v7-sg, .v7-set-card, .v7-sr, .v7-sw, .v7-pf-in). Both hosts load this one file. */
+.hl-app-shell { --happ-ink: var(--hl-foreground, #1d2330); --happ-muted: var(--hl-muted-foreground, #5b6577); --happ-line: var(--hl-border, #e3e6ec);
+  --happ-raised: var(--hl-surface, #fff); --happ-sunken: var(--hl-background, #f4f5f7); --happ-soft: color-mix(in srgb, var(--happ-ink) 7%, transparent); }
+[data-block-kind="nav.shortcuts"], [data-block-kind="people.profile"], [data-block-kind="form.section"] { display: contents; }
+.happ-set .happ-ic, .happ-setnav .happ-ic, .happ-setbar .happ-ic, .happ-crumbs__tile .happ-ic { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* settings.sections in the Navigation pane */
+.happ-setnav { display: flex; flex-direction: column; gap: 14px; block-size: 100%; min-block-size: 0; box-sizing: border-box; overflow-y: auto; padding: 12px 10px; background: var(--happ-sunken); color: var(--happ-ink); font-size: 14px; }
+.happ-setq { flex: none; display: flex; align-items: center; gap: 8px; block-size: 36px; padding: 0 10px; border: 1px solid var(--happ-line); border-radius: 8px; background: var(--happ-raised); color: var(--happ-muted); }
+.happ-setq:focus-within { outline: 2px solid var(--happ-ink); outline-offset: 1px; }
+.happ-setq input { flex: 1; min-inline-size: 0; block-size: 100%; border: 0; background: none; color: var(--happ-ink); font: inherit; outline: none; }
+.happ-setng { display: flex; flex-direction: column; gap: 2px; }
+.happ-setng__h { margin: 0 0 4px; padding: 0 10px; font-weight: 600; font-size: 11px; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--happ-muted); }
+.happ-setni { display: flex; align-items: center; gap: 10px; min-block-size: 36px; padding: 0 10px; border-radius: 8px; color: var(--happ-muted); text-decoration: none; }
+.happ-setni:hover { background: var(--happ-soft); color: var(--happ-ink); }
+.happ-setni[aria-current="page"] { background: var(--happ-soft); color: var(--happ-ink); font-weight: 600; }
+.happ-setni:focus-visible { outline: 2px solid var(--happ-ink); outline-offset: -2px; }
+.happ-setnav__f { display: flex; align-items: center; gap: 6px; margin: auto 0 0; padding: 8px 10px 0; border-block-start: 1px solid var(--happ-line); color: var(--happ-muted); font-size: 12px; }
+
+/* The Banner while Settings is open: the hue line along its top, the section tile, and the controls at its end. */
+.hl-app-shell__banner:has(.happ-crumbs--set) { position: relative; }
+.happ-crumbs--set { gap: 12px; }
+.happ-crumbs--set::before { content: ""; position: absolute; inset: 0 0 auto; block-size: 3px; background: var(--sh); }
+.happ-crumbs__tile { display: inline-grid; place-items: center; flex: none; inline-size: 34px; block-size: 34px; border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--sh) 35%, transparent); background: color-mix(in srgb, var(--sh) 14%, transparent); color: color-mix(in srgb, var(--sh) 75%, var(--happ-ink)); }
+.happ-setbar { display: inline-flex; align-items: center; gap: 8px; flex: none; margin-inline-start: auto; }
+.happ-setbar__div { inline-size: 1px; block-size: 20px; background: var(--happ-line); }
+.happ-btn { display: inline-flex; align-items: center; gap: 6px; block-size: 32px; padding: 0 12px; border: 1px solid var(--happ-line); border-radius: 999px; background: var(--happ-raised); color: var(--happ-ink); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.happ-btn:disabled { cursor: default; opacity: .7; }
+.happ-btn:focus-visible { outline: 2px solid var(--happ-ink); outline-offset: 2px; }
+
+/* A section's page */
+.happ-page.happ-set { display: flex; flex-direction: column; gap: 28px; max-inline-size: 720px; margin-inline: auto; padding-block: 8px 48px; box-sizing: border-box; inline-size: 100%; }
+
+/* people.profile: the prototype's personHero */
+.happ-hero { --st: #2e9c63; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px 24px; align-items: start;
+  margin: 14px 0 0; padding: 30px 30px 22px; border-radius: 24px; border: 1px solid color-mix(in srgb, var(--sh) 40%, var(--happ-line)); background: var(--happ-raised); color: var(--happ-ink); }
+.happ-hero.is-away { --st: #c8871f; } .happ-hero.is-off { --st: #7d8796; }
+.happ-hero__bg { position: absolute; inset: 0; z-index: -1; background: radial-gradient(70% 120% at 8% 0%, color-mix(in srgb, var(--sh) 55%, transparent), transparent 60%),
+  radial-gradient(50% 90% at 100% 0%, color-mix(in srgb, var(--st) 22%, transparent), transparent 70%), linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--sh) 10%, transparent)); }
+.happ-hero__id { display: flex; gap: 24px; align-items: center; min-inline-size: 0; }
+.happ-hero__t { min-inline-size: 0; }
+.happ-hero__k { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--happ-muted); }
+.happ-hero__t h1 { margin: 2px 0 4px; font-size: clamp(28px, 4vw, 40px); line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.happ-hero__r { margin: 0; color: var(--happ-muted); font-size: 15px; }
+.happ-hero__st { display: inline-flex; gap: 6px; align-items: center; margin: 12px 0 0; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 650; white-space: nowrap;
+  background: color-mix(in srgb, var(--st) 18%, transparent); border: 1px solid color-mix(in srgb, var(--st) 50%, transparent); }
+.happ-hero__acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.happ-hero__lock { display: flex; flex-basis: 100%; gap: 5px; align-items: center; margin: 4px 0 0; font-size: 12px; color: var(--happ-muted); }
+.happ-hero__day { position: relative; block-size: 34px; margin-block-start: 26px; border-radius: 10px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--happ-line) 80%, transparent) 0 1px, transparent 1px calc(100% / 24)), color-mix(in srgb, var(--happ-sunken) 60%, transparent); }
+.happ-hero__shift { position: absolute; inset-block: 6px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--sh) 75%, transparent), color-mix(in srgb, var(--st) 75%, transparent));
+  box-shadow: 0 0 18px -4px color-mix(in srgb, var(--st) 80%, transparent); }
+.happ-hero__now { position: absolute; inset-block: -4px; inline-size: 2px; margin-inline-start: -1px; border-radius: 2px; background: var(--happ-ink); }
+.happ-hero__now i { position: absolute; inset-block-end: 100%; inset-inline-start: 50%; transform: translate(-50%, -2px); padding: 1px 6px; border-radius: 6px; background: var(--happ-ink); color: var(--happ-raised);
+  font-size: 11px; font-weight: 700; font-style: normal; white-space: nowrap; }
+.happ-hero__tk { position: absolute; inset-block-end: -18px; font-size: 10px; color: var(--happ-muted); transform: translateX(2px); }
+.happ-hero__tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 0; }
+.happ-hero__tiles > div { position: relative; min-inline-size: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--happ-line); background: color-mix(in srgb, var(--happ-raised) 70%, transparent); }
+.happ-hero__tiles dt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--happ-muted); }
+.happ-hero__tiles dd { display: flex; flex-direction: column; min-inline-size: 0; margin: 4px 0 0; }
+.happ-hero__tiles b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; }
+.happ-hero__tiles dd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--happ-muted); }
+.happ-btn.happ-hero__ed { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; block-size: 26px; padding: 0 9px; font-size: 12px; }
+@media (max-width: 720px) {
+  .happ-hero { padding: 22px 18px 18px; } .happ-hero__id { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .happ-hero .happ-av--ring { --av: 92px !important; } .happ-hero__tiles { grid-template-columns: 1fr 1fr; }
+}
+/* The large avatar's ring: the prototype's .v7-hero-av::before halo and its larger presence dot. */
+.happ-av--ring { margin: 7px; box-shadow: 0 0 0 4px var(--happ-raised), 0 24px 50px -16px color-mix(in srgb, var(--sh) 90%, transparent); font-size: calc(var(--av) / 3); }
+.happ-av--ring::before { content: ""; position: absolute; inset: -7px; z-index: -1; border-radius: 50%; background: conic-gradient(from 210deg, var(--sh), var(--st), color-mix(in srgb, var(--sh) 30%, transparent), var(--sh)); animation: happ-halo 14s linear infinite; }
+.happ-av--ring .happ-av__dot { inline-size: 22px; block-size: 22px; inset-inline-end: 6px; inset-block-end: 6px; box-shadow: 0 0 0 3px var(--happ-raised); }
+@keyframes happ-halo { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .happ-av--ring::before { animation: none; } }
+
+/* form.section and the settings rows */
+.happ-sg { display: flex; flex-direction: column; gap: 8px; }
+.happ-sg__h { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; font-size: 12px; line-height: 18px; letter-spacing: .06em; text-transform: uppercase; color: var(--happ-muted); }
+.happ-sg__h::after { content: ""; flex: 1; block-size: 1px; background: linear-gradient(90deg, var(--happ-line), transparent); }
+.happ-setcard { overflow: hidden; border: 1px solid var(--happ-line); border-radius: 16px; background: var(--happ-raised); color: var(--happ-ink); }
+.happ-sr { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 56px; padding: 12px 16px; border-block-end: 1px solid var(--happ-line); }
+.happ-sr:last-child { border-block-end: 0; }
+.happ-sr__t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-inline-size: 0; }
+.happ-sr__t > span { font-size: 12px; color: var(--happ-muted); }
+.happ-sr__c { flex: none; display: flex; align-items: center; gap: 6px; }
+.happ-in { inline-size: 180px; max-inline-size: 100%; block-size: 32px; padding: 0 10px; border: 1px solid var(--happ-line); border-radius: 8px; background: var(--happ-raised); color: var(--happ-ink); font: inherit; font-size: 14px; }
+.happ-sw { appearance: none; position: relative; flex: none; inline-size: 44px; block-size: 26px; margin: 0; border: 1px solid var(--happ-line); border-radius: 999px; background: var(--happ-soft); cursor: pointer; transition: background .25s ease; }
+.happ-sw::before { content: ""; position: absolute; inset-block-start: 2px; inset-inline-start: 2px; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--happ-muted); transition: transform .2s ease; }
+.happ-sw:checked { background: var(--happ-ink); border-color: var(--happ-ink); }
+.happ-sw:checked::before { transform: translateX(18px); background: var(--happ-raised); }
+[dir="rtl"] .happ-sw:checked::before { transform: translateX(-18px); }
+.happ-sw:focus-visible, .happ-in:focus-visible { outline: 2px solid var(--happ-ink); outline-offset: 2px; }

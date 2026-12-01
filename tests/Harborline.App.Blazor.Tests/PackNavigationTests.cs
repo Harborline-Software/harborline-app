@@ -40,7 +40,7 @@ public sealed class PackNavigationTests : BunitContext
         Assert.Equal("Not found", shell.Find("main h1").TextContent.Trim());
         Assert.Equal($"/{item}", new Uri(navigation.Uri).AbsolutePath);
         Assert.Empty(shell.FindAll("[role=grid]"));
-        Assert.Equal(["/", "/assets", "/run-report", "/admin-authorization", "/tasks"],
+        Assert.Equal(["/", "/assets", "/run-report", "/tasks"],
             shell.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
     }
 

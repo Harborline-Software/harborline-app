@@ -28,12 +28,18 @@ public sealed record PageScope(string Base, string Title, EventCallback<string> 
 // The nav.rail block's source, the same shape as NavRailModel in apps/react/src/blocks/NavRail.tsx.
 /// <summary>An organization the person belongs to, with their photo (a path under the app root, or none) and presence there: online, away, busy or offline.</summary>
 public sealed record NavRailOrganization(string Id, string Name, string Mark, IReadOnlyList<string>? Workspaces = null, string? Photo = null, string Presence = "online");
-public sealed record NavRailAccount(string Name, string Role, string Initials, string Version, IReadOnlyList<NavRailOrganization> Organizations);
+public sealed record NavRailAccount(string Name, string Role, string Initials, string Version, IReadOnlyList<NavRailOrganization> Organizations, NavRailProfile? Profile = null);
+/// <summary>The person's working profile (Settings, Your profile): team, site, start date, time zone, hours (HH:MM), working days (0 is Sunday), and what Pilot calls them.</summary>
+public sealed record NavRailProfile(string Team, string Site, string Started, string TimeZone, string From, string To, IReadOnlyList<int> Days, string Call, string Hue);
 public sealed record NavRailDestination(string Id, string Label);
 /// <summary>One step of the Banner's trail (the banner.title block); a step with an address is a link to it.</summary>
 public sealed record BannerTrailStep(string Label, string? Href = null);
-/// <summary>The banner.title block's source: the trail, the page's initials while the rail shows labels (else null: the tenant leads), the tenant, and Go.</summary>
-public sealed record BannerTitleModel(IReadOnlyList<BannerTrailStep> Trail, string? Initials, string TenantMark, string TenantName, EventCallback<string> Go);
+/// <summary>
+/// The banner.title block's source: the trail, the page's initials while the rail shows labels (else null: the tenant leads), the tenant, and Go.
+/// Tile, while Settings is open: the section's icon path and hue, drawn as the prototype's set-tile in place of the tenant.
+/// </summary>
+public sealed record BannerTitleModel(IReadOnlyList<BannerTrailStep> Trail, string? Initials, string TenantMark, string TenantName, EventCallback<string> Go, SettingsTile? Tile = null);
+public sealed record SettingsTile(string Icon, string Hue);
 /// <summary>The panes the Banner's nav.bar block (banner.panes) switches.</summary>
 public enum BannerPane { EndSidebar, BottomPanel, EndPanel }
 /// <summary>The nav.bar block's source: whether each pane is open, and the switch.</summary>
@@ -44,8 +50,25 @@ public sealed record PanelTab(string Id, string Label, string Icon);
 public sealed record PanelTabs(IReadOnlyList<PanelTab> Tabs, string? Current, IReadOnlyList<PanelTab> Addable,
     EventCallback<string> Select, EventCallback<string> Add, EventCallback<string> Close, EventCallback ClosePanel);
 /// <summary>The rail's source; Shown is whether the rail is shown (hidden, the Banner carries its controls).</summary>
+/// <summary>OpenSettings opens a Settings section (the account menu's Your profile, Settings, Help and About).</summary>
 public sealed record NavRailModel(NavRailAccount Account, string OrganizationId, IReadOnlyList<NavRailDestination> Destinations, string ActiveItemId, bool Shown,
-    EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> ShownChanged);
+    EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> ShownChanged, EventCallback<string> OpenSettings = default);
+
+// Settings (shared/blocks/settings.json), the same shape as SETTINGS in apps/react/src/blocks/Settings.tsx.
+public sealed record SettingsSection(string Id, string Label, string Icon, string Hue, string? Href = null)
+{
+    public string Address => Href ?? $"/settings/{Id}";
+}
+public sealed record SettingsGroup(string Label, IReadOnlyList<string> Sections);
+public sealed record SettingsData(string Label, string Footer, IReadOnlyList<SettingsGroup> Groups, IReadOnlyList<SettingsSection> Sections, IReadOnlyDictionary<string, string> Icons)
+{
+    public SettingsSection? Section(string? id) => Sections.FirstOrDefault(section => section.Id == id);
+    public string Icon(string name) => Icons.TryGetValue(name, out var d) ? d : Icons["check"];
+}
+/// <summary>The open section, the person and their organization, and where a link or the close goes. The Shell supplies it while Settings is open.</summary>
+public sealed record SettingsModel(string Section, NavRailAccount Account, NavRailOrganization Organization, EventCallback<string> Go, EventCallback Close);
+/// <summary>The chrome a pane's blocks answer to: whether the rail shows and whether Settings is open.</summary>
+public sealed record ChromeState(bool RailShown, bool Settings);
 
 public static class BlockData
 {
@@ -81,9 +104,25 @@ public static class BlockData
     public static BlockPage EmptyPane { get; } = Read<BlockPage>("empty-pane");
     /// <summary>The End panel's head: its tab strip (panel.tabs).</summary>
     public static BlockPage EndPanel { get; } = Read<BlockPage>("end-panel");
-    /// <summary>A pane's layout with its blocks for this rail state: a block whose options.showWhen is rail-hidden draws only while the rail is hidden.</summary>
-    public static BlockPage ForRail(BlockPage page, bool railShown) => page with { Blocks = page.Blocks.Where(block => !railShown
-        || block.Options is not { ValueKind: JsonValueKind.Object } options || !options.TryGetProperty("showWhen", out var when) || when.GetString() != "rail-hidden").ToArray() };
+    /// <summary>
+    /// A pane's layout with its blocks for this chrome, by options.showWhen: always; settings (only while Settings is open); rail-hidden
+    /// (only while the rail is hidden, outside Settings); none (outside Settings). Mirrors forChrome in apps/react/src/blocks/BlockRegistry.tsx.
+    /// </summary>
+    public static BlockPage ForChrome(BlockPage page, ChromeState chrome) => page with { Blocks = page.Blocks.Where(block =>
+    {
+        var when = block.Options is { ValueKind: JsonValueKind.Object } options && options.TryGetProperty("showWhen", out var value) ? value.GetString() : null;
+        return when == "always" || (when == "settings" ? chrome.Settings : !chrome.Settings && (when != "rail-hidden" || !chrome.RailShown));
+    }).ToArray() };
+    /// <summary>The settings sections, their groups, icons and hues.</summary>
+    public static SettingsData Settings { get; } = Read<SettingsData>("settings");
+    /// <summary>The Navigation pane's layout while Settings is open: the settings sections.</summary>
+    public static BlockPage SettingsNavigation { get; } = Read<BlockPage>("settings-navigation");
+    /// <summary>Settings, Your profile: the profile card and the Pilot group.</summary>
+    public static BlockPage SettingsProfile { get; } = Read<BlockPage>("settings-profile");
+    /// <summary>A Settings section that is not built yet: its heading and an empty state.</summary>
+    public static BlockPage SettingsPage { get; } = Read<BlockPage>("settings-section");
+    /// <summary>The Settings CSS (shared/blocks/settings.css), the same file React imports.</summary>
+    public static string SettingsCss { get; } = ReadText("settings.css");
     /// <summary>The signed-in person and their organizations. No account service exists yet, so this is a fixture shared with React.</summary>
     public static NavRailAccount Account { get; } = Read<NavRailAccount>("account");
 }

@@ -40,7 +40,7 @@ it.each(['/tasks/place', '/tasks/place/loc', '/tasks/a/b', '/tasks/place/floor/N
 it('gives the rail its real paths', async () => {
   const { container } = await open('/')
   expect([...container.querySelectorAll('[data-pane="navigation"] a')].map(link => [link.textContent, link.getAttribute('href')])).toEqual([
-    ['Home', '/'], ['Assets', '/assets'], ['Run report', '/run-report'], ['Settings', '/admin-authorization'], ['Tasks', '/tasks'],
+    ['Home', '/'], ['Assets', '/assets'], ['Run report', '/run-report'], ['Tasks', '/tasks'],
   ])
   expect(container.querySelector('[data-pane="navigation"] a[data-enhance-nav]')).toBeNull()
 })

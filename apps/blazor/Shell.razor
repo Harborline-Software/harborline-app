@@ -33,19 +33,25 @@
 @{ HarborlineAppShell.ValidateNav(NavigationModel.Workspaces); }
 @* Style: the frame fills its container, which has no height of its own; hold it to the viewport so Main scrolls inside it
    and the Bottom panel sits on screen. apps/react/src/App.tsx passes the same. *@
-<HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@endPanelOverlay" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync"
+<HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@endPanelOverlay" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync" RailMode="@(SettingsOpen is null ? AppShellRev7RailMode.Rail : AppShellRev7RailMode.Settings)"
                         RailWidth="@Size(AppShellRev7ResizablePane.Rail)" PanelWidth="@Size(AppShellRev7ResizablePane.EndPanel)"
                         BottomWidth="@(Size(AppShellRev7ResizablePane.BottomPanel) ?? AppShellRev7Layout.PaneResizeLimits(AppShellRev7ResizablePane.BottomPanel).Default)"
                         OnPaneResize="@ResizePaneAsync"
-                        EndSidebar="@(endSidebarOpen ? EmptyPaneFragment : null)" BottomPanel="@(bottomPanelOpen ? EmptyPaneFragment : null)"
-                        Navigation="@(railShown ? NavigationFragment : null)" EndPanel="@(EndPanelOpen ? EndPanelFragment : null)">
+                        EndSidebar="@(endSidebarOpen && SettingsOpen is null ? EmptyPaneFragment : null)" BottomPanel="@(bottomPanelOpen && SettingsOpen is null ? EmptyPaneFragment : null)"
+                        Navigation="@(SettingsOpen is not null ? SettingsNavigationFragment : railShown ? NavigationFragment : null)" EndPanel="@(EndPanelOpen && SettingsOpen is null ? EndPanelFragment : null)">
     <Banner>
-        <CascadingValue Value="@RailModel"><CascadingValue Value="@BannerTitle"><CascadingValue Value="@Panes">
-            <BlockRegistry Page="@BlockData.ForRail(BlockData.Banner, railShown)" />
-        </CascadingValue></CascadingValue></CascadingValue>
+        <CascadingValue Value="@RailModel"><CascadingValue Value="@BannerTitle"><CascadingValue Value="@Panes"><CascadingValue Value="@SettingsOpen">
+            <BlockRegistry Page="@BlockData.ForChrome(BlockData.Banner, new(railShown, SettingsOpen is not null))" />
+        </CascadingValue></CascadingValue></CascadingValue></CascadingValue>
     </Banner>
     <Main>
-    @if (ActiveItemId == NotFoundId)
+    @if (SettingsOpen is { } settings)
+    {
+        <div class="happ-page happ-set"><CascadingValue Value="@settings"><CascadingValue Value="@(new PageScope("/settings", BlockData.Settings.Section(settings.Section)!.Label, EventCallback.Factory.Create<string>(this, GoAsync)))">
+            <BlockRegistry @key="settings.Section" Page="@(settings.Section == "profile" ? BlockData.SettingsProfile : BlockData.SettingsPage)" />
+        </CascadingValue></CascadingValue></div>
+    }
+    else if (ActiveItemId == NotFoundId)
     {
         <div class="happ-page"><CascadingValue Value="@(Scope with { Missing = new Uri(BrowserNavigation.Uri).AbsolutePath })"><BlockRegistry Page="@BlockData.NotFound" /></CascadingValue></div>
     }
@@ -215,8 +221,17 @@
     // The page the person is on, named as the rail names it; a record page would add the record after its list.
     // Whether the route names something: a declared or built-in destination, a Campus task, or a place some task sits in.
     // A pack-declared destination is unknown until the pack's navigation arrives, so only a settled miss is not found.
+    // Settings is its own address, /settings/<section>, never a rail destination; /settings opens its first section.
+    private SettingsSection? OpenSection => route switch
+    {
+        ShellRoute.List { Dest: "settings" } => BlockData.Settings.Section("profile"),
+        ShellRoute.Record { Dest: "settings" } record => BlockData.Settings.Section(record.Id) is { Href: null } section ? section : null,
+        _ => null,
+    };
+    private bool InSettings => route is ShellRoute.List { Dest: "settings" } or ShellRoute.Record { Dest: "settings" };
     private bool RouteExists => route switch
     {
+        _ when InSettings => OpenSection is not null,
         ShellRoute.Home => true,
         ShellRoute.List list => list.Dest is "tasks" || NavigationItems.Any(item => item.Id == list.Dest) || DeclaredItemIds(WithCampusTasks(packNavigation ?? Navigation)).Contains(list.Dest, StringComparer.Ordinal),
         ShellRoute.Record record => record.Dest == "tasks" && BlockData.CampusTasks.Records.Any(task => task.Id == record.Id),
@@ -236,13 +251,15 @@
             IReadOnlyList<BannerTrailStep> trail = (ActiveItemId, route) switch
             {
                 (NotFoundId, _) => [new("Not found")],
+                _ when OpenSection is { } open => [new(BlockData.Settings.Label, "/settings/profile"), new(open.Label)],
                 (_, ShellRoute.Record record) => [list!, new(BlockData.CampusTasks.Records.FirstOrDefault(task => task.Id == record.Id)?.Title ?? record.Id)],
                 (_, ShellRoute.Place place) => [list!, new(place.Keys[^1])],
                 ("home", _) => [new("Home")],
                 _ => [new(DestinationLabel(ActiveItemId))],
             };
             var organization = BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? BlockData.Account.Organizations[0];
-            return new(trail, railShown && railLabels ? NavRail.Initials(trail[0].Label) : null, organization.Mark, organization.Name, EventCallback.Factory.Create<string>(this, GoAsync));
+            return new(trail, railShown && railLabels ? NavRail.Initials(trail[0].Label) : null, organization.Mark, organization.Name, EventCallback.Factory.Create<string>(this, GoAsync),
+                OpenSection is { } tinted ? new SettingsTile(BlockData.Settings.Icon(tinted.Icon), tinted.Hue) : null);
         }
     }
     private PageScope Scope => route switch
@@ -252,6 +269,37 @@
         ShellRoute.List list => new(list.Path, DestinationLabel(list.Dest), EventCallback.Factory.Create<string>(this, GoAsync)),
         _ => new(string.Empty, string.Empty, EventCallback.Factory.Create<string>(this, GoAsync)),
     };
+    private NavRailOrganization Organization => BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? BlockData.Account.Organizations[0];
+    private SettingsModel? SettingsOpen => OpenSection is { } section
+        ? new(section.Id, BlockData.Account, Organization, EventCallback.Factory.Create<string>(this, GoAsync), EventCallback.Factory.Create(this, CloseSettingsAsync))
+        : null;
+    // Opening Settings remembers the page it opened from; closing goes back there (the prototype's setFrom and closeSettings).
+    private string? settingsFrom;
+    private Task CloseSettingsAsync()
+    {
+        var back = settingsFrom ?? "/";
+        settingsFrom = null;
+        return GoAsync(back);
+    }
+    private RenderFragment SettingsNavigationFragment => @<CascadingValue Value="@SettingsOpen"><BlockRegistry Page="@BlockData.SettingsNavigation" /></CascadingValue>;
+
+    /// <summary>Ctrl+, from wwwroot/viewport.js: opens Settings (the prototype's Mod+Comma).</summary>
+    [JSInvokable]
+    public async Task OpenSettingsByKey()
+    {
+        await GoAsync("/settings/profile");
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Escape from wwwroot/viewport.js: closes Settings when it is open (the prototype's set-close).</summary>
+    [JSInvokable]
+    public async Task EscapeByKey()
+    {
+        if (SettingsOpen is null) return;
+        await CloseSettingsAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
     private ShellNavigationViewModel NavigationModel => PackNavigationMapper.Map(WithCampusTasks(packNavigation ?? Navigation), ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
     // The rail lists the current organization's destinations as one flat list: every item of every workspace it holds.
     private NavRailModel RailModel
@@ -262,11 +310,14 @@
             var destinations = NavigationModel.Workspaces
                 .Where(workspace => railWorkspaceIds is null || railWorkspaceIds.Contains(workspace.Id, StringComparer.Ordinal))
                 .SelectMany(workspace => workspace.Groups.SelectMany(group => group.Items))
-                .Select(item => new NavRailDestination(item.Id, item.Label)).ToArray();
+                .Select(item => new NavRailDestination(item.Id, item.Label))
+                // Settings opens from the account menu, never from the rail (the prototype's meMenu); its admin page stays an address.
+                .Where(destination => destination.Id != "admin-authorization").ToArray();
             return new(BlockData.Account, organizationId, destinations, ActiveItemId, railShown,
                 EventCallback.Factory.Create<string>(this, NavigateAsync),
                 EventCallback.Factory.Create<string>(this, ChooseOrganizationAsync),
-                EventCallback.Factory.Create<bool>(this, SetRailShownAsync));
+                EventCallback.Factory.Create<bool>(this, SetRailShownAsync),
+                EventCallback.Factory.Create<string>(this, section => GoAsync($"/settings/{section}")));
         }
     }
     private RenderFragment NavigationFragment => @<CascadingValue Value="@RailModel"><BlockRegistry Page="@BlockData.Navigation" /></CascadingValue>;
@@ -323,6 +374,7 @@
     [JSInvokable]
     public async Task TogglePaneByKey(string pane)
     {
+        if (SettingsOpen is not null) return;
         await TogglePaneAsync(pane switch { "end-sidebar" => BannerPane.EndSidebar, "bottom-panel" => BannerPane.BottomPanel, _ => BannerPane.EndPanel });
         await InvokeAsync(StateHasChanged);
     }
@@ -416,6 +468,8 @@
     // Navigation pushes a history entry; Back and Forward come back through LocationChanged, which reads the page from the path.
     private Task GoAsync(string href)
     {
+        var here = new Uri(BrowserNavigation.Uri).AbsolutePath;
+        if (href.StartsWith("/settings", StringComparison.Ordinal) && !here.StartsWith("/settings", StringComparison.Ordinal)) settingsFrom = here;
         route = ShellRoute.Parse(href);
         selectedRowId = null;
         selectedDefinition = null;

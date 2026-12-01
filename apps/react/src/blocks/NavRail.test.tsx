@@ -12,7 +12,7 @@ const account = {
 const model = (overrides: Partial<NavRailModel> = {}): NavRailModel => ({
   account, organizationId: 'meridian', activeItemId: 'tasks', shown: true,
   destinations: [{ id: 'assets', label: 'Assets' }, { id: 'tasks', label: 'Tasks' }],
-  onNavigate: () => {}, onOrganizationChange: () => {}, onShownChange: () => {}, ...overrides,
+  onNavigate: () => {}, onSettings: () => {}, onOrganizationChange: () => {}, onShownChange: () => {}, ...overrides,
 })
 const renderRail = (value: NavRailModel) => render(<NavRailContext.Provider value={value}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>)
 const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Morgan Ortiz/ }))
@@ -67,7 +67,7 @@ it('draws the Navigation pane as one nav.rail block: tenant, search and create, 
   expect([...rail.querySelectorAll('[data-block-kind]')].map(block => block.getAttribute('data-block-kind'))).toEqual(['nav.rail'])
   expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Meridian Campus Group')
   expect([...rail.querySelectorAll('nav > *')].map(part => part.className)).toEqual(['happ-rail__top', 'happ-rail__search', 'happ-rail__items', 'happ-rail__you'])
-  expect(links()).toEqual(['Home', 'Assets', 'Run report', 'Settings', 'Tasks'])
+  expect(links()).toEqual(['Home', 'Assets', 'Run report', 'Tasks'])
   // The account fixture gives Morgan a photo in Meridian, so the avatar draws the photo, not the initials.
   expect(within(rail).getByRole('button', { name: 'Search' })).toHaveTextContent('SearchCtrl K')
   expect(within(rail).getByRole('button', { name: 'Create' })).toBeInTheDocument()
@@ -102,7 +102,7 @@ it('switches organization from the account menu: tenant row, header line and des
   expect(screen.queryByRole('menu')).toBeNull()
   expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust')
   expect(rail.querySelector('.happ-rail__mark')).toHaveTextContent('LP')
-  expect(links()).toEqual(['Home', 'Assets', 'Run report', 'Settings'])
+  expect(links()).toEqual(['Home', 'Assets', 'Run report'])
   expect(within(rail).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
   openMenu()
   expect(screen.getByRole('menu', { name: 'Account' })).toHaveTextContent('Facilities manager · Lakeside Property Trust')

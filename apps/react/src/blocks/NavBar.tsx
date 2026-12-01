@@ -1,6 +1,7 @@
 import { IconButton } from '@harborline-software/ui-react'
 import { createContext, useContext, useState, type ComponentProps, type ReactNode } from 'react'
 import { Account, NavRailContext } from './NavRail'
+import { SettingsBar } from './Settings'
 import '../../../../shared/blocks/nav-bar.css'
 
 // The nav.bar block: the controls in a pane's bar, by binding, as in the DES-0008 prototype.
@@ -9,6 +10,7 @@ import '../../../../shared/blocks/nav-bar.css'
 //   banner.panes  the End sidebar, Bottom panel and End panel switches
 //   banner.you    while the rail is hidden: the account avatar and its menu
 //   panel.tabs    the End panel's tab strip: add, one tab per open panel, and the panel's close
+//   banner.settings  while Settings is open: See how others see you and Close settings
 // Tooltips are the prototype's data-tip bubbles, drawn by shared/blocks/nav-bar.css: the platform Tooltip's content collapses to
 // its trigger's width and restyles the button it wraps (see the T-1311 report). apps/blazor/Blocks/NavBar.razor draws the same.
 export type BannerPane = 'end-sidebar' | 'bottom-panel' | 'end-panel'
@@ -50,6 +52,7 @@ export function NavBar({ bind }: { readonly bind?: readonly string[] }) {
     case 'query.banner.panes': return <Panes />
     case 'query.banner.you': return <span className="happ-topme"><Account banner /></span>
     case 'query.panel.tabs': return <Tabs />
+    case 'query.banner.settings': return <SettingsBar />
     default: return <p role="note">Unsupported nav.bar binding</p>
   }
 }
