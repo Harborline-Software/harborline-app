@@ -1,9 +1,12 @@
-import { BlockRegistry, campusTasksPage } from './blocks/BlockRegistry'
+import { BlockRegistry, bannerPage, campusTasksPage, navigationPage } from './blocks/BlockRegistry'
+import { BannerTitleContext } from './blocks/NavShortcuts'
+import { NavRailContext, type NavRailAccount, type NavRailModel } from './blocks/NavRail'
+import account from '../../../shared/blocks/account.json'
 import { AccessHoldersPage } from './admin/authorization/AccessHoldersPage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { readPackNavigation } from './navigation/packNavigation'
 import { RoleVocabulary, type HeldRoleSet } from '@harborline-software/contracts/authorization'
-import { AppShellRev7, REV7_SHELL_BUDGETS, ScopeSwitcher, ShellRail, mapPackNavigationDeclaration, resolveRev7ShellGeometry, validateNav, type PackNavigationDeclaration, type PackPanelDeclaration, type ShellNavigationState, type ShellNavItem, type ViewRuntimeRow } from '@harborline-software/ui-react'
+import { AppShellRev7, mapPackNavigationDeclaration, resolveRev7ShellGeometry, validateNav, type PackNavigationDeclaration, type PackPanelDeclaration, type ShellNavigationState, type ViewRuntimeRow } from '@harborline-software/ui-react'
 import { AuthorizationAdminPage } from './admin/authorization/AuthorizationAdminPage'
 import { AuthorizationAdminClientProvider } from './admin/authorization/AuthorizationAdminClientContext'
 import { createAuthorizationAdminClient, type AuthorizationAdminClient } from './admin/authorization/client'
@@ -16,7 +19,7 @@ import { ViewAuthoringPage } from './workshop/ViewAuthoringPage'
 
 // Composed from the platform's hlp.ui.app-shell rev7 frame (AppShellRev7) rather than hand-written
 // chrome, and kept deliberately identical to apps/blazor/Shell.razor: same panes in the same order
-// (Navigation, Banner, Main, End panel), same workspace switcher and rail, same item ids, same labels,
+// (Navigation, Banner, Main, End panel), the same nav.rail block in the Navigation pane, same item ids, same labels,
 // same activation-driven (not href-driven) navigation, same body response to selection, same panel
 // toggles in the Banner and the same panel regions in the End panel. These two files are one
 // application in two lanes; when they disagree, one of them is wrong.
@@ -49,8 +52,10 @@ const PROPOSAL_ITEM_ID = 'configuration.proposal'
 
 const EMPTY_ROLE_VOCABULARY = RoleVocabulary.fromApi([])
 const EMPTY_HELD_ROLES: HeldRoleSet = { roles: [] }
+// The signed-in person and their organizations. No account service exists yet, so this is a fixture shared with Blazor.
+const ACCOUNT: NavRailAccount = account
 
-const NAV_ITEMS: readonly ShellNavItem[] = [
+const NAV_ITEMS = [
   { id: 'assets', label: 'Assets' },
   { id: 'run-report', label: 'Run report' },
   // Ticket 205 will gate this item from live scoped held roles. No existing admin item has
@@ -123,6 +128,7 @@ const BODY: Record<string, { title: string; description: string }> = {
     description: 'Evolve the effective generation away from operational users, then save and release it.',
   },
   tasks: { title: 'Tasks', description: '' },
+  home: { title: 'Home', description: '' },
   assets: {
     title: 'Assets',
     description: 'Browse and manage the physical assets your organization tracks.',
@@ -185,18 +191,16 @@ export function App() {
   const [navigationError, setNavigationError] = useState<string | null>(null)
   const [navigationAttempt, setNavigationAttempt] = useState(0)
   const [roleVocabulary, setRoleVocabulary] = useState(EMPTY_ROLE_VOCABULARY)
-  const [chosenWorkspaceId, setChosenWorkspaceId] = useState<string | null>(null)
-  const [pinnedItemIds, setPinnedItemIds] = useState<readonly string[]>([])
+  const [organizationId, setOrganizationId] = useState(ACCOUNT.organizations[0].id)
+  const [railLabels, setRailLabels] = useState(true)
   const [endPanelOverlay, setEndPanelOverlay] = useState(readPanelOverlay)
   const body = BODY[activeItemId] ?? { title: resolveLabel(`workshop.${activeItemId}`), description: 'Definitions supplied by the active platform pack.' }
-  const activeWorkspace = withCampusTasks(packNavigation ?? NAVIGATION).seedWorkspaces.find(workspace =>
-    workspace.groups?.some(group => group.itemIds.includes(activeItemId)))
-  const contentWorkspaceLabel = activeWorkspace ? resolveLabel(activeWorkspace.labelKey) : activeItemId === 'assets' ? 'Portfolio' : null
   const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(withCampusTasks(packNavigation ?? NAVIGATION), { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
   validateNav(workspaces)
-  // The rail shows the workspace the user switched to, else the one holding the active item, else the first.
-  const railWorkspace = workspaces.find(workspace => workspace.id === chosenWorkspaceId)
-    ?? workspaces.find(workspace => workspace.id === activeWorkspace?.id) ?? workspaces[0]
+  // The rail lists the current organization's destinations as one flat list: every item of every workspace it holds.
+  const railWorkspaceIds = ACCOUNT.organizations.find(org => org.id === organizationId)?.workspaces
+  const destinations = workspaces.filter(workspace => !railWorkspaceIds || railWorkspaceIds.includes(workspace.id))
+    .flatMap(workspace => workspace.groups.flatMap(group => group.items.map(item => ({ id: item.id, label: item.label }))))
   const openPanels = openPanelIds.map(id => panels.find(panel => panel.id === id)).filter((panel): panel is PackPanelDeclaration => panel !== undefined)
 
   useEffect(() => {
@@ -214,7 +218,7 @@ export function App() {
       setActiveItemId(current => {
         if (!initialAddress.hasItemState) return current
         const itemIds = declaredItemIds(navigation)
-        return current === 'tasks' || itemIds.includes(current) ? current : 'assets'
+        return current === 'tasks' || current === 'home' || itemIds.includes(current) ? current : 'assets'
       })
     }).catch((error: unknown) => {
       if (!abort.signal.aborted) setNavigationError(error instanceof Error ? error.message : 'Unable to load application navigation.')
@@ -265,11 +269,17 @@ export function App() {
     return () => window.removeEventListener('resize', update)
   }, [])
 
-  const navigate = useCallback((item: ShellNavItem) => {
-    setActiveItemId(item.id)
+  const navigate = useCallback((id: string) => {
+    setActiveItemId(id)
     setSelectedRowId(null)
     setSelectedDefinition(null)
   }, [])
+
+  const rail: NavRailModel = {
+    account: ACCOUNT, organizationId, destinations, activeItemId, labels: railLabels,
+    onNavigate: navigate, onLabelsChange: setRailLabels,
+    onOrganizationChange: id => { setOrganizationId(id); navigate('home') },
+  }
 
   const authorizationClient = authorizationAdminClient
   if (authorizationClient === null) {
@@ -287,19 +297,12 @@ export function App() {
       <AppShellRev7
         shellId="harborline-app"
         endPanelOverlay={endPanelOverlay}
-        navigation={<>
-          <span className="hl-app-shell__wordmark">Harborline</span>
-          <ScopeSwitcher switcherId="workspace" shellId="harborline-app" presentation="rail" scopeLabel="Workspaces"
-            options={workspaces.map(workspace => ({ id: workspace.id, label: workspace.label }))}
-            activeId={railWorkspace?.id} onActiveChange={setChosenWorkspaceId} />
-          {railWorkspace ? <ShellRail workspace={railWorkspace} activeItemId={activeItemId} onNavigate={navigate}
-            pinnedItemIds={pinnedItemIds} pinCap={REV7_SHELL_BUDGETS.pinnedRailItemsDefaultMax}
-            onPinToggle={(id, pinned) => setPinnedItemIds(current => pinned ? [...current, id] : current.filter(pin => pin !== id))} /> : null}
-        </>}
+        railLabels={railLabels}
+        navigation={<NavRailContext.Provider value={rail}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>}
         banner={<>
-          <nav aria-label="Breadcrumb" className="happ-breadcrumb">
-            Harborline / {contentWorkspaceLabel && `${contentWorkspaceLabel} / `}{body.title}
-          </nav>
+          <BannerTitleContext.Provider value={[{ id: activeItemId, label: destinations.find(destination => destination.id === activeItemId)?.label ?? body.title }]}>
+            <BlockRegistry page={bannerPage} />
+          </BannerTitleContext.Provider>
           {panels.map(panel => <button key={panel.id} type="button" aria-pressed={openPanelIds.includes(panel.id)} onClick={() => togglePanel(panel.id)}>{panelLabel(panel)}</button>)}
         </>}
         endPanel={openPanels.length === 0 ? undefined : openPanels.map(panel => (

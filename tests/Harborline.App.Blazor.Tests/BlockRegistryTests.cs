@@ -67,11 +67,10 @@ public sealed class BlockRegistryTests : BunitContext
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;
         var shell = Render<Shell>();
-        shell.SelectWorkspace("Campus");
         shell.Find("[data-pane=navigation] a[href='/workspaces/tasks']").Click();
         Assert.Equal(new[] { "page.header", "layout.views" }, shell.FindAll("main .happ-page > [data-block-kind]").Select(x => x.GetAttribute("data-block-kind")));
         Assert.NotNull(shell.Find("[data-block-view=list] > [data-block-kind='layout.list']"));
         shell.Find("[data-block-id=places]").MarkupMatches("""<div data-block-id="places" data-block-kind="layout.list"><div class="hl-card" style="" data-hl-variant="outlined" data-hl-padding="md" data-hl-orientation="vertical" data-hl-separators="false"><h2 class="hl-card__title" style="">By place</h2><div class="hl-card__content" style="" data-hl-flex="false" data-hl-padding="md"><p>North Hall | 2</p><p>Library | 2</p><p>Science Center | 1</p></div></div></div>""");
-        Assert.Equal("CCampus⌄Workspaces", shell.Find("[data-switcher=workspace] button").TextContent);
+        Assert.Equal("Tasks", shell.Find("[data-pane=navigation] a[aria-current=page]").TextContent);
     }
 }

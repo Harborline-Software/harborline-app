@@ -13,9 +13,8 @@ const workshopItems = [
   ['schedules', 'Schedules'], ['views', 'Views'],
 ] as const
 const workshopKeys = ['workshop.workspace', 'workshop.definitions', ...workshopItems.map(([id]) => `workshop.${id}`)]
-// The rev7 Navigation pane names the active workspace in its switcher, shown only when more than one is declared.
-const switcher = () => screen.getByRole('button', { name: /Workspaces$/ })
-const switchWorkspace = (label: string) => { fireEvent.click(switcher()); fireEvent.click(screen.getByRole('menuitemradio', { name: label })) }
+// The rev7 Navigation pane is one nav.rail block: Home, then every declared item as one flat list, with no workspace switcher.
+const railLinks = (container: HTMLElement) => [...container.querySelectorAll('[data-pane="navigation"] a')].map(link => [link.getAttribute('href'), link.textContent])
 const panelToggles = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('[data-pane="banner"] button[aria-pressed]')]
 const accessFirst = { ...workshop, pack: { ...workshop.pack, seedWorkspaces: [...fixture.pack.seedWorkspaces, ...workshop.pack.seedWorkspaces] } }
 
@@ -167,8 +166,8 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   await act(async () => releaseNavigation())
 
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Inspection'))
-  expect(switcher()).toHaveTextContent('Workshop')
-  expect(view.container.querySelector('.happ-breadcrumb')).toHaveTextContent('Harborline / Workshop / Forms')
+  expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
+  expect(view.container.querySelector('.happ-breadcrumb')).toHaveTextContent(/^Forms$/)
   const workspace = workshop.pack.seedWorkspaces[0]
   const group = workspace.groups[0]
   const panel = workshop.pack.panelSet[0]
@@ -177,13 +176,12 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(group.items.map(item => [item.id, item.labelKey, item.label])).toEqual(workshopItems.map(([id, label]) => [id, `workshop.${id}`, label]))
   const labels: Record<string, string> = { 'workshop.workspace': 'Workshop', 'workshop.definitions': 'Definitions', 'panels.inspector': 'Inspector' }
   const rail = view.container.querySelector<HTMLElement>('[data-pane="navigation"]')!
-  expect(rail).toHaveTextContent('Harborline')
-  fireEvent.click(screen.getByRole('button', { name: 'Show 6 more' }))
-  expect([...rail.querySelectorAll('a')].map(link => [link.getAttribute('href'), link.textContent?.trim()])).toEqual(
-    workshopItems.map(([id, label]) => [`/workspaces/${id}`, label]))
-  expect(rail).toHaveTextContent('Definitions')
-  expect(rail).toHaveTextContent('Asset types')
-  expect(rail.textContent!.indexOf('Definitions')).toBeLessThan(rail.textContent!.indexOf('Asset types'))
+  expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Meridian Campus Group')
+  expect(railLinks(view.container)).toEqual([
+    ['/workspaces/home', 'Home'], ...(multipleWorkspaces ? [['/workspaces/access.holders', 'Holders']] : []),
+    ...workshopItems.map(([id, label]) => [`/workspaces/${id}`, label]), ['/workspaces/tasks', 'Tasks']])
+  // Group and workspace names are not rail rows: the list is flat.
+  expect(rail).not.toHaveTextContent('Definitions')
   for (const key of workshopKeys) expect(rail).not.toHaveTextContent(key)
   expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page')
   expect(panelToggles(view.container).map(control => control.textContent)).toEqual(workshop.pack.panelSet.map(declared => labels[declared.labelKey]))
@@ -239,19 +237,14 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
     view.unmount()
     const restored = render(<App />)
     await waitFor(() => expect(restored.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Work order'))
-    expect(switcher()).toHaveTextContent('Workshop')
     expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page')
     expect(window.location.href).toBe(copiedAddress)
-    switchWorkspace('Access')
-    expect(switcher()).toHaveTextContent('Access')
     fireEvent.click(screen.getByRole('link', { name: 'Holders' }))
-    expect(restored.container.querySelector('.happ-breadcrumb')).toHaveTextContent('Harborline / Access / Holders')
+    expect(restored.container.querySelector('.happ-breadcrumb')).toHaveTextContent(/^Holders$/)
     expect(new URLSearchParams(window.location.search).has('selected')).toBe(false)
-    switchWorkspace('Workshop')
     fireEvent.click(screen.getByRole('link', { name: 'Forms' }))
-    expect(switcher()).toHaveTextContent('Workshop')
     expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page')
-    expect(restored.container.querySelector('.happ-breadcrumb')).toHaveTextContent('Harborline / Workshop / Forms')
+    expect(restored.container.querySelector('.happ-breadcrumb')).toHaveTextContent(/^Forms$/)
   }
 }, 120_000)
 
@@ -316,8 +309,8 @@ it.each(['missing', 'assets', 'unavailable', 'forms', 'empty'])('clears a stale 
   await waitFor(() => expect(new URLSearchParams(window.location.search).has('selected')).toBe(false))
   expect(new URLSearchParams(window.location.search).get('item')).toBe('assets')
   expect(new URLSearchParams(window.location.search).has('panels')).toBe(false)
-  expect(view.container.querySelector('.happ-breadcrumb')).toHaveTextContent('Harborline / Portfolio / Assets')
-  if (item === 'empty') expect(view.container.querySelectorAll('[data-pane="navigation"] a')).toHaveLength(0)
+  expect(view.container.querySelector('.happ-breadcrumb')).toHaveTextContent(/^Assets$/)
+  if (item === 'empty') expect(railLinks(view.container)).toEqual([['/workspaces/home', 'Home']])
 })
 
 it('renders the rev7 panes in order: Navigation, Banner, Main, then the End panel once a panel is opened', async () => {
@@ -385,15 +378,4 @@ it('refuses a declaration with a duplicate navigation identity', async () => {
   const { App } = await import('../App')
   const view = render(<Refusal><App /></Refusal>)
   await waitFor(() => expect(view.container.querySelector('[data-refusal]')).toHaveTextContent('duplicate-nav-identity'))
-})
-
-it('pins at most eight rail items', async () => {
-  declare(workshopItems.map(([id]) => id))
-  const { App } = await import('../App')
-  const view = render(<App />)
-  await waitFor(() => expect(view.container.querySelector('[data-shell-zone="groups"]')).not.toBeNull())
-  for (let pin = 0; pin < 9; pin++) fireEvent.click(view.container.querySelectorAll('[data-shell-zone="groups"] .hl-app-shell__pin-toggle')[0])
-  expect(view.container.querySelector('[data-shell-zone="pinned"]')).toHaveAttribute('data-zone-cap', '8')
-  expect(view.container.querySelectorAll('[data-shell-zone="pinned"] [data-shell-row]')).toHaveLength(8)
-  expect(view.container.querySelectorAll('[data-shell-zone="groups"] [data-shell-row]')).toHaveLength(5)
 })

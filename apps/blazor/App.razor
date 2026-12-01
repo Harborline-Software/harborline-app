@@ -25,6 +25,11 @@
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/table.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/dialog.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/confirm-dialog.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/icon-button.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/separator.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/breadcrumb.css" />
+    <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.RailCss)</style>
+    <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.ShortcutsCss)</style>
     @* dialog.css is required because the confirm dialog composes the base dialog; dialog.js needs no script tag because it self-imports via IJSRuntime. *@
     <link rel="stylesheet" href="@Assets["Harborline.App.Blazor.ReferenceHost.styles.css"]" />
     <HeadOutlet />

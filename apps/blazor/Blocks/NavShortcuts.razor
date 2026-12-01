@@ -1,0 +1,22 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Components.Navigation
+
+@* The Banner's page title: a nav.shortcuts block bound to banner.title, as in the DES-0008 prototype (crumbs()). The trail
+   starts at the page: its icon, then the list and the record on a record page. No product name, no workspace.
+   apps/react/src/blocks/NavShortcuts.tsx draws the same; change both or neither. *@
+@if (Bind is not ["query", "banner.title"])
+{
+    <p role="note">Unsupported nav.shortcuts binding</p>
+}
+else if (Trail is { Count: > 0 } trail)
+{
+    <div class="happ-crumbs">
+        <span class="happ-crumbs__icon" aria-hidden="true" data-initials="@NavRail.Initials(trail[0].Label)"></span>
+        <HarborlineBreadcrumb Class="happ-breadcrumb" Items="@trail.Select(step => new HarborlineBreadcrumbItem(step.Id ?? step.Label, step.Label, step.Id is null ? null : $"?item={step.Id}")).ToArray()" />
+    </div>
+}
+
+@code {
+    [Parameter] public string[]? Bind { get; set; }
+    [CascadingParameter] public IReadOnlyList<BannerTrailStep>? Trail { get; set; }
+}

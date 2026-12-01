@@ -67,19 +67,6 @@ public sealed class ShellPaneTests : BunitContext
         Assert.Equal("duplicate-nav-identity", exception.Message);
     }
 
-    [Fact]
-    public void The_rail_pins_at_most_eight_items()
-    {
-        var shell = RenderDeclared(Declaration(["asset-types", "forms", "workflows", "standards", "defaults", "terminology", "documents", "taxonomies", "reports", "data-exchanges", "standing-rules", "schedules", "views"]));
-
-        shell.WaitForElement("[data-shell-zone='groups']");
-        for (var pin = 0; pin < 9; pin++) shell.FindAll("[data-shell-zone='groups'] .hl-app-shell__pin-toggle")[0].Click();
-
-        Assert.Equal("8", shell.Find("[data-shell-zone='pinned']").GetAttribute("data-zone-cap"));
-        Assert.Equal(8, shell.FindAll("[data-shell-zone='pinned'] [data-shell-row]").Count);
-        Assert.Equal(5, shell.FindAll("[data-shell-zone='groups'] [data-shell-row]").Count);
-    }
-
     private static PackNavigationDeclaration Declaration(string[]? itemIds = null, IReadOnlyList<PackPanelDeclaration>? PanelSet = null) =>
         new([new("workshop", "workshop.workspace", Groups: [new("definitions", "workshop.definitions", itemIds ?? ["forms"])])], PanelSet: PanelSet);
 
@@ -108,17 +95,4 @@ internal static class ShellViewport
 {
     public static void SetupViewport(this BunitJSInterop jsInterop, double width) =>
         jsInterop.SetupModule("./viewport.js").Setup<double>("watchWidth", _ => true).SetResult(width);
-}
-
-/// <summary>Drives the rev7 Navigation pane's workspace switcher, shown when the declaration has more than one workspace.</summary>
-internal static class ShellWorkspaceSwitcher
-{
-    public static void SelectWorkspace(this IRenderedComponent<Shell> shell, string label)
-    {
-        shell.Find("[data-pane='navigation'] [data-switcher] button[aria-haspopup='menu']").Click();
-        shell.FindAll("[role='menuitemradio']").Single(option => option.QuerySelector(".hl-app-shell__switcher-label")!.TextContent == label).Click();
-    }
-
-    public static string? ActiveWorkspace(this IRenderedComponent<Shell> shell) =>
-        shell.Find("[data-pane='navigation'] [data-switcher] button[aria-haspopup='menu']").GetAttribute("title");
 }

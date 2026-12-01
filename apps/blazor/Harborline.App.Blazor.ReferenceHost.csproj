@@ -9,6 +9,12 @@
   <ItemGroup>
     <EmbeddedResource Include="../../shared/blocks/kinds.json" LogicalName="Harborline.App.Blocks.kinds.json" />
     <EmbeddedResource Include="../../shared/blocks/campus-tasks.json" LogicalName="Harborline.App.Blocks.campus-tasks.json" />
+    <EmbeddedResource Include="../../shared/blocks/navigation.json" LogicalName="Harborline.App.Blocks.navigation.json" />
+    <EmbeddedResource Include="../../shared/blocks/account.json" LogicalName="Harborline.App.Blocks.account.json" />
+    <!-- The nav.rail block's layout CSS, one file for both hosts; App.razor inlines it (a linked wwwroot file serves empty in development). -->
+    <EmbeddedResource Include="../../shared/blocks/nav-rail.css" LogicalName="Harborline.App.Blocks.nav-rail.css" />
+    <EmbeddedResource Include="../../shared/blocks/nav-shortcuts.css" LogicalName="Harborline.App.Blocks.nav-shortcuts.css" />
+    <EmbeddedResource Include="../../shared/blocks/banner.json" LogicalName="Harborline.App.Blocks.banner.json" />
     <!-- T-460. The platform's RELEASED configuration activation Form (platform-package-ck-7),
          written into the local feed out of the pinned platform checkout by
          scripts/build-local-feed.mjs. Embedded rather than checked in so the definition this host

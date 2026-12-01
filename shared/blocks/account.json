@@ -1,0 +1,10 @@
+{
+  "name": "Morgan Ortiz",
+  "role": "Facilities manager",
+  "initials": "MO",
+  "version": "0.1.0-preview.1",
+  "organizations": [
+    { "id": "meridian", "name": "Meridian Campus Group", "mark": "MC" },
+    { "id": "lakeside", "name": "Lakeside Property Trust", "mark": "LP", "workspaces": ["portfolio"] }
+  ]
+}

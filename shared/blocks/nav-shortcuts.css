@@ -1,0 +1,14 @@
+/* The Banner's page title (a nav.shortcuts block bound to banner.title), after the DES-0008 prototype's .v7-crumbs and .v7-cr-*:
+   the destination's icon, then the trail; ancestors are muted links, the current item is bold. Both hosts load this one file. */
+.happ-crumbs { display: flex; align-items: center; gap: 10px; min-inline-size: 0; overflow: hidden; white-space: nowrap; font-size: 16px; color: var(--hl-foreground, #1d2330); }
+[data-block-kind="nav.shortcuts"] { display: contents; }
+.happ-crumbs__icon { display: inline-grid; place-items: center; flex: none; inline-size: 18px; block-size: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--hl-border, #e3e6ec); color: var(--hl-muted-foreground, #5b6577); font-size: 9px; font-weight: 600; line-height: 1; }
+.happ-crumbs__icon::before { content: attr(data-initials); }
+.happ-crumbs .hl-breadcrumb__list { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0; list-style: none; min-inline-size: 0; }
+.happ-crumbs .hl-breadcrumb__item { display: flex; align-items: center; gap: 10px; min-inline-size: 0; }
+.happ-crumbs .hl-breadcrumb__separator { display: inline-flex; color: var(--hl-muted-foreground, #5b6577); opacity: .7; }
+.happ-crumbs .hl-breadcrumb__separator-icon { inline-size: 14px; block-size: 14px; stroke: currentColor; stroke-width: 1.5; }
+.happ-crumbs .hl-breadcrumb__link { max-inline-size: 22ch; overflow: hidden; text-overflow: ellipsis; color: var(--hl-muted-foreground, #5b6577); text-decoration: none; }
+.happ-crumbs .hl-breadcrumb__link:hover { color: var(--hl-foreground, #1d2330); text-decoration: underline; }
+.happ-crumbs .hl-breadcrumb__text--current { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.happ-crumbs .hl-breadcrumb { min-inline-size: 0; font-size: inherit; }

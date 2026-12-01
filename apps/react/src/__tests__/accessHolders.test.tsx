@@ -17,8 +17,8 @@ async function mount(request: typeof fetch) {
   const { App } = await import('../App')
   const result = render(<App />)
   await waitFor(() => expect(result.container.textContent).toContain('Access'))
-  // One declared workspace: the Navigation pane shows its rail directly, with no workspace switcher.
-  expect(screen.getByRole('button', { name: /Workspaces$/ })).toBeTruthy()
+  // The nav.rail block lists every declared destination flat: no workspace switcher.
+  expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
   const item = await screen.findByRole('link', { name: 'Holders' })
   expect(item).toHaveAttribute('href', '/workspaces/access.holders')
   await act(async () => item.click())

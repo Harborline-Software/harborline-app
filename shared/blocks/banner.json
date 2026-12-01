@@ -1,0 +1,5 @@
+{
+  "id": "banner",
+  "blocks": [{ "id": "title", "kind": "nav.shortcuts", "title": "Page title", "bind": ["query", "banner.title"] }],
+  "records": []
+}

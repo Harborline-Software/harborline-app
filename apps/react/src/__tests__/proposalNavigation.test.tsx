@@ -15,10 +15,6 @@ import example from '../../.feed/platform/proposal-cases.json'
 // that page renders changed.
 
 const media = window.matchMedia
-const switchWorkspace = async (label: string) => {
-  await act(async () => screen.getByRole('button', { name: /Workspaces$/ }).click())
-  await act(async () => screen.getByRole('menuitemradio', { name: label }).click())
-}
 
 type Case = { step: string; status: string; values: Record<string, string> }
 const PROPOSED = (example.cases as Case[]).find(entry => entry.step === 'proposed')!
@@ -73,7 +69,6 @@ const proposalRequests = (request: typeof fetch) =>
 it('a caller holding packages:author reaches the proposed-change surface from the projected entry', async () => {
   const { request } = await mount(navigation)
 
-  await switchWorkspace('Configuration')
   const item = await screen.findByRole('link', { name: 'Proposed change' })
   expect(item).toHaveAttribute('href', '/workspaces/configuration.proposal')
   await act(async () => item.click())
@@ -89,7 +84,6 @@ it('a caller holding packages:author reaches the proposed-change surface from th
 it('a caller without packages:author is not shown the proposed-change entry, and still reaches activation', async () => {
   const { result } = await mount(navigationWithoutAuthor)
 
-  await switchWorkspace('Configuration')
   expect(screen.queryByRole('link', { name: 'Proposed change' })).toBeNull()
   expect(result.container.textContent).not.toContain('configuration.proposal')
   // The workspace itself survives: the api scopes the two entries separately, so an operator who
@@ -101,7 +95,6 @@ it('a caller without packages:author is not shown the proposed-change entry, and
 it('no proposed-change request is made for a caller the api did not offer the entry', async () => {
   const { request } = await mount(navigationWithoutAuthor)
 
-  await switchWorkspace('Configuration')
 
   expect(proposalRequests(request)).toEqual([])
 })

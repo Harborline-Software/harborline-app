@@ -30,12 +30,12 @@ public sealed class AccessHoldersTests(ITestOutputHelper output) : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         var result = Render<Shell>();
         result.WaitForAssertion(() => Assert.Contains("Access", result.Markup, StringComparison.Ordinal));
-        // Campus adds a second workspace while Access remains active.
-        Assert.Single(result.FindAll("[data-switcher]"));
+        // The nav.rail block lists every declared destination flat: no workspace switcher.
+        Assert.Empty(result.FindAll("[data-switcher]"));
         var item = result.Find("[data-pane='navigation'] a[href='/workspaces/access.holders']");
         Assert.Equal("Holders", item.TextContent.Trim());
         item.Click();
-        Assert.Equal("Harborline / Access / Holders", result.Find(".happ-breadcrumb").TextContent.Trim());
+        Assert.Equal("Holders", result.Find(".happ-breadcrumb").TextContent.Trim());
         return result;
     }
     [Fact]

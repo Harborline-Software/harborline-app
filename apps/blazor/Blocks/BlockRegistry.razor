@@ -23,7 +23,11 @@
         ["page.header"] = Header,
         ["layout.list"] = List,
         ["layout.views"] = Views,
+        ["nav.rail"] = Rail,
+        ["nav.shortcuts"] = Shortcuts,
     };
+    private static RenderFragment<BlockDefinition> Rail => _ => @<NavRail />;
+    private static RenderFragment<BlockDefinition> Shortcuts => block => @<NavShortcuts Bind="@block.Bind" />;
     private RenderFragment<BlockDefinition> Views => block => @<BlockViews Block="@block" Records="@Page.Records" />;
     private RenderFragment<BlockDefinition> Header => block => @<HarborlinePage Title="@(block.Title ?? string.Empty)" />;
     private RenderFragment<BlockDefinition> List => block => @<HarborlineCard>

@@ -81,7 +81,6 @@ public sealed class ProposalNavigationTests : BunitContext
     {
         var (result, handler) = Mount("proposal-navigation.json");
 
-        result.SelectWorkspace("Configuration");
         var item = result.Find("a[href='/workspaces/configuration.proposal']");
         Assert.Equal("Proposed change", item.TextContent.Trim());
         item.Click();
@@ -100,8 +99,6 @@ public sealed class ProposalNavigationTests : BunitContext
     public void An_operator_who_cannot_author_is_not_shown_the_entry_and_still_reaches_activation()
     {
         var (result, handler) = Mount("proposal-navigation-without-author.json");
-
-        result.SelectWorkspace("Configuration");
 
         Assert.Empty(result.FindAll("a[href='/workspaces/configuration.proposal']"));
         Assert.DoesNotContain("configuration.proposal", result.Markup, StringComparison.Ordinal);

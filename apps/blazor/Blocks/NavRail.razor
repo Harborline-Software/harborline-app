@@ -1,0 +1,103 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Components.Buttons
+@using Harborline.UIAdapters.Blazor.Components.Layout
+@using Microsoft.AspNetCore.Components.Web
+
+@* The nav.rail block (DES-0008 Harness v7 rail): tenant row, search and create, Home and the pack's destinations as one
+   flat list, and the account button with its menu. apps/react/src/blocks/NavRail.tsx emits the same markup
+   (tests/fixtures/nav-rail.html); change both or neither. *@
+@if (Rail is null)
+{
+    <p role="note">nav.rail has no rail source</p>
+}
+else
+{
+    <nav class="happ-rail" aria-label="Navigation">
+        <div class="happ-rail__top">
+            <HarborlineIconButton AccessibleName="Navigation" aria-pressed="@(Rail.Labels ? "true" : "false")" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
+                                  OnClick="@(() => Rail.LabelsChanged.InvokeAsync(!Rail.Labels))" Icon="@Icon(Sidebar)" />
+            <b class="happ-rail__mark" aria-hidden="true">@Organization.Mark</b>
+            <span class="happ-rail__tenant">@Organization.Name</span>
+        </div>
+        <div class="happ-rail__search">
+            <button type="button" class="happ-rail__find" aria-label="Search" aria-keyshortcuts="Control+K" disabled>@Icon(Search)<span class="happ-rail__label">Search</span><kbd class="happ-rail__kbd happ-rail__label">Ctrl K</kbd></button>
+            <HarborlineIconButton AccessibleName="Create" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="true" Icon="@Icon(Plus)" />
+        </div>
+        <ul class="happ-rail__items">
+            @foreach (var destination in Destinations)
+            {
+                <li @key="destination.Id">
+                    <a class="happ-rail__item" data-enhance-nav="false" href="/workspaces/@destination.Id" aria-current="@(destination.Id == Rail.ActiveItemId ? "page" : null)"
+                       @onclick="() => Rail.Navigate.InvokeAsync(destination.Id)" @onclick:preventDefault><span class="happ-rail__init" aria-hidden="true" data-initials="@Initials(destination.Label)"></span><span class="happ-rail__label">@destination.Label</span></a>
+                </li>
+            }
+        </ul>
+        <div class="happ-rail__you">
+            <button @ref="trigger" type="button" class="happ-rail__me" aria-haspopup="menu" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">@Avatar<span class="happ-rail__label"><b>@Rail.Account.Name</b><span>@Rail.Account.Role</span></span></button>
+            @if (open)
+            {
+                <div class="happ-rail__menu" role="menu" aria-label="Account" @onkeydown="CloseAsync">
+                    <div class="happ-rail__who">@Avatar<span><b>@Rail.Account.Name</b><span>@($"{Rail.Account.Role} · {Organization.Name}")</span></span></div>
+                    @Item("Online", "Sync")
+                    <HarborlineSeparator Decorative="false" />
+                    @if (Rail.Account.Organizations.Count > 1)
+                    {
+                        <div role="group" aria-label="Organization" class="happ-rail__orgs">
+                            <p class="happ-rail__mh" aria-hidden="true">Organization</p>
+                            @foreach (var org in Rail.Account.Organizations)
+                            {
+                                var current = org.Id == Organization.Id;
+                                <button @key="org.Id" type="button" role="menuitemradio" class="happ-rail__mi" aria-checked="@(current ? "true" : "false")" aria-current="@(current ? "true" : null)"
+                                        @onclick="() => ChooseAsync(org.Id)"><span>@org.Name</span><span class="happ-rail__side">@if (current) {@Icon(Check)}</span></button>
+                            }
+                        </div>
+                        <HarborlineSeparator Decorative="false" />
+                    }
+                    @Item("Your profile")
+                    @Item("Settings", kbd: "Ctrl ,")
+                    @Item("Admin settings", onClick: () => { open = false; return Rail.Navigate.InvokeAsync("admin-authorization"); })
+                    @Item("Help and keyboard shortcuts", kbd: "Ctrl /")
+                    @Item("About", Rail.Account.Version)
+                    <HarborlineSeparator Decorative="false" />
+                    @Item("Sign out")
+                </div>
+            }
+        </div>
+    </nav>
+}
+
+@code {
+    [CascadingParameter] public NavRailModel? Rail { get; set; }
+    private bool open;
+    private ElementReference trigger;
+
+    private const string Sidebar = "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18";
+    private const string Search = "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-3.5-3.5";
+    private const string Plus = "M12 5v14M5 12h14";
+    private const string Check = "m5 12 5 5 9-10";
+    private static RenderFragment Icon(string d) => @<svg viewBox="0 0 24 24" aria-hidden="true"><path d="@d"></path></svg>;
+
+    private NavRailOrganization Organization => Rail!.Account.Organizations.FirstOrDefault(org => org.Id == Rail.OrganizationId) ?? Rail.Account.Organizations[0];
+    private IEnumerable<NavRailDestination> Destinations => Rail!.Destinations.Prepend(new("home", "Home"));
+    private RenderFragment Avatar => @<span class="happ-rail__avatar" aria-hidden="true"><span class="happ-rail__dot"></span>@Rail!.Account.Initials</span>;
+
+    /// <summary>The rail's stand-in icon: the first letters of the first two words, as the prototype's railIc does.</summary>
+    public static string Initials(string label) =>
+        string.Concat(label.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => word[0])).ToUpperInvariant();
+
+    private RenderFragment Item(string label, string side = "", string? kbd = null, Func<Task>? onClick = null) =>
+        @<button type="button" role="menuitem" class="happ-rail__mi" disabled="@(onClick is null)" @onclick="@(onClick ?? (() => Task.CompletedTask))"><span>@label</span><span class="happ-rail__side">@if (kbd is not null) {<kbd class="happ-rail__kbd">@kbd</kbd>} else {@side}</span></button>;
+
+    private Task ChooseAsync(string id)
+    {
+        open = false;
+        return Rail!.OrganizationChanged.InvokeAsync(id);
+    }
+
+    private async Task CloseAsync(KeyboardEventArgs args)
+    {
+        if (args.Key != "Escape") return;
+        open = false;
+        await trigger.FocusAsync();
+    }
+}

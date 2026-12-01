@@ -2,6 +2,10 @@ import { Card, CardContent, CardTitle, Page, SegmentedControl } from '@harborlin
 import { useState, type ReactNode } from 'react'
 import kinds from '../../../../shared/blocks/kinds.json'
 import tasks from '../../../../shared/blocks/campus-tasks.json'
+import navigation from '../../../../shared/blocks/navigation.json'
+import { NavRail } from './NavRail'
+import { NavShortcuts } from './NavShortcuts'
+import banner from '../../../../shared/blocks/banner.json'
 
 export interface BlockView { readonly id: string; readonly label: string; readonly icon?: string; readonly blocks: readonly BlockDefinition[] }
 export interface BlockDefinition { readonly id: string; readonly kind: string; readonly title?: string; readonly bind?: readonly string[]; readonly options?: Readonly<Record<string, unknown>>; readonly display?: { readonly views?: readonly BlockView[]; readonly filtered?: { readonly title: string }; readonly tree?: string } }
@@ -9,12 +13,18 @@ export interface TaskRecord { readonly id: string; readonly title: string; reado
 export interface BlockPage { readonly id: string; readonly blocks: readonly BlockDefinition[]; readonly records: readonly TaskRecord[] }
 export const blockKinds: readonly string[] = kinds
 export const campusTasksPage: BlockPage = tasks
+/** The Navigation pane's layout: the blocks it holds, drawn by kind like any page. */
+export const navigationPage: BlockPage = navigation
+/** The Banner's layout: its page title. */
+export const bannerPage: BlockPage = banner
 
 type Renderer = (block: BlockDefinition, records: readonly TaskRecord[]) => ReactNode
 const renderers: Readonly<Record<string, Renderer>> = {
   'page.header': block => <Page title={block.title ?? ''} />,
   'layout.list': (block, records) => <List block={block} records={records} />,
   'layout.views': (block, records) => <Views block={block} records={records} />,
+  'nav.rail': () => <NavRail />,
+  'nav.shortcuts': block => <NavShortcuts bind={block.bind} />,
 }
 
 function List({ block, records }: { readonly block: BlockDefinition; readonly records: readonly TaskRecord[] }) {

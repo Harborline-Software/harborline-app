@@ -39,7 +39,7 @@ public sealed class PackNavigationTests : BunitContext
         shell.WaitForAssertion(() => Assert.Equal("assets", QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query)["item"].ToString()));
         Assert.Equal("Assets", shell.Find("main h1").TextContent.Trim());
         Assert.Empty(shell.FindAll("[role=grid]"));
-        Assert.Equal(["/workspaces/assets", "/workspaces/run-report", "/workspaces/admin-authorization"],
+        Assert.Equal(["/workspaces/home", "/workspaces/assets", "/workspaces/run-report", "/workspaces/admin-authorization", "/workspaces/tasks"],
             shell.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
     }
 
@@ -110,9 +110,8 @@ public sealed class PackNavigationTests : BunitContext
 
         var shell = Render<Shell>();
 
-        // Campus adds a second workspace while Workshop remains active.
         shell.WaitForAssertion(() => shell.Find("[data-pane='navigation'] a[href='/workspaces/forms']").Click());
-        Assert.Single(shell.FindAll("[data-switcher]"));
+        Assert.Empty(shell.FindAll("[data-switcher]"));
         shell.WaitForAssertion(() =>
         {
             Assert.Equal("Forms", shell.Find("main h1").TextContent.Trim());
@@ -207,20 +206,15 @@ public sealed class PackNavigationTests : BunitContext
             group.Items!.Select(item => (item.Id, item.LabelKey, item.Label)));
         const string inspectorLabel = "Inspector";
         var rail = shell.Find("[data-pane='navigation']");
-        Assert.Equal("Harborline", rail.QuerySelector(".hl-app-shell__wordmark")!.TextContent);
-        // Campus adds a second workspace while Workshop remains active.
-        Assert.Single(shell.FindAll("[data-switcher]"));
-        shell.Find("button.hl-app-shell__show-more").Click();
-        rail = shell.Find("[data-pane='navigation']");
-        Assert.Equal(WorkshopItems.Select(item => ($"/workspaces/{item.Id}", item.Label)),
-            rail.QuerySelectorAll("a").Select(link => (link.GetAttribute("href")!, link.TextContent.Trim())));
-        Assert.Contains("Definitions", rail.TextContent, StringComparison.Ordinal);
-        Assert.Contains("Asset types", rail.TextContent, StringComparison.Ordinal);
-        Assert.True(rail.TextContent.IndexOf("Definitions", StringComparison.Ordinal)
-            < rail.TextContent.IndexOf("Asset types", StringComparison.Ordinal));
+        Assert.Equal("Meridian Campus Group", rail.QuerySelector(".happ-rail__tenant")!.TextContent);
+        Assert.Empty(shell.FindAll("[data-switcher]"));
+        // Home, then every declared item as one flat list; group and workspace names are not rail rows.
+        Assert.Equal([("/workspaces/home", "Home"), .. WorkshopItems.Select(item => ($"/workspaces/{item.Id}", item.Label)), ("/workspaces/tasks", "Tasks")],
+            rail.QuerySelectorAll("a").Select(link => (link.GetAttribute("href")!, link.TextContent)));
+        Assert.DoesNotContain("Definitions", rail.TextContent, StringComparison.Ordinal);
         Assert.All(WorkshopKeys, key => Assert.DoesNotContain(key, rail.TextContent, StringComparison.Ordinal));
         Assert.Equal("page", shell.Find("a[href='/workspaces/forms']").GetAttribute("aria-current"));
-        Assert.Equal($"Harborline / Workshop / Forms", shell.Find("[data-pane='banner'] nav[aria-label='Breadcrumb']").TextContent.Trim());
+        Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='Breadcrumb']").TextContent.Trim());
         // One Banner toggle per declared panel, labelled from the panel's label key.
         Assert.Equal([inspectorLabel], shell.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => toggle.TextContent.Trim()));
         Assert.Equal($"panels.{panel.Id}.toggle", panel.Binding);
@@ -279,49 +273,40 @@ public sealed class PackNavigationTests : BunitContext
 
         var shell = Render<Shell>();
         Assert.Empty(shell.FindAll("a[href='/workspaces/forms']"));
-        Assert.Single(shell.FindAll("[data-switcher]"));
+        Assert.Empty(shell.FindAll("[data-switcher]"));
         navigationReady.SetResult();
 
         shell.WaitForAssertion(() =>
         {
             Assert.Equal("Forms", shell.Find("main h1").TextContent.Trim());
-            Assert.Equal("Workshop", shell.ActiveWorkspace());
             Assert.Equal("page", shell.Find("a[href='/workspaces/forms']").GetAttribute("aria-current"));
-            Assert.Equal("Harborline / Workshop / Forms", shell.Find(".happ-breadcrumb").TextContent.Trim());
+            Assert.Equal("Forms", shell.Find(".happ-breadcrumb").TextContent.Trim());
             Assert.NotEmpty(shell.FindAll("[role=grid]"));
             if (address.Contains("panels=inspector", StringComparison.Ordinal))
                 Assert.Contains("Inspection", shell.Find("[data-panel-id='inspector']").TextContent, StringComparison.Ordinal);
             Assert.Equal(address, navigation.Uri);
             Assert.Equal(initialHistory, navigation.History);
         });
-        shell.Find("button.hl-app-shell__show-more").Click();
-        shell.WaitForAssertion(() => Assert.Equal(WorkshopItems.Select(item => $"/workspaces/{item.Id}"),
+        // Both declared workspaces' items are offered in one flat list, in declaration order.
+        shell.WaitForAssertion(() => Assert.Equal(["/workspaces/home", "/workspaces/access.holders", .. WorkshopItems.Select(item => $"/workspaces/{item.Id}"), "/workspaces/tasks"],
             shell.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href"))));
-        // Both declared workspaces are offered; the switcher lists the active one first.
-        shell.Find("[data-switcher] button[aria-haspopup='menu']").Click();
-        Assert.Equal(["Workshop", "Access", "Campus"], shell.FindAll("[role='menuitemradio'] .hl-app-shell__switcher-label").Select(label => label.TextContent));
-        shell.Find("[data-switcher] button[aria-haspopup='menu']").Click();
         shell.Dispose();
         var restored = Render<Shell>();
         restored.WaitForAssertion(() =>
         {
-            Assert.Equal("Workshop", restored.ActiveWorkspace());
             Assert.Equal("page", restored.Find("a[href='/workspaces/forms']").GetAttribute("aria-current"));
-            Assert.Equal("Harborline / Workshop / Forms", restored.Find(".happ-breadcrumb").TextContent.Trim());
+            Assert.Equal("Forms", restored.Find(".happ-breadcrumb").TextContent.Trim());
             if (address.Contains("panels=inspector", StringComparison.Ordinal))
                 Assert.Contains("Inspection", restored.Find("[data-panel-id='inspector']").TextContent, StringComparison.Ordinal);
             Assert.Equal(address, navigation.Uri);
             Assert.Equal(initialHistory, navigation.History);
         });
-        restored.SelectWorkspace("Access");
-        Assert.Equal("Access", restored.ActiveWorkspace());
         restored.Find("a[href='/workspaces/access.holders']").Click();
-        Assert.Equal("Harborline / Access / Holders", restored.Find(".happ-breadcrumb").TextContent.Trim());
+        Assert.Equal("Holders", restored.Find(".happ-breadcrumb").TextContent.Trim());
         Assert.False(QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query).ContainsKey("selected"));
-        restored.SelectWorkspace("Workshop");
         restored.Find("a[href='/workspaces/forms']").Click();
-        Assert.Equal("Workshop", restored.ActiveWorkspace());
-        Assert.Equal("Harborline / Workshop / Forms", restored.Find(".happ-breadcrumb").TextContent.Trim());
+        Assert.Equal("page", restored.Find("a[href='/workspaces/forms']").GetAttribute("aria-current"));
+        Assert.Equal("Forms", restored.Find(".happ-breadcrumb").TextContent.Trim());
         Assert.Equal(new Uri(address).Fragment, new Uri(navigation.Uri).Fragment);
         Assert.Equal(QueryHelpers.ParseQuery(new Uri(address).Query).GetValueOrDefault("source"), QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query).GetValueOrDefault("source"));
     }
@@ -350,8 +335,8 @@ public sealed class PackNavigationTests : BunitContext
         shell.WaitForAssertion(() =>
         {
             Assert.Equal("Assets", shell.Find("main h1").TextContent.Trim());
-            Assert.Equal("Harborline / Portfolio / Assets", shell.Find(".happ-breadcrumb").TextContent.Trim());
-            if (item == "empty") Assert.Empty(shell.FindAll("[data-pane='navigation'] a"));
+            Assert.Equal("Assets", shell.Find(".happ-breadcrumb").TextContent.Trim());
+            if (item == "empty") Assert.Equal(["/workspaces/home"], shell.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
             var address = QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query);
             Assert.Equal("assets", address["item"].ToString());
             Assert.False(address.ContainsKey("selected"));
@@ -398,7 +383,7 @@ public sealed class PackNavigationTests : BunitContext
 
         // The only workspace has no switcher, so its label shows where the person is: in the breadcrumb.
         shell.WaitForAssertion(() => shell.Find("[data-pane='navigation'] a[href='/workspaces/forms']").Click());
-        Assert.Equal("Harborline / Workshop / Forms", shell.Find(".happ-breadcrumb").TextContent.Trim());
+        Assert.Equal("Forms", shell.Find(".happ-breadcrumb").TextContent.Trim());
     }
 
     [Fact]
@@ -418,14 +403,14 @@ public sealed class PackNavigationTests : BunitContext
         first.WaitForAssertion(() => Assert.Contains("Access", first.Markup, StringComparison.Ordinal));
         Assert.Equal("/api/local-node/navigation/workspaces", handler.LastPath);
         // One workspace (Access, holding Holders) and one panel (Access details) reach the panes.
-        Assert.Single(first.FindAll("[data-switcher]"));
-        Assert.Equal(["/workspaces/access.holders"], first.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
+        Assert.Empty(first.FindAll("[data-switcher]"));
+        Assert.Equal(["/workspaces/home", "/workspaces/access.holders", "/workspaces/tasks"], first.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href")));
         Assert.Equal(["Access details"], first.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => toggle.TextContent.Trim()));
         first.Dispose();
 
         handler.Json = JsonSerializer.Serialize(response with { Pack = response.Pack! with { SeedWorkspaces = [], PanelSet = [] } });
         var removed = Render<Shell>();
-        removed.WaitForAssertion(() => Assert.Empty(removed.FindAll("[data-pane='navigation'] a")));
+        removed.WaitForAssertion(() => Assert.Equal(["/workspaces/home"], removed.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href"))));
         Assert.DoesNotContain("Access", removed.Markup, StringComparison.Ordinal);
         Assert.Empty(removed.FindAll("[data-pane='banner'] button[aria-pressed]"));
         removed.Dispose();

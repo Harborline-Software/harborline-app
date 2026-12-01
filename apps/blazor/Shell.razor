@@ -15,8 +15,8 @@
 @implements IAsyncDisposable
 
 @* Composed from the platform's hlp.ui.app-shell rev7 module (HarborlineAppShellRev7) rather than
-   hand-written chrome. This lives in its own component because it must be INTERACTIVE: the rail,
-   the workspace switcher, the panel toggles and the End panel's Close all answer clicks, so under
+   hand-written chrome. This lives in its own component because it must be INTERACTIVE: the nav.rail
+   block, its account menu, the panel toggles and the End panel's Close all answer clicks, so under
    static server rendering none of them would respond. App.razor is the document and cannot itself
    carry a render mode.
 
@@ -31,24 +31,13 @@
     <section role="alert"><p>@navigationError</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
 }
 @{ HarborlineAppShell.ValidateNav(NavigationModel.Workspaces); }
-<HarborlineAppShellRev7 ShellId="harborline-app" EndPanelOverlay="@endPanelOverlay"
+<HarborlineAppShellRev7 ShellId="harborline-app" EndPanelOverlay="@endPanelOverlay" RailLabels="@railLabels"
                         EndPanel="@(OpenPanels.Count > 0 ? EndPanelFragment : null)">
     <Navigation>
-        <span class="hl-app-shell__wordmark">Harborline</span>
-        @if (NavigationModel.Workspaces.Count > 1)
-        {
-            <HarborlineScopeSwitcher SwitcherId="workspace" ShellId="harborline-app" ScopeLabel="Workspaces"
-                                     Options="@NavigationModel.Workspaces.Select(workspace => new ShellScopeOption(workspace.Id, workspace.Label)).ToArray()"
-                                     ActiveId="@ActiveWorkspaceModel?.Id" ActiveIdChanged="@SetWorkspace" />
-        }
-        @if (ActiveWorkspaceModel is { } workspace)
-        {
-            <HarborlineShellRail Workspace="@workspace" ActiveItemId="@activeItemId" PinnedItemIds="@pinnedItemIds"
-                                 PinCap="@AppShellRev7Layout.PinnedRailItemsDefaultMax" Navigated="@NavigateAsync" PinToggled="@TogglePin" />
-        }
+        <CascadingValue Value="@RailModel"><BlockRegistry Page="@BlockData.Navigation" /></CascadingValue>
     </Navigation>
     <Banner>
-        <nav aria-label="Breadcrumb" class="happ-breadcrumb">Harborline / @(ContentWorkspaceLabel is { } label ? $"{label} / " : "")@ActiveLabel</nav>
+        <CascadingValue Value="@BannerTrail"><BlockRegistry Page="@BlockData.Banner" /></CascadingValue>
         @foreach (var panel in (packNavigation ?? Navigation).PanelSet ?? [])
         {
             <button type="button" aria-pressed="@(openPanelIds.Contains(panel.Id) ? "true" : "false")" @onclick="() => TogglePanelAsync(panel.Id)">@PanelLabel(panel)</button>
@@ -165,8 +154,8 @@
 
     private string activeItemId = "assets";
     private IReadOnlyList<string> openPanelIds = [];
-    private string? workspaceId;
-    private IReadOnlyList<string> pinnedItemIds = [];
+    private string organizationId = BlockData.Account.Organizations[0].Id;
+    private bool railLabels = true;
     private string? selectedRowId;
     private string? surface;
     // T-668. The entry addresses this install's one working proposed change, named by the entry's own
@@ -193,27 +182,34 @@
         "admin-authorization" => "Settings › System",
         "assets" => "Assets",
         "tasks" => "Tasks",
+        "home" => "Home",
         _ when WorkshopLabels.TryGetValue(activeItemId, out var label) => label,
         _ => activeItemId,
     };
     private string ActiveDescription => activeItemId == "run-report"
         ? "Generate a report across the assets your organization tracks."
         : activeItemId == "assets" ? "Browse and manage the physical assets your organization tracks."
+        : activeItemId == "home" ? ""
         : "This application surface is not available in this version.";
 
-    private PackNavigationWorkspace? ActiveWorkspace => WithCampusTasks(packNavigation ?? Navigation).SeedWorkspaces
-        .FirstOrDefault(workspace => workspace.Groups?.Any(group => group.ItemIds.Contains(activeItemId, StringComparer.Ordinal)) == true);
-    private string? ContentWorkspaceLabel => ActiveWorkspace is { } workspace ? ResolveLabel(workspace.LabelKey) : activeItemId == "assets" ? "Portfolio" : null;
+    // The page the person is on, named as the rail names it; a record page would add the record after its list.
+    private IReadOnlyList<BannerTrailStep> BannerTrail =>
+        [new(RailModel.Destinations.FirstOrDefault(destination => destination.Id == activeItemId)?.Label ?? ActiveLabel, activeItemId)];
     private ShellNavigationViewModel NavigationModel => PackNavigationMapper.Map(WithCampusTasks(packNavigation ?? Navigation), ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
-    // The workspace the person picked in the switcher; otherwise the one owning the active item, otherwise the first.
-    private ShellWorkspaceViewModel? ActiveWorkspaceModel
+    // The rail lists the current organization's destinations as one flat list: every item of every workspace it holds.
+    private NavRailModel RailModel
     {
         get
         {
-            var workspaces = NavigationModel.Workspaces;
-            return workspaces.FirstOrDefault(workspace => workspace.Id == workspaceId)
-                ?? workspaces.FirstOrDefault(workspace => workspace.Id == ActiveWorkspace?.Id)
-                ?? workspaces.FirstOrDefault();
+            var railWorkspaceIds = BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId)?.Workspaces;
+            var destinations = NavigationModel.Workspaces
+                .Where(workspace => railWorkspaceIds is null || railWorkspaceIds.Contains(workspace.Id, StringComparer.Ordinal))
+                .SelectMany(workspace => workspace.Groups.SelectMany(group => group.Items))
+                .Select(item => new NavRailDestination(item.Id, item.Label)).ToArray();
+            return new(BlockData.Account, organizationId, destinations, activeItemId, railLabels,
+                EventCallback.Factory.Create<string>(this, NavigateAsync),
+                EventCallback.Factory.Create<string>(this, ChooseOrganizationAsync),
+                EventCallback.Factory.Create<bool>(this, labels => railLabels = labels));
         }
     }
     private string PanelLabel(PackPanelDeclaration panel) => ResolveLabel(panel.LabelKey ?? $"panels.{panel.Id}");
@@ -248,9 +244,15 @@
             </section>
         }
     </text>;
-    private async Task NavigateAsync(ShellNavItem item)
+    private Task ChooseOrganizationAsync(string id)
     {
-        activeItemId = item.Id;
+        organizationId = id;
+        return NavigateAsync("home");
+    }
+
+    private async Task NavigateAsync(string id)
+    {
+        activeItemId = id;
         selectedRowId = null;
         selectedDefinition = null;
         ReplaceAddress();
@@ -263,11 +265,6 @@
         ReplaceAddress();
         await Task.CompletedTask;
     }
-
-    private void SetWorkspace(string id) => workspaceId = id;
-
-    private void TogglePin((string Id, bool Pinned) pin) =>
-        pinnedItemIds = pin.Pinned ? [.. pinnedItemIds, pin.Id] : pinnedItemIds.Where(id => id != pin.Id).ToArray();
 
     private async Task OpenInspectorAsync()
     {
@@ -297,7 +294,7 @@
             openPanelIds = address.HasPanelState
                 ? address.OpenPanelIds.Where(DeclaredPanels(navigation).Contains).ToArray()
                 : navigation.PanelSet?.Where(panel => panel.DefaultOpen).Select(panel => panel.Id).ToArray() ?? [];
-            activeItemId = address.ItemId is { } itemId && (itemId is "assets" or "tasks" || DeclaredItemIds(navigation).Contains(itemId, StringComparer.Ordinal))
+            activeItemId = address.ItemId is { } itemId && (itemId is "assets" or "tasks" or "home" || DeclaredItemIds(navigation).Contains(itemId, StringComparer.Ordinal))
                 ? itemId : "assets";
             selectedRowId = WorkshopItemIds(packNavigation).Contains(activeItemId) ? address.SelectedRowId : null;
             selectedDefinition = null;
