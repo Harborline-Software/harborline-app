@@ -29,10 +29,16 @@
     private RenderFragment<BlockDefinition> List => block => @<HarborlineCard>
         <HarborlineCardTitle Level="2">@block.Title</HarborlineCardTitle>
         <HarborlineCardContent>
-            @foreach (var record in Page.Records)
+            @if (block.Bind is ["query", "list.records"])
             {
-                <p>@record.Name · @record.Status</p>
+                @foreach (var record in Page.Records) { <p>@record.Title | @record.Status</p> }
             }
+            else if (block.Bind is ["query", "list.by-tree"] && block.Display?.Tree is "loc" or "sys")
+            {
+                @foreach (var group in Page.Records.GroupBy(record => block.Display.Tree == "loc" ? record.Loc : record.Sys))
+                { <p>@group.Key | @group.Count()</p> }
+            }
+            else { <p role="note">Unsupported list binding for @block.Id</p> }
         </HarborlineCardContent>
     </HarborlineCard>;
 }

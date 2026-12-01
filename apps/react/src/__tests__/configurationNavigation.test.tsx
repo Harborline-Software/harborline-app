@@ -60,7 +60,7 @@ it('a caller holding packages:operate reaches the configuration activation surfa
 it('a caller without packages:operate is not shown the configuration entry', async () => {
   const { result, request } = await mount(navigationWithoutOperate)
 
-  expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
+  expect(screen.getByRole('button', { name: /Workspaces$/ })).toBeTruthy()
   expect(screen.queryByRole('menuitemradio', { name: 'Configuration' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Activation' })).toBeNull()
   expect(result.container.textContent).not.toContain('configuration.activation')

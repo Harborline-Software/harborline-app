@@ -1,4 +1,4 @@
-import { BlockRegistry, patientsPage } from './blocks/BlockRegistry'
+import { BlockRegistry, campusTasksPage } from './blocks/BlockRegistry'
 import { AccessHoldersPage } from './admin/authorization/AccessHoldersPage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { readPackNavigation } from './navigation/packNavigation'
@@ -99,15 +99,17 @@ function workshopItemIds(navigation: PackNavigationDeclaration | null): Readonly
   return new Set(navigation === null ? SEEDED_WORKSHOP_ITEM_IDS : declared)
 }
 
-function withPatients(navigation: PackNavigationDeclaration): PackNavigationDeclaration {
-  if (declaredItemIds(navigation).includes('patients') || navigation.seedWorkspaces.length === 0) return navigation
-  return { ...navigation, seedWorkspaces: navigation.seedWorkspaces.map((workspace, index) => index === 0
-    ? { ...workspace, groups: [...(workspace.groups ?? []), { id: 'clinic-demo', labelKey: 'Clinic', itemIds: ['patients'] }] }
-    : workspace) }
+function withCampusTasks(navigation: PackNavigationDeclaration): PackNavigationDeclaration {
+  if (declaredItemIds(navigation).includes('tasks') || navigation.seedWorkspaces.length === 0) return navigation
+  const campus = navigation.seedWorkspaces.find(workspace => workspace.id === 'campus')
+  const group = { id: 'campus-tasks', labelKey: 'Campus', itemIds: ['tasks'] }
+  return { ...navigation, seedWorkspaces: campus
+    ? navigation.seedWorkspaces.map(workspace => workspace.id === 'campus' ? { ...workspace, groups: [...(workspace.groups ?? []), group] } : workspace)
+    : [...navigation.seedWorkspaces, { id: 'campus', labelKey: 'Campus', groups: [group] }] }
 }
 
 const NAVIGATION_STATE: ShellNavigationState = {
-  items: Object.fromEntries([...NAV_ITEMS, { id: 'patients', label: 'Patients' }].map(item => [item.id, item])),
+  items: Object.fromEntries([...NAV_ITEMS, { id: 'tasks', label: 'Tasks' }].map(item => [item.id, item])),
 }
 
 const BODY: Record<string, { title: string; description: string }> = {
@@ -120,7 +122,7 @@ const BODY: Record<string, { title: string; description: string }> = {
     title: 'Proposed change',
     description: 'Evolve the effective generation away from operational users, then save and release it.',
   },
-  patients: { title: 'Patients', description: '' },
+  tasks: { title: 'Tasks', description: '' },
   assets: {
     title: 'Assets',
     description: 'Browse and manage the physical assets your organization tracks.',
@@ -187,10 +189,10 @@ export function App() {
   const [pinnedItemIds, setPinnedItemIds] = useState<readonly string[]>([])
   const [endPanelOverlay, setEndPanelOverlay] = useState(readPanelOverlay)
   const body = BODY[activeItemId] ?? { title: resolveLabel(`workshop.${activeItemId}`), description: 'Definitions supplied by the active platform pack.' }
-  const activeWorkspace = withPatients(packNavigation ?? NAVIGATION).seedWorkspaces.find(workspace =>
+  const activeWorkspace = withCampusTasks(packNavigation ?? NAVIGATION).seedWorkspaces.find(workspace =>
     workspace.groups?.some(group => group.itemIds.includes(activeItemId)))
   const contentWorkspaceLabel = activeWorkspace ? resolveLabel(activeWorkspace.labelKey) : activeItemId === 'assets' ? 'Portfolio' : null
-  const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(withPatients(packNavigation ?? NAVIGATION), { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
+  const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(withCampusTasks(packNavigation ?? NAVIGATION), { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
   validateNav(workspaces)
   // The rail shows the workspace the user switched to, else the one holding the active item, else the first.
   const railWorkspace = workspaces.find(workspace => workspace.id === chosenWorkspaceId)
@@ -204,7 +206,7 @@ export function App() {
     void readPackNavigation(abort.signal).then(declaration => {
       if (abort.signal.aborted) return
       setPackNavigation(declaration)
-      const navigation = withPatients(declaration ?? NAVIGATION)
+      const navigation = withCampusTasks(declaration ?? NAVIGATION)
       const panelIds = new Set(navigation.panelSet?.map(panel => panel.id) ?? [])
       setOpenPanelIds(current => initialAddress.hasPanelState
         ? current.filter(id => panelIds.has(id))
@@ -212,7 +214,7 @@ export function App() {
       setActiveItemId(current => {
         if (!initialAddress.hasItemState) return current
         const itemIds = declaredItemIds(navigation)
-        return current === 'patients' || itemIds.includes(current) ? current : 'assets'
+        return current === 'tasks' || itemIds.includes(current) ? current : 'assets'
       })
     }).catch((error: unknown) => {
       if (!abort.signal.aborted) setNavigationError(error instanceof Error ? error.message : 'Unable to load application navigation.')
@@ -312,7 +314,7 @@ export function App() {
               : <section className="happ-pilot"><p>{panel.id === 'pilot' ? `Pilot sees what you see — Portfolio · ${body.title}.` : `${panelLabel(panel)}: This application surface is not available in this version.`}</p></section>}
           </section>
         ))}
-        main={activeItemId === 'patients' ? <div className="happ-page"><BlockRegistry page={patientsPage} /></div>
+        main={activeItemId === 'tasks' ? <div className="happ-page"><BlockRegistry page={campusTasksPage} /></div>
         : activeItemId === 'access.holders' ? <div className="happ-page"><AccessHoldersPage /></div>
         : activeItemId === CONFIGURATION_ITEM_ID
         ? <div className="happ-page"><ConfigurationActivationPage client={configurationActivationClient} /></div>

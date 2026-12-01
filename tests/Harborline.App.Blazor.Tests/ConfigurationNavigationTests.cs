@@ -73,8 +73,8 @@ public sealed class ConfigurationNavigationTests : BunitContext
     {
         var (result, handler) = Mount("configuration-navigation-without-operate.json");
 
-        // Access is then the only workspace, so no switcher offers a Configuration workspace.
-        Assert.Empty(result.FindAll("[data-switcher]"));
+        // Campus adds a second workspace, but Configuration remains absent.
+        Assert.Single(result.FindAll("[data-switcher]"));
         Assert.Empty(result.FindAll("a[href='/workspaces/configuration.activation']"));
         Assert.DoesNotContain("configuration.activation", result.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("Effective generation:", result.Markup, StringComparison.Ordinal);

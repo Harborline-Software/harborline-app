@@ -18,7 +18,7 @@ else
 
 @code {
     [Parameter, EditorRequired] public BlockDefinition Block { get; set; } = default!;
-    [Parameter, EditorRequired] public IReadOnlyList<PatientRecord> Records { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<TaskRecord> Records { get; set; } = [];
     private string? selected;
     private IReadOnlyList<BlockView> Views => Block.Display?.Views ?? [];
     private BlockView? Current => Views.FirstOrDefault(view => view.Id == selected) ?? Views.FirstOrDefault();

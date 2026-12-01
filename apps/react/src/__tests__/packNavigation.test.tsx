@@ -165,8 +165,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   await act(async () => releaseNavigation())
 
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Inspection'))
-  if (multipleWorkspaces) expect(switcher()).toHaveTextContent('Workshop')
-  else expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
+  expect(switcher()).toHaveTextContent('Workshop')
   expect(view.container.querySelector('.happ-breadcrumb')).toHaveTextContent('Harborline / Workshop / Forms')
   const workspace = workshop.pack.seedWorkspaces[0]
   const group = workspace.groups[0]
@@ -179,7 +178,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(rail).toHaveTextContent('Harborline')
   fireEvent.click(screen.getByRole('button', { name: 'Show 6 more' }))
   expect([...rail.querySelectorAll('a')].map(link => [link.getAttribute('href'), link.textContent?.trim()])).toEqual(
-    [...workshopItems.map(([id, label]) => [`/workspaces/${id}`, label]), ...(multipleWorkspaces ? [] : [['/workspaces/patients', 'Patients']])])
+    workshopItems.map(([id, label]) => [`/workspaces/${id}`, label]))
   expect(rail).toHaveTextContent('Definitions')
   expect(rail).toHaveTextContent('Asset types')
   expect(rail.textContent!.indexOf('Definitions')).toBeLessThan(rail.textContent!.indexOf('Asset types'))

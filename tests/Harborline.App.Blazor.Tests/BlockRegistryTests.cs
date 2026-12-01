@@ -21,23 +21,27 @@ public sealed class BlockRegistryTests : BunitContext
         Assert.Equal("true", view.Find("[role=note]").GetAttribute("data-block-gap"));
     }
     [Fact]
-    public void Patients_page_is_only_ordered_blocks_with_fixture_records()
+    public void Tasks_page_is_only_ordered_blocks_with_fixture_records()
     {
-        var view = Render<BlockRegistry>(p => p.Add(x => x.Page, BlockData.Patients));
+        var view = Render<BlockRegistry>(p => p.Add(x => x.Page, BlockData.CampusTasks));
         var blocks = view.Nodes.OfType<AngleSharp.Dom.IElement>().ToArray();
         Assert.Equal(new[] { "head", "views" }, blocks.Select(x => x.GetAttribute("data-block-id")));
         Assert.Equal(new[] { "page.header", "layout.views" }, blocks.Select(x => x.GetAttribute("data-block-kind")));
         var children = view.Find("[data-block-view=list]").Children;
-        Assert.Equal(new[] { "rows" }, children.Select(x => x.GetAttribute("data-block-id")));
-        Assert.Equal(new[] { "layout.list" }, children.Select(x => x.GetAttribute("data-block-kind")));
-        Assert.Contains("Alex Morgan", view.Markup);
-        Assert.Contains("Sam Rivera", view.Markup);
+        Assert.Equal(new[] { "places", "systems", "rows" }, children.Select(x => x.GetAttribute("data-block-id")));
+        Assert.Equal(new[] { "layout.list", "layout.list", "layout.list" }, children.Select(x => x.GetAttribute("data-block-kind")));
+        var places = view.Find("[data-block-id=places]").TextContent;
+        Assert.Contains("North Hall | 2", places); Assert.Contains("Library | 2", places); Assert.Contains("Science Center | 1", places);
+        var systems = view.Find("[data-block-id=systems]").TextContent;
+        Assert.Contains("HVAC | 2", systems); Assert.Contains("Electrical | 2", systems); Assert.Contains("Heating | 1", systems);
+        var rows = view.Find("[data-block-id=rows]").TextContent;
+        foreach (var title in new[] { "Inspect air handler", "Repair lighting", "Replace filter", "Test emergency power", "Check boiler" }) Assert.Contains(title, rows);
     }
     [Fact]
     public void Switching_views_refuses_unknown_nested_kind()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var page = new BlockPage("test", [new("views", "layout.views", "Patient views", Display: new BlockDisplay([
+        var page = new BlockPage("test", [new("views", "layout.views", "Task views", Display: new BlockDisplay([
             new("first", "First", [new("known", "page.header", "Known")]),
             new("second", "Second", [new("missing", "not.registered")])
         ]))], []);
@@ -56,14 +60,15 @@ public sealed class BlockRegistryTests : BunitContext
         Assert.Equal(new[] { "measure.summary", "layout.table", "layout.board", "layout.map", "layout.list", "layout.views", "record.details", "harness.welcome", "text.runs", "page.header", "page.feature", "navigator.tree", "capture.field", "layout.calendar", "layout.files", "helm.widget", "people.profile", "note.list", "note.start", "note.room", "people.org", "people.conversation", "measure.chart", "layout.timeline", "layout.pivot", "record.activity", "record.path", "nav.shortcuts", "media.image", "media.embed", "layout.tabs", "harness.ask", "form.section", "filter.bar", "nav.rail", "nav.bar", "harness.report" }, BlockData.Kinds);
     }
     [Fact]
-    public void Patients_opens_from_rail()
+    public void Tasks_opens_from_rail()
     {
         Services.AddHarborlineUiAdapters();
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;
         var shell = Render<Shell>();
-        shell.Find("[data-pane=navigation] a[href='/workspaces/patients']").Click();
+        shell.SelectWorkspace("Campus");
+        shell.Find("[data-pane=navigation] a[href='/workspaces/tasks']").Click();
         Assert.Equal(new[] { "page.header", "layout.views" }, shell.FindAll("main .happ-page > [data-block-kind]").Select(x => x.GetAttribute("data-block-kind")));
         Assert.NotNull(shell.Find("[data-block-view=list] > [data-block-kind='layout.list']"));
     }

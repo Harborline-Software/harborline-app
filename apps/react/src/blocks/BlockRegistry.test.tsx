@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { BlockRegistry, blockKinds, patientsPage } from './BlockRegistry'
+import { BlockRegistry, blockKinds, campusTasksPage } from './BlockRegistry'
 
 it('renders a known block and a visible refusal in order', () => {
   const { container } = render(<BlockRegistry page={{ id: 'test', records: [], blocks: [
@@ -12,20 +12,25 @@ it('renders a known block and a visible refusal in order', () => {
   expect(container.children[1].getAttribute('data-block-gap')).toBe('true')
 })
 
-it('draws the Clinic patients page solely as ordered blocks with its fixture records', () => {
-  const { container } = render(<BlockRegistry page={patientsPage} />)
+it('draws the Campus tasks page solely as ordered blocks with its fixture records', () => {
+  const { container } = render(<BlockRegistry page={campusTasksPage} />)
   expect(Array.from(container.children, node => [node.getAttribute('data-block-id'), node.getAttribute('data-block-kind')])).toEqual([
     ['head', 'page.header'], ['views', 'layout.views'],
   ])
   const view = container.querySelector('[data-block-view="list"]')!
-  expect(Array.from(view.children, node => [node.getAttribute('data-block-id'), node.getAttribute('data-block-kind')])).toEqual([['rows', 'layout.list']])
-  expect(container.textContent).toContain('Alex Morgan')
-  expect(container.textContent).toContain('Sam Rivera')
+  expect(Array.from(view.children, node => [node.getAttribute('data-block-id'), node.getAttribute('data-block-kind')])).toEqual([['places', 'layout.list'], ['systems', 'layout.list'], ['rows', 'layout.list']])
+  expect(view.querySelector('[data-block-id=places]')!.textContent).toContain('North Hall | 2')
+  expect(view.querySelector('[data-block-id=places]')!.textContent).toContain('Library | 2')
+  expect(view.querySelector('[data-block-id=places]')!.textContent).toContain('Science Center | 1')
+  expect(view.querySelector('[data-block-id=systems]')!.textContent).toContain('HVAC | 2')
+  expect(view.querySelector('[data-block-id=systems]')!.textContent).toContain('Electrical | 2')
+  expect(view.querySelector('[data-block-id=systems]')!.textContent).toContain('Heating | 1')
+  for (const title of ['Inspect air handler', 'Repair lighting', 'Replace filter', 'Test emergency power', 'Check boiler']) expect(view.querySelector('[data-block-id=rows]')!.textContent).toContain(title)
   expect(container.children.length).toBe(2)
 })
 
 it('switches views and refuses an unknown nested block through the same registry', () => {
-  const { container } = render(<BlockRegistry page={{ id: 'test', records: [], blocks: [{ id: 'views', kind: 'layout.views', title: 'Patient views', display: { views: [
+  const { container } = render(<BlockRegistry page={{ id: 'test', records: [], blocks: [{ id: 'views', kind: 'layout.views', title: 'Task views', display: { views: [
     { id: 'first', label: 'First', blocks: [{ id: 'known', kind: 'page.header', title: 'Known' }] },
     { id: 'second', label: 'Second', blocks: [{ id: 'missing', kind: 'not.registered' }] },
   ] } }] }} />)
@@ -42,12 +47,13 @@ it('reads the prototype kind catalogue', () => {
 })
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); window.history.replaceState({}, '', '/') })
-it('opens Patients from the rail', async () => {
+it('opens Tasks from the rail', async () => {
   vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
   const { App } = await import('../App')
   const { container } = render(<App />)
-  await waitFor(() => expect(screen.getByText('Patients')).toBeTruthy())
-  fireEvent.click(screen.getByText('Patients'))
+  fireEvent.click(screen.getByRole('button', { name: /workspaces/i }))
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Campus' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Tasks' }))
   await waitFor(() => expect(Array.from(container.querySelectorAll('main .happ-page > [data-block-kind]'), node => node.getAttribute('data-block-kind'))).toEqual(['page.header', 'layout.views']))
   expect(container.querySelector('[data-block-view="list"] > [data-block-kind="layout.list"]')).toBeTruthy()
 })
