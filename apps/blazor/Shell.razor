@@ -10,7 +10,8 @@
 @using Microsoft.AspNetCore.WebUtilities
 @inject IPackNavigationClient PackNavigationClient
 @inject NavigationManager BrowserNavigation
-@implements IDisposable
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 @* Composed from the platform's hlp.ui.app-shell rev7 module (HarborlineAppShellRev7) rather than
    hand-written chrome. This lives in its own component because it must be INTERACTIVE: the rail,
@@ -22,13 +23,14 @@
    apps/react/src/App.tsx exactly: the same rev7 panes (Navigation, Banner, Main, End panel), same
    workspace, same item ids, same labels, same body response to selection, same Pilot panel behind
    its Banner toggle. Two lanes of one app must not disagree about whether navigation routes or
-   activates. The End panel docks (EndPanelOverlay false): this host has no window width to resolve
-   AppShellRev7Layout geometry from yet. *@
+   activates. The End panel overlays Main when the window is too narrow to dock it, by the same rev7
+   geometry React resolves from window.innerWidth; wwwroot/viewport.js reports the width and each resize. *@
 @if (navigationError is not null)
 {
     <section role="alert"><p>@navigationError</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
 }
-<HarborlineAppShellRev7 ShellId="harborline-app" EndPanelOverlay="false"
+@{ HarborlineAppShell.ValidateNav(NavigationModel.Workspaces); }
+<HarborlineAppShellRev7 ShellId="harborline-app" EndPanelOverlay="@endPanelOverlay"
                         EndPanel="@(OpenPanels.Count > 0 ? EndPanelFragment : null)">
     <Navigation>
         <span class="hl-app-shell__wordmark">Harborline</span>
@@ -41,7 +43,7 @@
         @if (ActiveWorkspaceModel is { } workspace)
         {
             <HarborlineShellRail Workspace="@workspace" ActiveItemId="@activeItemId" PinnedItemIds="@pinnedItemIds"
-                                 Navigated="@NavigateAsync" PinToggled="@TogglePin" />
+                                 PinCap="@AppShellRev7Layout.PinnedRailItemsDefaultMax" Navigated="@NavigateAsync" PinToggled="@TogglePin" />
         }
     </Navigation>
     <Banner>
@@ -165,6 +167,9 @@
     private RoleVocabulary roleVocabulary = RoleVocabulary.FromApi([]);
     private static readonly HeldRoleSet HeldRoles = new([]);
     private static readonly JsonSerializerOptions InspectorJsonOptions = new() { WriteIndented = true };
+    private bool endPanelOverlay;
+    private IJSObjectReference? viewportModule;
+    private DotNetObjectReference<Shell>? viewportReference;
 
     private string ActiveLabel => activeItemId switch
     {
@@ -207,38 +212,28 @@
             <section aria-label="@PanelLabel(panel)" data-panel-id="@panel.Id">
                 <h2>@PanelLabel(panel)</h2>
                 <button type="button" aria-label="Close @PanelLabel(panel)" @onclick="() => TogglePanelAsync(panel.Id)">Close</button>
-                <div>@PanelToolbar(panel)</div>
-                @PanelContent(panel)
-            </section>
-        }
-    </text>;
-    private RenderFragment<PackPanelDeclaration> PanelToolbar => panel => @<span>
-        @if (panel.Id == "inspector")
-        {
-            <p>@(selectedDefinition is null ? "No selection · follows selection" : $"{DisplayTitle(selectedDefinition)} · follows selection")</p>
-        }
-    </span>;
-    private RenderFragment<PackPanelDeclaration> PanelContent => panel => @<section class="happ-pilot">
-        @if (panel.Id == "inspector")
-        {
-            <section aria-label="Definition inspector">
-                @if (selectedDefinition is null)
+                @if (panel.Id == "inspector")
                 {
-                    <p>Select a Workshop definition to inspect it.</p>
+                    <p>@(selectedDefinition is null ? "No selection · follows selection" : $"{DisplayTitle(selectedDefinition)} · follows selection")</p>
+                    <section aria-label="Definition inspector">
+                        @if (selectedDefinition is null)
+                        {
+                            <p>Select a Workshop definition to inspect it.</p>
+                        }
+                        else
+                        {
+                            <h3>@DisplayTitle(selectedDefinition)</h3>
+                            <pre>@JsonSerializer.Serialize(selectedDefinition.Values, InspectorJsonOptions)</pre>
+                        }
+                    </section>
                 }
                 else
                 {
-                    <h3>@DisplayTitle(selectedDefinition)</h3>
-                    <pre>@JsonSerializer.Serialize(selectedDefinition.Values, InspectorJsonOptions)</pre>
+                    <section class="happ-pilot"><p>@(panel.Id == "pilot" ? $"Pilot sees what you see — Portfolio · {ActiveLabel}." : $"{PanelLabel(panel)}: This application surface is not available in this version.")</p></section>
                 }
             </section>
         }
-        else
-        {
-            <p>@(panel.Id == "pilot" ? $"Pilot sees what you see — Portfolio · {ActiveLabel}." : $"{ResolveLabel(panel.LabelKey ?? panel.Id)}: This application surface is not available in this version.")</p>
-        }
-    </section>;
-
+    </text>;
     private async Task NavigateAsync(ShellNavItem item)
     {
         activeItemId = item.Id;
@@ -301,10 +296,42 @@
         }
     }
 
-    public void Dispose()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        viewportReference = DotNetObjectReference.Create(this);
+        try
+        {
+            viewportModule = await JS.InvokeAsync<IJSObjectReference>("import", "./viewport.js");
+            await SetViewportWidth(await viewportModule.InvokeAsync<double>("watchWidth", viewportReference));
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    /// <summary>The window width, from viewport.js on load and on each resize. The End panel overlays Main where rev7 would not dock it.</summary>
+    [JSInvokable]
+    public async Task SetViewportWidth(double width)
+    {
+        var overlay = !AppShellRev7Layout.Resolve(new(width, PanelOpen: true)).PanelDocked;
+        if (overlay == endPanelOverlay) return;
+        endPanelOverlay = overlay;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
     {
         navigationCancellation.Cancel();
         navigationCancellation.Dispose();
+        if (viewportModule is not null)
+        {
+            try
+            {
+                await viewportModule.InvokeVoidAsync("unwatchWidth");
+                await viewportModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+        viewportReference?.Dispose();
     }
 
     protected override async Task OnInitializedAsync()

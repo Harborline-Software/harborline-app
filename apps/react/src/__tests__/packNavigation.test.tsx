@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { Component, type ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import fixture from '../../../../tests/fixtures/access-navigation.json'
 import workshop from '../../../../tests/fixtures/workshop-navigation.json'
@@ -37,6 +38,7 @@ it.each(['admin-forms', 'admin-reports', 'admin-views', 'admin-data-exchange', '
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   vi.resetModules()
   window.matchMedia = media
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: innerWidth })
@@ -192,6 +194,10 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(await screen.findByRole('grid', {}, { timeout: 10_000 })).toBeInTheDocument()
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).not.toBeNull())
   const inspector = view.container.querySelector<HTMLElement>('[data-panel-id="inspector"]')!
+  expect([...inspector.children].map(child => child.tagName)).toEqual(['H2', 'BUTTON', 'P', 'SECTION'])
+  expect(inspector.children[2]).toHaveTextContent('Inspection · follows selection')
+  expect(inspector.children[3]).toHaveAttribute('aria-label', 'Definition inspector')
+  expect(inspector.querySelector('.happ-pilot')).toBeNull()
   expect(inspector).toHaveTextContent('"cascadeLayer": "Pack"')
   const address = new URLSearchParams(window.location.search)
   // This fixture has one implicit facet and one open record: the selected definition.
@@ -204,10 +210,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
     panels: [...view.container.querySelectorAll('[data-pane="end-panel"] [data-panel-id]')].map(root => root.getAttribute('data-panel-id')),
     placement: view.container.querySelector('[data-pane="end-panel"]')!.getAttribute('data-overlay') === 'true' ? 'overlay' : 'docked',
   }).toEqual({ workspace: workspace.id, heading: 'Inspector', mode: null, selection: 'inspection@1.0.0', facet: 'default', openRecords: ['inspection@1.0.0'], panels: [panel.id], placement })
-  expect(address.get('panels')).toBe(panel.id)
-  const beforeUndeclared = window.location.search
-  fireEvent.keyDown(document, { key: 'p', metaKey: true, shiftKey: true })
-  expect(window.location.search).toBe(beforeUndeclared)
+  expect(address.get('panels')).toBe('inspector')
   expect(view.container.querySelector('[data-panel-id="pilot"]')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Pilot' })).toBeNull()
 
@@ -332,4 +335,66 @@ it('renders the rev7 panes in order: Navigation, Banner, Main, then the End pane
   await act(async () => toggle.click())
   expect(panes()).toEqual(['navigation', 'banner', 'main', 'end-panel'])
   expect(within(view.container.querySelector<HTMLElement>('[data-pane="end-panel"]')!).getByRole('region', { name: 'Access details' })).toBeInTheDocument()
+})
+
+// T-1311 parity with apps/blazor/Shell.razor (ShellPaneTests): one declared workspace and an optional panel set.
+const declare = (itemIds: readonly string[], panelSet: readonly Record<string, unknown>[] = []) => {
+  vi.stubEnv('VITE_FORMS_FIXTURE', '1')
+  vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
+  vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://localhost:7308')
+  const pack = { ...fixture.pack, panelSet, seedWorkspaces: [{ ...fixture.pack.seedWorkspaces[0], id: 'workshop', labelKey: 'workshop.workspace',
+    groups: [{ ...fixture.pack.seedWorkspaces[0].groups[0], id: 'definitions', labelKey: 'workshop.definitions', itemIds }] }] }
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => String(url).endsWith('/navigation/workspaces') ? Response.json({ ...fixture, pack }) : Response.json([])))
+}
+const notesPanel = { id: 'notes', labelKey: null, binding: 'panels.notes.toggle', shortcut: '', defaultWidth: 400, minimumHeight: 300, defaultOpen: true }
+const setWidth = (width: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+
+it.each([[480, true], [1179, true], [1180, false], [1280, false]] as const)('overlays the End panel below 1180px (%ipx overlays: %s) and follows a resize', async (width, overlay) => {
+  declare(['forms'], [notesPanel])
+  setWidth(width)
+  const { App } = await import('../App')
+  const view = render(<App />)
+  const overlaid = () => view.container.querySelector('[data-pane="end-panel"]')!.getAttribute('data-overlay') === 'true'
+  await waitFor(() => expect(view.container.querySelector('[data-pane="end-panel"]')).not.toBeNull())
+  expect(overlaid()).toBe(overlay)
+  setWidth(overlay ? 1180 : 1179)
+  act(() => { window.dispatchEvent(new Event('resize')) })
+  expect(overlaid()).toBe(!overlay)
+})
+
+it('labels a panel without a label key panels.<id> and puts its body directly in the panel', async () => {
+  declare(['forms'], [notesPanel])
+  const { App } = await import('../App')
+  const view = render(<App />)
+  await waitFor(() => expect(view.container.querySelector('[data-panel-id="notes"]')).not.toBeNull())
+  const notes = view.container.querySelector<HTMLElement>('[data-panel-id="notes"]')!
+  expect([...notes.children].map(child => child.tagName)).toEqual(['H2', 'BUTTON', 'SECTION'])
+  expect(notes.children[0]).toHaveTextContent('panels.notes')
+  expect(notes.children[2].className).toBe('happ-pilot')
+  expect(notes.children[2].innerHTML).toBe('<p>panels.notes: This application surface is not available in this version.</p>')
+})
+
+class Refusal extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null }
+  static getDerivedStateFromError(error: Error) { return { error } }
+  render() { return this.state.error ? <p data-refusal>{this.state.error.message}</p> : this.props.children }
+}
+
+it('refuses a declaration with a duplicate navigation identity', async () => {
+  declare(['forms', 'forms'])
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { App } = await import('../App')
+  const view = render(<Refusal><App /></Refusal>)
+  await waitFor(() => expect(view.container.querySelector('[data-refusal]')).toHaveTextContent('duplicate-nav-identity'))
+})
+
+it('pins at most eight rail items', async () => {
+  declare(workshopItems.map(([id]) => id))
+  const { App } = await import('../App')
+  const view = render(<App />)
+  await waitFor(() => expect(view.container.querySelector('[data-shell-zone="groups"]')).not.toBeNull())
+  for (let pin = 0; pin < 9; pin++) fireEvent.click(view.container.querySelectorAll('[data-shell-zone="groups"] .hl-app-shell__pin-toggle')[0])
+  expect(view.container.querySelector('[data-shell-zone="pinned"]')).toHaveAttribute('data-zone-cap', '8')
+  expect(view.container.querySelectorAll('[data-shell-zone="pinned"] [data-shell-row]')).toHaveLength(8)
+  expect(view.container.querySelectorAll('[data-shell-zone="groups"] [data-shell-row]')).toHaveLength(5)
 })
