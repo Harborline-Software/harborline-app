@@ -172,7 +172,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
 
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Inspection'))
   expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
-  expect(view.container.querySelector('[data-pane="banner"] nav[aria-label="You are here"]')).toHaveTextContent(/^Forms$/)
+  expect(view.container.querySelector('[data-pane="banner"] nav[aria-label="You are here"] [aria-current="page"]')).toHaveTextContent(/^Forms$/)
   const workspace = workshop.pack.seedWorkspaces[0]
   const group = workspace.groups[0]
   const panel = workshop.pack.panelSet[0]
@@ -181,7 +181,9 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(group.items.map(item => [item.id, item.labelKey, item.label])).toEqual(workshopItems.map(([id, label]) => [id, `workshop.${id}`, label]))
   const labels: Record<string, string> = { 'workshop.workspace': 'Workshop', 'workshop.definitions': 'Definitions', 'panels.inspector': 'Inspector' }
   const rail = view.container.querySelector<HTMLElement>('[data-pane="navigation"]')!
-  expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Meridian Campus Group')
+  // A phone (640px or narrower) has the bottom tab bar, whose tenant is the Banner's; and no Bottom panel switch.
+  const phone = width <= 640
+  expect(phone ? view.container.querySelector('[data-pane="banner"] .happ-crumbs__tenant') : rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Meridian Campus Group')
   expect(railLinks(view.container)).toEqual([
     ['/', 'Home'], ...(multipleWorkspaces ? [['/access.holders', 'Holders']] : []),
     ...workshopItems.map(([id, label]) => [`/${id}`, label]), ['/tasks', 'Tasks']])
@@ -189,7 +191,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(rail).not.toHaveTextContent('Definitions')
   for (const key of workshopKeys) expect(rail).not.toHaveTextContent(key)
   expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page')
-  expect(panelToggles(view.container)).toEqual([['End sidebar', 'false'], ['Bottom panel', 'false'], ['End panel', 'true']])
+  expect(panelToggles(view.container)).toEqual([['End sidebar', 'false'], ...(phone ? [] : [['Bottom panel', 'false']]), ['End panel', 'true']])
   expect(panel.binding).toBe(`panels.${panel.id}.toggle`)
   expect(workshop.pack.modeSwitch).toBeNull()
   expect(await screen.findByRole('grid', {}, { timeout: 10_000 })).toBeInTheDocument()
@@ -205,7 +207,8 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   // This fixture has one implicit facet and one open record: the selected definition.
   expect({
     workspace: rail.querySelector('a[aria-current="page"]')?.getAttribute('href') === '/forms' ? workspace.id : null,
-    heading: within(view.container.querySelector<HTMLElement>('[data-pane="end-panel"]')!).getByRole('tab', { selected: true }).textContent,
+    // A phone's push sheet has a Back row in place of the tab strip, so the open panel is named by its region.
+    heading: phone ? inspector.getAttribute('aria-label') : within(view.container.querySelector<HTMLElement>('[data-pane="end-panel"]')!).getByRole('tab', { selected: true }).textContent,
     mode: address.get('mode'), selection: address.get('selected'),
     facet: inspector.querySelector('[role="tablist"]') === null ? 'default' : null,
     openRecords: [...inspector.querySelectorAll('[aria-label="Definition inspector"] h3')].map(heading => heading.textContent === 'Inspection' ? 'inspection@1.0.0' : null),
@@ -222,7 +225,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(new URLSearchParams(window.location.search).get('selected')).toBe('work-order@1.0.0')
   expect(new URLSearchParams(window.location.search).get('panels')).toBe('inspector')
 
-  fireEvent.click(screen.getByRole('button', { name: /Close inspector/i }))
+  fireEvent.click(screen.getByRole('button', { name: phone ? 'Back to Forms' : /Close inspector/i }))
   expect(view.container.querySelector('[data-panel-id="inspector"]')).toBeNull()
   expect(view.container.querySelector('[data-pane="end-panel"]')).toBeNull()
   expect(screen.getByRole('button', { name: 'End panel', pressed: false })).toBeInTheDocument()

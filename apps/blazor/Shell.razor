@@ -33,22 +33,22 @@
 @{ HarborlineAppShell.ValidateNav(NavigationModel.Workspaces); }
 @* Style: the frame fills its container, which has no height of its own; hold it to the viewport so Main scrolls inside it
    and the Bottom panel sits on screen. apps/react/src/App.tsx passes the same. *@
-<HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@endPanelOverlay" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync" RailMode="@(SettingsOpen is null ? AppShellRev7RailMode.Rail : AppShellRev7RailMode.Settings)"
+<HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@endPanelOverlay" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync" RailMode="@(SettingsOpen is null || phone ? AppShellRev7RailMode.Rail : AppShellRev7RailMode.Settings)"
                         RailWidth="@Size(AppShellRev7ResizablePane.Rail)" PanelWidth="@Size(AppShellRev7ResizablePane.EndPanel)"
                         BottomWidth="@(Size(AppShellRev7ResizablePane.BottomPanel) ?? AppShellRev7Layout.PaneResizeLimits(AppShellRev7ResizablePane.BottomPanel).Default)"
                         OnPaneResize="@ResizePaneAsync"
-                        EndSidebar="@(endSidebarOpen && SettingsOpen is null ? EmptyPaneFragment : null)" BottomPanel="@(bottomPanelOpen && SettingsOpen is null ? EmptyPaneFragment : null)"
-                        Navigation="@(SettingsOpen is not null ? SettingsNavigationFragment : railShown ? NavigationFragment : null)" EndPanel="@(EndPanelOpen && SettingsOpen is null ? EndPanelFragment : null)">
+                        EndSidebar="@(endSidebarOpen && SettingsOpen is null ? EndSidebarFragment : null)" BottomPanel="@(bottomPanelOpen && SettingsOpen is null && !phone ? EmptyPaneFragment : null)"
+                        Navigation="@(SettingsOpen is not null ? (phone ? null : SettingsNavigationFragment) : railShown || phone ? NavigationFragment : null)" EndPanel="@(EndPanelOpen && SettingsOpen is null ? EndPanelFragment : null)">
     <Banner>
         <CascadingValue Value="@RailModel"><CascadingValue Value="@BannerTitle"><CascadingValue Value="@Panes"><CascadingValue Value="@SettingsOpen">
-            <BlockRegistry Page="@BlockData.ForChrome(BlockData.Banner, new(railShown, SettingsOpen is not null))" />
+            <BlockRegistry Page="@BlockData.ForChrome(BlockData.Banner, Chrome)" />
         </CascadingValue></CascadingValue></CascadingValue></CascadingValue>
     </Banner>
     <Main>
     @if (SettingsOpen is { } settings)
     {
-        <div class="happ-page happ-set"><CascadingValue Value="@settings"><CascadingValue Value="@(new PageScope("/settings", BlockData.Settings.Section(settings.Section)!.Label, EventCallback.Factory.Create<string>(this, GoAsync)))">
-            <BlockRegistry @key="settings.Section" Page="@(settings.Section == "profile" ? BlockData.SettingsProfile : BlockData.SettingsPage)" />
+        <div class="happ-page happ-set"><CascadingValue Value="@settings"><CascadingValue Value="@(new PageScope("/settings", BlockData.Settings.Section(settings.Section)?.Label ?? BlockData.Settings.Label, EventCallback.Factory.Create<string>(this, GoAsync)))">
+            <BlockRegistry @key="settings.Section" Page="@(SettingsList ? BlockData.SettingsNavigation : settings.Section == "profile" ? BlockData.SettingsProfile : BlockData.SettingsPage)" />
         </CascadingValue></CascadingValue></div>
     }
     else if (ActiveItemId == NotFoundId)
@@ -222,16 +222,18 @@
     // Whether the route names something: a declared or built-in destination, a Campus task, or a place some task sits in.
     // A pack-declared destination is unknown until the pack's navigation arrives, so only a settled miss is not found.
     // Settings is its own address, /settings/<section>, never a rail destination; /settings opens its first section.
+    // A phone has no side list: /settings is the list of sections itself (the prototype's setPhone settingsPage).
+    private bool SettingsList => phone && route is ShellRoute.List { Dest: "settings" };
     private SettingsSection? OpenSection => route switch
     {
-        ShellRoute.List { Dest: "settings" } => BlockData.Settings.Section("profile"),
+        ShellRoute.List { Dest: "settings" } when !SettingsList => BlockData.Settings.Section("profile"),
         ShellRoute.Record { Dest: "settings" } record => BlockData.Settings.Section(record.Id) is { Href: null } section ? section : null,
         _ => null,
     };
     private bool InSettings => route is ShellRoute.List { Dest: "settings" } or ShellRoute.Record { Dest: "settings" };
     private bool RouteExists => route switch
     {
-        _ when InSettings => OpenSection is not null,
+        _ when InSettings => SettingsList || OpenSection is not null,
         ShellRoute.Home => true,
         ShellRoute.List list => list.Dest is "tasks" || NavigationItems.Any(item => item.Id == list.Dest) || DeclaredItemIds(WithCampusTasks(packNavigation ?? Navigation)).Contains(list.Dest, StringComparer.Ordinal),
         ShellRoute.Record record => record.Dest == "tasks" && BlockData.CampusTasks.Records.Any(task => task.Id == record.Id),
@@ -251,14 +253,15 @@
             IReadOnlyList<BannerTrailStep> trail = (ActiveItemId, route) switch
             {
                 (NotFoundId, _) => [new("Not found")],
-                _ when OpenSection is { } open => [new(BlockData.Settings.Label, "/settings/profile"), new(open.Label)],
+                _ when SettingsList => [new(BlockData.Settings.Label)],
+                _ when OpenSection is { } open => [new(BlockData.Settings.Label, phone ? "/settings" : "/settings/profile"), new(open.Label)],
                 (_, ShellRoute.Record record) => [list!, new(BlockData.CampusTasks.Records.FirstOrDefault(task => task.Id == record.Id)?.Title ?? record.Id)],
                 (_, ShellRoute.Place place) => [list!, new(place.Keys[^1])],
                 ("home", _) => [new("Home")],
                 _ => [new(DestinationLabel(ActiveItemId))],
             };
             var organization = BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? BlockData.Account.Organizations[0];
-            return new(trail, railShown && railLabels ? NavRail.Initials(trail[0].Label) : null, organization.Mark, organization.Name, EventCallback.Factory.Create<string>(this, GoAsync),
+            return new(trail, railShown && railLabels && !phone ? NavRail.Initials(trail[0].Label) : null, organization.Mark, organization.Name, EventCallback.Factory.Create<string>(this, GoAsync),
                 OpenSection is { } tinted ? new SettingsTile(BlockData.Settings.Icon(tinted.Icon), tinted.Hue) : null);
         }
     }
@@ -270,9 +273,18 @@
         _ => new(string.Empty, string.Empty, EventCallback.Factory.Create<string>(this, GoAsync)),
     };
     private NavRailOrganization Organization => BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? BlockData.Account.Organizations[0];
-    private SettingsModel? SettingsOpen => OpenSection is { } section
-        ? new(section.Id, BlockData.Account, Organization, EventCallback.Factory.Create<string>(this, GoAsync), EventCallback.Factory.Create(this, CloseSettingsAsync))
+    private SettingsModel? SettingsOpen => OpenSection is not null || SettingsList
+        ? new(OpenSection?.Id ?? string.Empty, BlockData.Account, Organization, EventCallback.Factory.Create<string>(this, GoAsync), EventCallback.Factory.Create(this, CloseSettingsAsync))
         : null;
+    // The frame's form class: a phone is 640px wide or narrower (the prototype's isPhone), from the width viewport.js reports.
+    private bool phone;
+    private ChromeState Chrome => new(railShown || phone, SettingsOpen is not null, phone);
+    // On a phone a panel is a push sheet whose Back row names the page under it.
+    private string PageName => BannerTitle.Trail[^1].Label;
+    private RenderFragment EndSidebarFragment => @<text>
+        <CascadingValue Value="@(new PanelBack(PageName, EventCallback.Factory.Create(this, () => endSidebarOpen = false)))"><BlockRegistry Page="@BlockData.ForChrome(BlockData.EndPanel, Chrome)" /></CascadingValue>
+        <BlockRegistry Page="@BlockData.EmptyPane" />
+    </text>;
     // Opening Settings remembers the page it opened from; closing goes back there (the prototype's setFrom and closeSettings).
     private string? settingsFrom;
     private Task CloseSettingsAsync()
@@ -317,7 +329,7 @@
                 EventCallback.Factory.Create<string>(this, NavigateAsync),
                 EventCallback.Factory.Create<string>(this, ChooseOrganizationAsync),
                 EventCallback.Factory.Create<bool>(this, SetRailShownAsync),
-                EventCallback.Factory.Create<string>(this, section => GoAsync($"/settings/{section}")));
+                EventCallback.Factory.Create<string>(this, section => GoAsync($"/settings/{section}")), phone);
         }
     }
     private RenderFragment NavigationFragment => @<CascadingValue Value="@RailModel"><BlockRegistry Page="@BlockData.Navigation" /></CascadingValue>;
@@ -329,7 +341,7 @@
         BannerPane.EndSidebar => endSidebarOpen,
         BannerPane.BottomPanel => bottomPanelOpen,
         _ => EndPanelOpen,
-    }, EventCallback.Factory.Create<BannerPane>(this, TogglePaneAsync));
+    }, EventCallback.Factory.Create<BannerPane>(this, TogglePaneAsync), phone);
 
     private Task TogglePaneAsync(BannerPane pane)
     {
@@ -427,7 +439,7 @@
         .Select(id => (packNavigation ?? Navigation).PanelSet?.FirstOrDefault(panel => panel.Id == id))
         .OfType<PackPanelDeclaration>().ToArray();
     private RenderFragment EndPanelFragment => @<text>
-        <CascadingValue Value="@Tabs"><BlockRegistry Page="@BlockData.EndPanel" /></CascadingValue>
+        <CascadingValue Value="@Tabs"><CascadingValue Value="@(new PanelBack(PageName, Tabs.ClosePanel))"><BlockRegistry Page="@BlockData.ForChrome(BlockData.EndPanel, Chrome)" /></CascadingValue></CascadingValue>
         @if (CurrentPanel is null)
         {
             <BlockRegistry Page="@BlockData.EmptyPane" />
@@ -552,8 +564,11 @@
     public async Task SetViewportWidth(double width)
     {
         var overlay = !AppShellRev7Layout.Resolve(new(width, PanelOpen: true)).PanelDocked;
-        if (overlay == endPanelOverlay) return;
+        // A width of zero is no measurement (a window not laid out yet), not a phone.
+        var isPhone = width > 0 && AppShellRev7Layout.Resolve(new(width)).IsPhone;
+        if (overlay == endPanelOverlay && isPhone == phone) return;
         endPanelOverlay = overlay;
+        phone = isPhone;
         await InvokeAsync(StateHasChanged);
     }
 

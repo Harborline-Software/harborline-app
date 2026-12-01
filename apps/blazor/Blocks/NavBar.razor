@@ -7,6 +7,7 @@
      banner.panes  the End sidebar, Bottom panel and End panel switches
      banner.you    while the rail is hidden: the account avatar and its menu
      panel.tabs    the End panel's tab strip: add, one tab per open panel, and the panel's close
+     panel.back    on a phone, a push sheet's Back row naming the page it goes back to
      banner.settings  while Settings is open: See how others see you and Close settings
    Tooltips are the prototype's data-tip bubbles, drawn by shared/blocks/nav-bar.css: the platform Tooltip's content collapses to
    its trigger's width and restyles the button it wraps. apps/react/src/blocks/NavBar.tsx draws the same; change both or neither. *@
@@ -25,11 +26,15 @@
     case ["query", "banner.panes"] when Panes is not null:
         <span class="happ-panes">
             @Switch(All[0])
-            <span class="happ-panes__lay" role="group" aria-label="Layout">@Switch(All[1])@Switch(All[2])</span>
+            <span class="happ-panes__lay" role="group" aria-label="Layout">@if (!Panes.Phone) {@Switch(All[1])}@Switch(All[2])</span>
         </span>
         break;
     case ["query", "banner.you"] when Rail is not null:
         <span class="happ-topme"><Account Banner="true" /></span>
+        break;
+    case ["query", "panel.back"] when Back is not null:
+        @* The prototype's backRow: on a phone a panel is a push sheet, headed by Back and the name of the page under it. *@
+        <div class="happ-backrow"><button type="button" class="happ-back" aria-label="@($"Back to {Back.Label}")" @onclick="() => Back.Back.InvokeAsync()"><span aria-hidden="true">‹</span><span>@Back.Label</span></button></div>
         break;
     case ["query", "banner.settings"]:
         <Settings Part="bar" />
@@ -73,6 +78,7 @@
     [CascadingParameter] public BannerPanes? Panes { get; set; }
     [CascadingParameter] public NavRailModel? Rail { get; set; }
     [CascadingParameter] public PanelTabs? Tabs { get; set; }
+    [CascadingParameter] public PanelBack? Back { get; set; }
     private bool adding;
 
     // The prototype's ICONS (app.js).

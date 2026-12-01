@@ -47,15 +47,18 @@ export const settingsNavigationPage: BlockPage = settingsNavigation
 export const settingsProfilePage: BlockPage = settingsProfile
 /** A Settings section that is not built yet: its heading and an empty state. */
 export const settingsPage: BlockPage = settingsSectionPage
-/** The chrome a pane's blocks answer to: whether the rail shows and whether Settings is open. */
-export interface ChromeState { readonly railShown: boolean; readonly settings: boolean }
+/** The chrome a pane's blocks answer to: whether the rail shows, whether Settings is open, and whether the window is a phone's. */
+export interface ChromeState { readonly railShown: boolean; readonly settings: boolean; readonly phone?: boolean }
 /**
  * A pane's layout with its blocks for this chrome, by options.showWhen: always; settings (only while Settings is open); rail-hidden
- * (only while the rail is hidden, outside Settings); none (outside Settings). The prototype hides the same parts while Settings is open.
+ * (only while the rail is hidden, outside Settings); phone or wide (only at or only above the prototype's 640px phone width, outside
+ * Settings); none (outside Settings). The prototype hides the same parts while Settings is open and on a phone.
  */
 export const forChrome = (page: BlockPage, chrome: ChromeState): BlockPage => ({ ...page, blocks: page.blocks.filter(block => {
   const when = block.options?.showWhen
-  return when === 'always' || (when === 'settings' ? chrome.settings : !chrome.settings && (when !== 'rail-hidden' || !chrome.railShown))
+  if (when === 'always') return true
+  if (when === 'settings' || chrome.settings) return when === 'settings' && chrome.settings
+  return when === 'rail-hidden' ? !chrome.railShown : when === 'phone' ? !!chrome.phone : when === 'wide' ? !chrome.phone : true
 }) })
 
 /**

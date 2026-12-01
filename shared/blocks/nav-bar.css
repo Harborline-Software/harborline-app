@@ -24,7 +24,6 @@
 .happ-lead, .happ-panes, .happ-panes__lay { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .happ-lead, .happ-panes { gap: 8px; } /* the Banner's own 8px gap between the prototype's sibling parts */
 
-@media (max-width: 640px) { .happ-panes [aria-label="Bottom panel"] { display: none; } }
 
 /* banner.you: the prototype's .v7-me avatar, opening the rail's account menu below it. */
 .happ-topme { position: relative; display: inline-flex; flex: none;
@@ -53,3 +52,8 @@
 
 /* A pane the app has nothing for yet: the platform empty state, centred in the pane. */
 .happ-empty-pane { display: grid; place-items: center; block-size: 100%; min-block-size: 96px; padding: 16px; }
+
+/* panel.back: a phone's push sheet Back row, the prototype's .v7-backrow and .v7-back. */
+.happ-backrow { display: flex; align-items: center; flex: none; min-block-size: 44px; padding: 0 4px; border-block-end: 1px solid var(--hl-border, #e3e6ec); background: var(--hl-surface, #fff); }
+.happ-back { display: inline-flex; align-items: center; gap: 2px; min-block-size: 44px; padding: 0 10px 0 6px; border: 0; background: none; color: var(--hl-foreground, #1d2330); font: inherit; font-size: 15px; cursor: pointer; }
+.happ-back span[aria-hidden] { margin-block-start: -2px; font-size: 26px; line-height: 1; }

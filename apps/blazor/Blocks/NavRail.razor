@@ -12,7 +12,10 @@
 }
 else
 {
-    <nav class="happ-rail" aria-label="Navigation">
+    @* On a phone the rail is the prototype's bottom tab bar: Search and Create, the destinations as tabs, and the account at the end. *@
+    <nav class="happ-rail" aria-label="Navigation" data-form="@(Rail.Phone ? "phone" : null)">
+        @if (!Rail.Phone)
+        {
         <div class="happ-rail__top">
             @* The rail switch hides the rail, as the prototype's rail-toggle does; the Banner then carries it (NavBar's banner.lead). *@
             <HarborlineIconButton AccessibleName="Navigation" aria-pressed="@(Rail.Shown ? "true" : "false")" data-tip="Hide the rail" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
@@ -20,6 +23,7 @@ else
             <b class="happ-rail__mark" aria-hidden="true">@Organization.Mark</b>
             <span class="happ-rail__tenant">@Organization.Name</span>
         </div>
+        }
         <div class="happ-rail__search">
             <button type="button" class="happ-rail__find" aria-label="Search" aria-keyshortcuts="Control+K" disabled>@Icon(Search)<span class="happ-rail__label">Search</span><kbd class="happ-rail__kbd happ-rail__label">Ctrl K</kbd></button>
             <HarborlineIconButton AccessibleName="Create" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="true" Icon="@Icon(Plus)" />

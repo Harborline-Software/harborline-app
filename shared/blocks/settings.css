@@ -92,3 +92,11 @@
 .happ-sw:checked::before { transform: translateX(18px); background: var(--happ-raised); }
 [dir="rtl"] .happ-sw:checked::before { transform: translateX(-18px); }
 .happ-sw:focus-visible, .happ-in:focus-visible { outline: 2px solid var(--happ-ink); outline-offset: 2px; }
+
+/* A phone: the section list is Settings' own page (the prototype's .v7-setnav-list), and the tile, divider and the See how others see
+   you words drop from the Banner (v7.css 1330). */
+.happ-set .happ-setnav { block-size: auto; padding: 0; background: none; overflow: visible; }
+@media (max-width: 640px) {
+  .happ-crumbs__tile, .happ-setbar__div { display: none; }
+  .happ-setbar__al { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

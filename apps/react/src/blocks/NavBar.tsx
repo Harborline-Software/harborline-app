@@ -10,11 +10,13 @@ import '../../../../shared/blocks/nav-bar.css'
 //   banner.panes  the End sidebar, Bottom panel and End panel switches
 //   banner.you    while the rail is hidden: the account avatar and its menu
 //   panel.tabs    the End panel's tab strip: add, one tab per open panel, and the panel's close
+//   panel.back    on a phone, a push sheet's Back row naming the page it goes back to
 //   banner.settings  while Settings is open: See how others see you and Close settings
 // Tooltips are the prototype's data-tip bubbles, drawn by shared/blocks/nav-bar.css: the platform Tooltip's content collapses to
 // its trigger's width and restyles the button it wraps (see the T-1311 report). apps/blazor/Blocks/NavBar.razor draws the same.
 export type BannerPane = 'end-sidebar' | 'bottom-panel' | 'end-panel'
-export interface BannerPanes { readonly open: Readonly<Record<BannerPane, boolean>>; onToggle(pane: BannerPane): void }
+/** The pane switches' source; phone drops the Bottom panel switch, as the prototype does at 640px and below. */
+export interface BannerPanes { readonly open: Readonly<Record<BannerPane, boolean>>; readonly phone?: boolean; onToggle(pane: BannerPane): void }
 export const BannerPanesContext = createContext<BannerPanes | null>(null)
 
 export interface PanelTab { readonly id: string; readonly label: string; readonly icon: string }
@@ -23,6 +25,9 @@ export interface PanelTabs {
   onSelect(id: string): void; onAdd(id: string): void; onClose(id: string): void; onClosePanel(): void
 }
 export const PanelTabsContext = createContext<PanelTabs | null>(null)
+/** panel.back's source on a phone: the page a push sheet goes back to, and what Back does. */
+export interface PanelBack { readonly label: string; onBack(): void }
+export const PanelBackContext = createContext<PanelBack | null>(null)
 
 // The prototype's ICONS (app.js).
 export const ICONS = {
@@ -52,6 +57,7 @@ export function NavBar({ bind }: { readonly bind?: readonly string[] }) {
     case 'query.banner.panes': return <Panes />
     case 'query.banner.you': return <span className="happ-topme"><Account banner /></span>
     case 'query.panel.tabs': return <Tabs />
+    case 'query.panel.back': return <Back />
     case 'query.banner.settings': return <SettingsBar />
     default: return <p role="note">Unsupported nav.bar binding</p>
   }
@@ -74,8 +80,15 @@ function Panes() {
     <IB key={pane} label={label} tip={tip(panes.open[pane])} aria-keyshortcuts={keys} aria-pressed={panes.open[pane]} onClick={() => panes.onToggle(pane)}>{ic(icon)}</IB>
   return <span className="happ-panes">
     {button(PANES[0])}
-    <span className="happ-panes__lay" role="group" aria-label="Layout">{PANES.slice(1).map(button)}</span>
+    <span className="happ-panes__lay" role="group" aria-label="Layout">{PANES.slice(panes.phone ? 2 : 1).map(button)}</span>
   </span>
+}
+
+// The prototype's backRow: on a phone a panel is a push sheet, headed by Back and the name of the page under it.
+function Back() {
+  const back = useContext(PanelBackContext)
+  if (!back) return <p role="note">panel.back has no source</p>
+  return <div className="happ-backrow"><button type="button" className="happ-back" aria-label={`Back to ${back.label}`} onClick={back.onBack}><span aria-hidden="true">‹</span><span>{back.label}</span></button></div>
 }
 
 // The prototype's panelTabs: an add button with its "Open a surface" menu, the open panels as tabs, and the panel's close.

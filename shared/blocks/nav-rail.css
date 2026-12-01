@@ -64,6 +64,24 @@
 .happ-rail__side { display: inline-flex; color: var(--rail-muted); font-size: 12px; white-space: nowrap; }
 
 /* Labels off (the rail toggle): the compact rail keeps the marks, icons and avatar. */
-[data-rail-labels="false"] .happ-rail :is(.happ-rail__tenant, .happ-rail__label, .happ-rail__mark) { display: none; }
-[data-rail-labels="false"] .happ-rail :is(.happ-rail__top, .happ-rail__search) { flex-direction: column; block-size: auto; padding: 8px; }
-[data-rail-labels="false"] .happ-rail :is(.happ-rail__item, .happ-rail__find, .happ-rail__me) { justify-content: center; padding: 0; }
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__tenant, .happ-rail__label, .happ-rail__mark) { display: none; }
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__top, .happ-rail__search) { flex-direction: column; block-size: auto; padding: 8px; }
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__item, .happ-rail__find, .happ-rail__me) { justify-content: center; padding: 0; }
+
+/* A phone (640px or narrower): the prototype's bottom tab bar (v7.css phone rules for .v7-rail, .v7-rsearch, .v7-rmid, .v7-ri, .v7-rbot).
+   Search and Create as icon buttons, a divider, the destinations as icon-over-label tabs scrolling sideways with an edge fade, and
+   the account at the end, whose menu opens as a sheet above the bar. */
+.happ-rail[data-form="phone"] { flex-direction: row; align-items: stretch; inline-size: 100%; block-size: auto; padding-block-end: env(safe-area-inset-bottom, 0px); }
+.happ-rail[data-form="phone"] .happ-rail__search { flex-direction: row; gap: 0; padding: 4px; border-block-end: 0; border-inline-end: 1px solid var(--rail-line); }
+.happ-rail[data-form="phone"] .happ-rail__find { flex: none; inline-size: 44px; block-size: 44px; justify-content: center; padding: 0; background: none; }
+.happ-rail[data-form="phone"] .happ-rail__find .happ-rail__label, .happ-rail[data-form="phone"] .happ-rail__me .happ-rail__label { display: none; }
+.happ-rail[data-form="phone"] .happ-rail__search .hl-icon-button { inline-size: 44px; block-size: 44px; }
+.happ-rail[data-form="phone"] .happ-rail__items { flex: 1 1 auto; min-inline-size: 0; flex-direction: row; align-items: center; overflow-x: auto; overflow-y: hidden; padding: 4px; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+[dir="rtl"] .happ-rail[data-form="phone"] .happ-rail__items { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+.happ-rail[data-form="phone"] .happ-rail__items > li { flex: none; }
+.happ-rail[data-form="phone"] .happ-rail__item { flex-direction: column; justify-content: center; gap: 2px; inline-size: 60px; block-size: 52px; padding: 0 2px; font-size: 11px; line-height: 14px; }
+.happ-rail[data-form="phone"] .happ-rail__item .happ-rail__label { flex: none; max-inline-size: 100%; text-align: center; }
+.happ-rail[data-form="phone"] .happ-rail__you { display: flex; align-items: center; padding: 4px; border-block-start: 0; border-inline-start: 1px solid var(--rail-line); }
+.happ-rail[data-form="phone"] .happ-rail__me { inline-size: 48px; block-size: 100%; justify-content: center; padding: 0; }
+.happ-rail[data-form="phone"] .happ-rail__menu { position: fixed; inset-inline: 8px; inset-block: auto calc(72px + env(safe-area-inset-bottom, 0px)); inline-size: auto; }

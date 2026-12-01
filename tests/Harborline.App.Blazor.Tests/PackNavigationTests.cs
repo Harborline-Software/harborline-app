@@ -207,7 +207,10 @@ public sealed class PackNavigationTests : BunitContext
             group.Items!.Select(item => (item.Id, item.LabelKey, item.Label)));
         const string inspectorLabel = "Inspector";
         var rail = shell.Find("[data-pane='navigation']");
-        Assert.Equal("Meridian Campus Group", rail.QuerySelector(".happ-rail__tenant")!.TextContent);
+        // A phone (640px or narrower) has the bottom tab bar, whose tenant is the Banner's; no Bottom panel switch; and a push sheet
+        // with a Back row in place of the tab strip, so the open panel is named by its region.
+        var phone = width <= 640;
+        Assert.Equal("Meridian Campus Group", (phone ? shell.Find("[data-pane='banner'] .happ-crumbs__tenant") : rail.QuerySelector(".happ-rail__tenant")!).TextContent);
         Assert.Empty(shell.FindAll("[data-switcher]"));
         // Home, then every declared item as one flat list; group and workspace names are not rail rows.
         Assert.Equal([("/", "Home"), .. WorkshopItems.Select(item => ($"/{item.Id}", item.Label)), ("/tasks", "Tasks")],
@@ -215,9 +218,9 @@ public sealed class PackNavigationTests : BunitContext
         Assert.DoesNotContain("Definitions", rail.TextContent, StringComparison.Ordinal);
         Assert.All(WorkshopKeys, key => Assert.DoesNotContain(key, rail.TextContent, StringComparison.Ordinal));
         Assert.Equal("page", shell.Find("a[href='/forms']").GetAttribute("aria-current"));
-        Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
+        Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='You are here'] [aria-current='page']").TextContent.Trim());
         // The Banner's pane switches (nav.bar bound to banner.panes); the End panel one is on with the restored Inspector.
-        Assert.Equal([("End sidebar", "false"), ("Bottom panel", "false"), ("End panel", "true")],
+        Assert.Equal(phone ? [("End sidebar", "false"), ("End panel", "true")] : [("End sidebar", "false"), ("Bottom panel", "false"), ("End panel", "true")],
             shell.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => (toggle.GetAttribute("aria-label")!, toggle.GetAttribute("aria-pressed")!)));
         Assert.Equal($"panels.{panel.Id}.toggle", panel.Binding);
         Assert.Null(declaration.ModeSwitch);
@@ -234,7 +237,7 @@ public sealed class PackNavigationTests : BunitContext
              address["selected"].ToString(), inspector.QuerySelector("[role='tablist']") is null ? "default" : null,
              Assert.Single(shell.FindAll("[data-pane='end-panel'] [data-panel-id]")).GetAttribute("data-panel-id"),
              shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay")));
-        Assert.Equal(inspectorLabel, shell.Find("[data-pane='end-panel'] [role='tab'][aria-selected='true']").TextContent);
+        Assert.Equal(inspectorLabel, phone ? inspector.GetAttribute("aria-label") : shell.Find("[data-pane='end-panel'] [role='tab'][aria-selected='true']").TextContent);
         Assert.Equal(new[] { "inspection@1.0.0" }, inspector.QuerySelectorAll("[aria-label='Definition inspector'] h3").Select(heading => heading.TextContent == "Inspection" ? "inspection@1.0.0" : null));
         Assert.Equal("inspector", address["panels"].ToString());
         // The address asked for an undeclared Pilot panel: it is dropped, and nothing offers it.
@@ -242,7 +245,7 @@ public sealed class PackNavigationTests : BunitContext
         Assert.DoesNotContain(shell.FindAll("button"), button => button.TextContent.Trim() == "Pilot");
         var toggle = shell.Find("[data-pane='banner'] button[aria-label='End panel']");
         Assert.Equal("true", toggle.GetAttribute("aria-pressed"));
-        shell.Find($"button[aria-label='Close {inspectorLabel}']").Click();
+        shell.Find(phone ? "button[aria-label='Back to Forms']" : $"button[aria-label='Close {inspectorLabel}']").Click();
         Assert.Empty(shell.FindAll("[data-panel-id]"));
         Assert.Empty(shell.FindAll("[data-pane='end-panel']"));
         Assert.Equal("false", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed"));
@@ -283,7 +286,7 @@ public sealed class PackNavigationTests : BunitContext
         {
             Assert.Equal("Forms", shell.Find("main h1").TextContent.Trim());
             Assert.Equal("page", shell.Find("a[href='/forms']").GetAttribute("aria-current"));
-            Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
+            Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='You are here'] [aria-current='page']").TextContent.Trim());
             Assert.NotEmpty(shell.FindAll("[role=grid]"));
             if (address.Contains("panels=inspector", StringComparison.Ordinal))
                 Assert.Contains("Inspection", shell.Find("[data-panel-id='inspector']").TextContent, StringComparison.Ordinal);
@@ -389,7 +392,7 @@ public sealed class PackNavigationTests : BunitContext
 
         // The only workspace has no switcher, so its label shows where the person is: in the breadcrumb.
         shell.WaitForAssertion(() => shell.Find("[data-pane='navigation'] a[href='/forms']").Click());
-        Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
+        Assert.Equal("Forms", shell.Find("[data-pane='banner'] nav[aria-label='You are here'] [aria-current='page']").TextContent.Trim());
     }
 
     [Fact]

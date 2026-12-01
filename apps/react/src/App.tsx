@@ -1,6 +1,6 @@
 import { BlockRegistry, PageScopeContext, bannerPage, campusTaskPage, campusTasksPage, emptyPanePage, endPanelPage, forChrome, navigationPage, notFoundPage, settingsNavigationPage, settingsPage, settingsProfilePage, type PageScope } from './blocks/BlockRegistry'
 import { SETTINGS, SettingsContext, settingsSection, type SettingsModel } from './blocks/Settings'
-import { BannerPanesContext, PanelTabsContext, type BannerPane, type PanelTabs } from './blocks/NavBar'
+import { BannerPanesContext, PanelBackContext, PanelTabsContext, type BannerPane, type PanelTabs } from './blocks/NavBar'
 import { BannerTitleContext, type BannerTitleModel, type BannerTrailStep } from './blocks/BannerTitle'
 import { NavRailContext, destinationHref, initials, type NavRailAccount, type NavRailModel } from './blocks/NavRail'
 import { parseRoute, routePath, type Route } from './navigation/route'
@@ -197,6 +197,8 @@ function readLayout(): ShellLayout {
 }
 
 const readPanelOverlay = () => !resolveRev7ShellGeometry({ hostWidth: window.innerWidth, panelOpen: true }).panelDocked
+// The frame's form class: a phone is 640px wide or narrower (the prototype's isPhone). Shell.razor reads the same from viewport.js.
+const readPhone = () => resolveRev7ShellGeometry({ hostWidth: window.innerWidth }).isPhone
 
 export function App() {
   const [initialAddress] = useState(readChromeAddress)
@@ -220,13 +222,16 @@ export function App() {
   const [bottomPanelOpen, setBottomPanelOpen] = useState(false)
   const [endPanelEmpty, setEndPanelEmpty] = useState(false)
   const [endPanelOverlay, setEndPanelOverlay] = useState(readPanelOverlay)
+  const [phone, setPhone] = useState(readPhone)
   const tasksRecords = campusTasksPage.records
   // Whether the route names something: a declared or built-in destination, a Campus task, or a place some task sits in.
   const knownIds = new Set([...declaredItemIds(withCampusTasks(packNavigation ?? NAVIGATION)), ...NAV_ITEMS.map(item => item.id), 'tasks'])
   // Settings is its own address, /settings/<section>, never a rail destination; /settings opens its first section.
   const inSettings = (route.page === 'list' || route.page === 'record') && route.dest === 'settings'
-  const section = inSettings ? settingsSection(route.page === 'record' ? route.record : 'profile') : undefined
-  const exists = route.page === 'home' || (inSettings ? !!section && !section.href : route.page === 'list' && knownIds.has(route.dest))
+  // A phone has no side list: /settings is the list of sections itself (the prototype's setPhone settingsPage).
+  const settingsList = inSettings && phone && route.page === 'list'
+  const section = inSettings && !settingsList ? settingsSection(route.page === 'record' ? route.record : 'profile') : undefined
+  const exists = route.page === 'home' || (inSettings ? settingsList || (!!section && !section.href) : route.page === 'list' && knownIds.has(route.dest))
     || (route.page === 'record' && route.dest === 'tasks' && tasksRecords.some(record => record.id === route.record))
     || (route.page === 'place' && route.dest === 'tasks' && tasksRecords.some(record => route.path.every((key, index) => record[route.tree][index] === key)))
   // A pack-declared destination is unknown until the pack's navigation arrives, so only a settled miss is not found.
@@ -315,7 +320,7 @@ export function App() {
     setEndPanelEmpty(declared.length === 0)
   }
   const panes = {
-    open: { 'end-sidebar': endSidebarOpen, 'bottom-panel': bottomPanelOpen, 'end-panel': endPanelOpen },
+    open: { 'end-sidebar': endSidebarOpen, 'bottom-panel': bottomPanelOpen, 'end-panel': endPanelOpen }, phone,
     onToggle: (pane: BannerPane) => pane === 'end-sidebar' ? setEndSidebarOpen(!endSidebarOpen) : pane === 'bottom-panel' ? setBottomPanelOpen(!bottomPanelOpen) : toggleEndPanel(),
   }
 
@@ -355,7 +360,7 @@ export function App() {
   }
 
   useEffect(() => {
-    const update = () => setEndPanelOverlay(readPanelOverlay())
+    const update = () => { setEndPanelOverlay(readPanelOverlay()); setPhone(readPhone()) }
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
   }, [])
@@ -389,23 +394,26 @@ export function App() {
   const destinationLabel = (id: string) => destinations.find(destination => destination.id === id)?.label ?? BODY[id]?.title ?? resolveLabel(`workshop.${id}`)
   const listStep: BannerTrailStep | null = route.page === 'record' || route.page === 'place' ? { label: destinationLabel(route.dest), href: routePath({ page: 'list', dest: route.dest }) } : null
   const trail: readonly BannerTrailStep[] = activeItemId === 'not-found' ? [{ label: 'Not found' }]
-    : inSettings && section ? [{ label: SETTINGS.label, href: '/settings/profile' }, { label: section.label }]
+    : settingsList ? [{ label: SETTINGS.label }]
+    : inSettings && section ? [{ label: SETTINGS.label, href: phone ? '/settings' : '/settings/profile' }, { label: section.label }]
     : route.page === 'record' && listStep ? [listStep, { label: tasksRecords.find(record => record.id === route.record)?.title ?? route.record }]
     : route.page === 'place' && listStep ? [listStep, { label: route.path[route.path.length - 1] }]
     : [{ label: activeItemId === 'home' ? 'Home' : destinationLabel(activeItemId) }]
   const organization = ACCOUNT.organizations.find(org => org.id === organizationId) ?? ACCOUNT.organizations[0]
-  const bannerTitle: BannerTitleModel = { trail, initials: railShown && railLabels ? initials(trail[0].label) : null, tenant: { mark: organization.mark, name: organization.name }, go,
+  const bannerTitle: BannerTitleModel = { trail, initials: railShown && railLabels && !phone ? initials(trail[0].label) : null, tenant: { mark: organization.mark, name: organization.name }, go,
     ...(inSettings && section ? { tile: { icon: SETTINGS.icons[section.icon], hue: section.hue } } : {}) }
-  const settingsModel: SettingsModel | null = inSettings && section && !section.href ? { section: section.id, account: ACCOUNT, organization, go, close: closeSettings } : null
+  const settingsModel: SettingsModel | null = settingsList || (inSettings && section && !section.href) ? { section: section?.id ?? '', account: ACCOUNT, organization, go, close: closeSettings } : null
   settingsKeys.current = { open: () => go('/settings/profile'), close: closeSettings, open_: settingsModel !== null }
-  const chrome = { railShown, settings: settingsModel !== null }
+  const chrome = { railShown: railShown || phone, settings: settingsModel !== null, phone }
+  // On a phone a panel is a push sheet whose Back row names the page under it.
+  const pageName = trail[trail.length - 1].label
   const scope: PageScope = route.page === 'record' || route.page === 'place' || route.page === 'list'
     ? { base: routePath({ page: 'list', dest: route.dest }), title: destinationLabel(route.dest), go,
       ...(route.page === 'record' ? { record: route.record } : route.page === 'place' ? { tree: route.tree, path: route.path } : {}) }
     : { base: '', title: '', go }
 
   const rail: NavRailModel = {
-    account: ACCOUNT, organizationId, destinations, activeItemId, shown: railShown,
+    account: ACCOUNT, organizationId, destinations, activeItemId, shown: railShown, phone,
     onNavigate: navigate, onShownChange: setRailShown, onSettings: id => go(`/settings/${id}`),
     onOrganizationChange: id => { setOrganizationId(id); navigate('home') },
   }
@@ -429,25 +437,31 @@ export function App() {
         // inside it and the Bottom panel sits on screen. Shell.razor passes the same.
         style={{ blockSize: '100dvh' }}
         endPanelOverlay={endPanelOverlay}
-        railMode={settingsModel ? 'settings' : undefined}
+        railMode={settingsModel && !phone ? 'settings' : undefined}
         railLabels={railLabels}
         railWidth={paneSizes.rail}
         panelWidth={paneSizes['end-panel']}
         bottomWidth={paneSizes['bottom-panel'] ?? REV7_PANE_RESIZE['bottom-panel'].def}
         onPaneResize={resizePane}
         onRailLabelsChange={setRailLabels}
-        navigation={settingsModel ? <SettingsContext.Provider value={settingsModel}><BlockRegistry page={settingsNavigationPage} /></SettingsContext.Provider>
-          : railShown ? <NavRailContext.Provider value={rail}><BlockRegistry page={navigationPage} /></NavRailContext.Provider> : undefined}
+        navigation={settingsModel ? phone ? undefined : <SettingsContext.Provider value={settingsModel}><BlockRegistry page={settingsNavigationPage} /></SettingsContext.Provider>
+          : railShown || phone ? <NavRailContext.Provider value={rail}><BlockRegistry page={navigationPage} /></NavRailContext.Provider> : undefined}
         banner={<NavRailContext.Provider value={rail}>
           <BannerTitleContext.Provider value={bannerTitle}>
             <BannerPanesContext.Provider value={panes}><SettingsContext.Provider value={settingsModel}><BlockRegistry page={forChrome(bannerPage, chrome)} /></SettingsContext.Provider></BannerPanesContext.Provider>
           </BannerTitleContext.Provider>
         </NavRailContext.Provider>}
         // The prototype draws no End sidebar, Bottom panel or End panel while Settings is open.
-        endSidebar={endSidebarOpen && !settingsModel ? <BlockRegistry page={emptyPanePage} /> : undefined}
-        bottomPanel={bottomPanelOpen && !settingsModel ? <BlockRegistry page={emptyPanePage} /> : undefined}
+        endSidebar={endSidebarOpen && !settingsModel ? <>
+          <PanelBackContext.Provider value={{ label: pageName, onBack: () => setEndSidebarOpen(false) }}><BlockRegistry page={forChrome(endPanelPage, chrome)} /></PanelBackContext.Provider>
+          <BlockRegistry page={emptyPanePage} />
+        </> : undefined}
+        // A phone has no Bottom panel (the prototype's bottomHtml at 640px and below).
+        bottomPanel={bottomPanelOpen && !settingsModel && !phone ? <BlockRegistry page={emptyPanePage} /> : undefined}
         endPanel={!endPanelOpen || settingsModel ? undefined : <>
-          <PanelTabsContext.Provider value={panelTabs}><BlockRegistry page={endPanelPage} /></PanelTabsContext.Provider>
+          <PanelTabsContext.Provider value={panelTabs}><PanelBackContext.Provider value={{ label: pageName, onBack: panelTabs.onClosePanel }}>
+            <BlockRegistry page={forChrome(endPanelPage, chrome)} />
+          </PanelBackContext.Provider></PanelTabsContext.Provider>
           {!currentPanel ? <BlockRegistry page={emptyPanePage} /> : [currentPanel].map(panel => (
           <section key={panel.id} data-panel-id={panel.id} aria-label={panelLabel(panel)}>
             {panel.id === 'inspector' ? <p>{selectedDefinition ? `${displayTitle(selectedDefinition)} · follows selection` : 'No selection · follows selection'}</p> : null}
@@ -459,8 +473,8 @@ export function App() {
           </section>
         ))}</>}
         main={settingsModel
-        ? <div className="happ-page happ-set"><SettingsContext.Provider value={settingsModel}><PageScopeContext.Provider value={{ base: '/settings', title: settingsSection(settingsModel.section)!.label, go }}>
-          <BlockRegistry key={settingsModel.section} page={settingsModel.section === 'profile' ? settingsProfilePage : settingsPage} />
+        ? <div className="happ-page happ-set"><SettingsContext.Provider value={settingsModel}><PageScopeContext.Provider value={{ base: '/settings', title: settingsSection(settingsModel.section)?.label ?? SETTINGS.label, go }}>
+          <BlockRegistry key={settingsModel.section} page={settingsList ? settingsNavigationPage : settingsModel.section === 'profile' ? settingsProfilePage : settingsPage} />
         </PageScopeContext.Provider></SettingsContext.Provider></div>
         : activeItemId === 'not-found'
         ? <div className="happ-page"><PageScopeContext.Provider value={{ ...scope, missing: window.location.pathname }}><BlockRegistry page={notFoundPage} /></PageScopeContext.Provider></div>

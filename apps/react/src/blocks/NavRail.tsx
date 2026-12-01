@@ -33,6 +33,8 @@ export interface NavRailModel {
   readonly activeItemId: string
   /** Whether the rail is shown; hidden, the Banner carries its controls (banner.lead, banner.you). */
   readonly shown: boolean
+  /** A phone's window (640px or narrower): the rail is the prototype's bottom tab bar. */
+  readonly phone?: boolean
   onNavigate(id: string): void
   /** Opens a Settings section (the account menu's Your profile, Settings, Help and About). */
   onSettings(section: string): void
@@ -58,12 +60,13 @@ export function NavRail() {
   const organization = rail.account.organizations.find(org => org.id === rail.organizationId) ?? rail.account.organizations[0]
   const go = (id: string) => (event: MouseEvent) => { event.preventDefault(); rail.onNavigate(id) }
   // The rail switch hides the rail, as the prototype's rail-toggle does; the Banner then carries it (NavBar's banner.lead).
-  return <nav className="happ-rail" aria-label="Navigation">
-    <div className="happ-rail__top">
+  // On a phone the rail is the prototype's bottom tab bar: Search and Create, the destinations as tabs, and the account at the end.
+  return <nav className="happ-rail" aria-label="Navigation" data-form={rail.phone ? 'phone' : undefined}>
+    {!rail.phone && <div className="happ-rail__top">
       <IconButton aria-label="Navigation" aria-pressed={rail.shown} data-tip="Hide the rail" variant="ghost" size="sm" onClick={() => rail.onShownChange(false)}>{icon(SIDEBAR)}</IconButton>
       <b className="happ-rail__mark" aria-hidden="true">{organization.mark}</b>
       <span className="happ-rail__tenant">{organization.name}</span>
-    </div>
+    </div>}
     <div className="happ-rail__search">
       <button type="button" className="happ-rail__find" aria-label="Search" aria-keyshortcuts="Control+K" disabled>{icon(SEARCH)}<span className="happ-rail__label">Search</span><kbd className="happ-rail__kbd happ-rail__label">Ctrl K</kbd></button>
       <IconButton aria-label="Create" variant="ghost" size="sm" disabled>{icon(PLUS)}</IconButton>

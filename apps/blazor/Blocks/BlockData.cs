@@ -42,8 +42,10 @@ public sealed record BannerTitleModel(IReadOnlyList<BannerTrailStep> Trail, stri
 public sealed record SettingsTile(string Icon, string Hue);
 /// <summary>The panes the Banner's nav.bar block (banner.panes) switches.</summary>
 public enum BannerPane { EndSidebar, BottomPanel, EndPanel }
-/// <summary>The nav.bar block's source: whether each pane is open, and the switch.</summary>
-public sealed record BannerPanes(Func<BannerPane, bool> Open, EventCallback<BannerPane> Toggle);
+/// <summary>The nav.bar block's source: whether each pane is open, and the switch. Phone drops the Bottom panel switch, as the prototype does at 640px and below.</summary>
+public sealed record BannerPanes(Func<BannerPane, bool> Open, EventCallback<BannerPane> Toggle, bool Phone = false);
+/// <summary>panel.back's source on a phone: the page a push sheet goes back to, and what Back does.</summary>
+public sealed record PanelBack(string Label, EventCallback Back);
 /// <summary>One tab of the End panel's tab strip (panel.tabs).</summary>
 public sealed record PanelTab(string Id, string Label, string Icon);
 /// <summary>The panel.tabs source: the open panels, the current one, the panels the add menu offers, and what each control does.</summary>
@@ -51,8 +53,9 @@ public sealed record PanelTabs(IReadOnlyList<PanelTab> Tabs, string? Current, IR
     EventCallback<string> Select, EventCallback<string> Add, EventCallback<string> Close, EventCallback ClosePanel);
 /// <summary>The rail's source; Shown is whether the rail is shown (hidden, the Banner carries its controls).</summary>
 /// <summary>OpenSettings opens a Settings section (the account menu's Your profile, Settings, Help and About).</summary>
+/// <summary>Phone: a phone's window (640px or narrower), where the rail is the prototype's bottom tab bar.</summary>
 public sealed record NavRailModel(NavRailAccount Account, string OrganizationId, IReadOnlyList<NavRailDestination> Destinations, string ActiveItemId, bool Shown,
-    EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> ShownChanged, EventCallback<string> OpenSettings = default);
+    EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> ShownChanged, EventCallback<string> OpenSettings = default, bool Phone = false);
 
 // Settings (shared/blocks/settings.json), the same shape as SETTINGS in apps/react/src/blocks/Settings.tsx.
 public sealed record SettingsSection(string Id, string Label, string Icon, string Hue, string? Href = null)
@@ -67,8 +70,8 @@ public sealed record SettingsData(string Label, string Footer, IReadOnlyList<Set
 }
 /// <summary>The open section, the person and their organization, and where a link or the close goes. The Shell supplies it while Settings is open.</summary>
 public sealed record SettingsModel(string Section, NavRailAccount Account, NavRailOrganization Organization, EventCallback<string> Go, EventCallback Close);
-/// <summary>The chrome a pane's blocks answer to: whether the rail shows and whether Settings is open.</summary>
-public sealed record ChromeState(bool RailShown, bool Settings);
+/// <summary>The chrome a pane's blocks answer to: whether the rail shows, whether Settings is open, and whether the window is a phone's.</summary>
+public sealed record ChromeState(bool RailShown, bool Settings, bool Phone = false);
 
 public static class BlockData
 {
@@ -106,12 +109,15 @@ public static class BlockData
     public static BlockPage EndPanel { get; } = Read<BlockPage>("end-panel");
     /// <summary>
     /// A pane's layout with its blocks for this chrome, by options.showWhen: always; settings (only while Settings is open); rail-hidden
-    /// (only while the rail is hidden, outside Settings); none (outside Settings). Mirrors forChrome in apps/react/src/blocks/BlockRegistry.tsx.
+    /// (only while the rail is hidden, outside Settings); phone or wide (only at or only above the prototype's 640px phone width, outside
+    /// Settings); none (outside Settings). Mirrors forChrome in apps/react/src/blocks/BlockRegistry.tsx.
     /// </summary>
     public static BlockPage ForChrome(BlockPage page, ChromeState chrome) => page with { Blocks = page.Blocks.Where(block =>
     {
         var when = block.Options is { ValueKind: JsonValueKind.Object } options && options.TryGetProperty("showWhen", out var value) ? value.GetString() : null;
-        return when == "always" || (when == "settings" ? chrome.Settings : !chrome.Settings && (when != "rail-hidden" || !chrome.RailShown));
+        if (when == "always") return true;
+        if (when == "settings" || chrome.Settings) return when == "settings" && chrome.Settings;
+        return when switch { "rail-hidden" => !chrome.RailShown, "phone" => chrome.Phone, "wide" => !chrome.Phone, _ => true };
     }).ToArray() };
     /// <summary>The settings sections, their groups, icons and hues.</summary>
     public static SettingsData Settings { get; } = Read<SettingsData>("settings");
