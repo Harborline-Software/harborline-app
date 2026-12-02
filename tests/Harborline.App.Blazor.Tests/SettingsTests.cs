@@ -109,6 +109,15 @@ public sealed class SettingsTests : BunitContext
     }
 
     [Fact]
+    public async Task A_reload_on_Settings_still_closes_to_the_page_Settings_opened_from()
+    {
+        // The reloaded entry keeps the state it was pushed with; the shell reads it back on load.
+        var shell = RenderShell("http://localhost/settings/profile", historyEntryState: "/tasks");
+        await shell.InvokeAsync(() => shell.Instance.EscapeByKey());
+        Assert.Equal("/tasks", Path());
+    }
+
+    [Fact]
     public void Your_profile_draws_the_account_fixture_name_role_organization_hours_Out_of_office_and_Pilot()
     {
         Services.AddSingleton<TimeProvider>(new FixedClock(new DateTimeOffset(2026, 11, 24, 16, 50, 0, TimeSpan.Zero))); // a Tuesday, 11:50 AM in New York
@@ -196,14 +205,14 @@ public sealed class SettingsTests : BunitContext
     public void An_icon_settings_json_does_not_name_falls_back_to_the_list_icon() =>
         Assert.Equal("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", BlockData.Settings.Icon("no-such-icon"));
 
-    private IRenderedComponent<Shell> RenderShell(string? address = null)
+    private IRenderedComponent<Shell> RenderShell(string? address = null, string? historyEntryState = null)
     {
         Services.AddHarborlineUiAdapters();
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;
         JSInterop.SetupViewport(1400);
-        if (address is not null) Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+        if (address is not null) Services.GetRequiredService<NavigationManager>().NavigateTo(address, new NavigationOptions { HistoryEntryState = historyEntryState });
         var shell = Render<Shell>();
         shell.WaitForAssertion(() => Assert.NotNull(shell.Find("[data-pane='banner'] nav[aria-label='You are here']")));
         return shell;

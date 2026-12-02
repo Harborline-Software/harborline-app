@@ -51,6 +51,19 @@ public sealed class ConfigurationNavigationTests : BunitContext
         return (result, handler);
     }
 
+    private IRenderedComponent<Shell> MountHeld(Handler handler, string address)
+    {
+        var http = new HttpClient(handler) { BaseAddress = new Uri("http://127.0.0.1:7322/") };
+        Services.AddHarborlineUiAdapters();
+        Services.AddSingleton<IMediaQueryObserver>(new Media());
+        Services.AddSingleton<IAuthorizationAdminClient>(new HttpAuthorizationAdminClient(http));
+        Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(http));
+        Services.AddSingleton<IConfigurationActivationClient>(new HttpConfigurationActivationClient(http));
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo(address);
+        return Render<Shell>();
+    }
+
     [Fact]
     public void A_caller_holding_packages_operate_reaches_the_configuration_activation_surface()
     {
@@ -78,21 +91,41 @@ public sealed class ConfigurationNavigationTests : BunitContext
         Assert.DoesNotContain("/api/local-node/configuration/effective", handler.Paths);
     }
 
+    // A gated page mounts only once the declaration offers it: a direct visit while the declaration is
+    // still loading must not send the page's reads for a caller the API never offered it to.
+    [Fact]
+    public void A_direct_visit_to_the_configuration_address_sends_no_request_for_a_caller_without_packages_operate()
+    {
+        var handler = new Handler(Fixture("configuration-navigation-without-operate.json")) { HoldNavigation = new TaskCompletionSource() };
+        var result = MountHeld(handler, "http://localhost/configuration.activation");
+
+        // The declaration is still loading: the gated page has not mounted, so it has sent nothing.
+        Assert.DoesNotContain("/api/local-node/configuration/effective", handler.Paths);
+        handler.HoldNavigation.SetResult();
+        result.WaitForAssertion(() => Assert.Contains("Not found", result.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("/api/local-node/configuration/effective", handler.Paths);
+        Assert.DoesNotContain("Effective generation:", result.Markup, StringComparison.Ordinal);
+    }
+
     private sealed class Handler(string navigation) : HttpMessageHandler
     {
         public List<string> Paths { get; } = [];
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        /// <summary>While set, the navigation declaration is held until the test completes it.</summary>
+        public TaskCompletionSource? HoldNavigation { get; set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.AbsolutePath;
             Paths.Add(path);
+            if (HoldNavigation is { } hold && path.EndsWith("/navigation/workspaces", StringComparison.Ordinal)) await hold.Task;
             var body = path.EndsWith("/navigation/workspaces", StringComparison.Ordinal) ? navigation
                 : path.EndsWith("/configuration/effective", StringComparison.Ordinal) ? Effective
                 : "[]";
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(body, Encoding.UTF8, "application/json"),
-            });
+            };
         }
     }
 

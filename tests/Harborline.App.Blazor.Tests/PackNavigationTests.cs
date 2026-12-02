@@ -422,7 +422,7 @@ public sealed class PackNavigationTests : BunitContext
         handler.Json = JsonSerializer.Serialize(response with { Pack = response.Pack! with { SeedWorkspaces = [], PanelSet = [] } });
         var removed = Render<Shell>();
         removed.WaitForAssertion(() => Assert.Equal(["/"], removed.FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href"))));
-        Assert.DoesNotContain("Access", removed.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Holders", removed.Markup, StringComparison.Ordinal);
         // With no declared panel, the End panel opens on its empty zone.
         removed.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
         Assert.Contains("Nothing here yet", removed.Find("[data-pane='end-panel']").TextContent, StringComparison.Ordinal);

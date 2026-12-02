@@ -50,6 +50,10 @@
             <BlockRegistry @key="settings.Section" Page="@(SettingsList ? BlockData.SettingsNavigation : settings.Section == "profile" ? BlockData.SettingsProfile : BlockData.SettingsPage)" />
         </CascadingValue></CascadingValue></div>
     }
+    else if (ActiveItemId == PendingId)
+    {
+        <div class="happ-page" aria-busy="true"></div>
+    }
     else if (ActiveItemId == NotFoundId)
     {
         <div class="happ-page"><CascadingValue Value="@(Scope with { Missing = new Uri(BrowserNavigation.Uri).AbsolutePath })"><BlockRegistry Page="@BlockData.NotFound" /></CascadingValue></div>
@@ -165,6 +169,7 @@
     private ShellRoute route = new ShellRoute.Home();
     private bool navigationSettled;
     private const string NotFoundId = "not-found";
+    private const string PendingId = "pending";
     private IReadOnlyList<string> openPanelIds = [];
     private string organizationId = BlockData.Account.Organizations[0].Id;
     private bool railLabels = true;
@@ -251,7 +256,10 @@
         _ => false,
     };
     private string ActiveItemId => route is ShellRoute.Home ? "home"
-        : route.Destination is { } dest && (RouteExists || (!navigationSettled && route is ShellRoute.List)) ? dest : NotFoundId;
+        : route.Destination is { } dest && RouteExists ? dest
+        // A pack-declared destination is unknown until the declaration arrives: until then nothing mounts, so a gated
+        // page never sends its reads for a caller the declaration does not offer it to. Only a settled miss is not found.
+        : !navigationSettled && route is ShellRoute.List ? PendingId : NotFoundId;
 
     // The Banner's trail and the page's scope, from the route: a record or a place names its list, then itself. Mirrors App.tsx.
     private string DestinationLabel(string id) => RailModel.Destinations.FirstOrDefault(destination => destination.Id == id)?.Label ?? LabelOf(id);
@@ -263,6 +271,7 @@
             IReadOnlyList<BannerTrailStep> trail = (ActiveItemId, route) switch
             {
                 (NotFoundId, _) => [new("Not found")],
+                (PendingId, _) => [new(DestinationLabel(route.Destination!))],
                 _ when SettingsList => [new(BlockData.Settings.Label)],
                 _ when OpenSection is { } open => [new(BlockData.Settings.Label, phone ? "/settings" : "/settings/profile"), new(open.Label)],
                 (_, ShellRoute.Record record) => [list!, new(BlockData.CampusTasks.Records.FirstOrDefault(task => task.Id == record.Id)?.Title ?? record.Id)],
@@ -557,6 +566,8 @@
                 ? address.OpenPanelIds.Where(DeclaredPanels(navigation).Contains).ToArray()
                 : navigation.PanelSet?.Where(panel => panel.DefaultOpen).Select(panel => panel.Id).ToArray() ?? [];
             route = ShellRoute.Parse(new Uri(BrowserNavigation.Uri).AbsolutePath);
+            // A reload on Settings keeps the page Settings opened from: the entry's state carries it.
+            settingsFrom = new Uri(BrowserNavigation.Uri).AbsolutePath.StartsWith("/settings", StringComparison.Ordinal) ? BrowserNavigation.HistoryEntryState : null;
             navigationSettled = true;
             selectedRowId = WorkshopItemIds(packNavigation).Contains(ActiveItemId) ? address.SelectedRowId : null;
             selectedDefinition = null;

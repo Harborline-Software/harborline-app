@@ -8,8 +8,8 @@ import { FormSection, ProfileCard, SettingsBar, SettingsNav, settingsIcon } from
 const pane = (container: HTMLElement, name: string) => container.querySelector<HTMLElement>(`[data-pane="${name}"]`)
 const crumbs = (container: HTMLElement) => [...pane(container, 'banner')!.querySelectorAll('.happ-crumbs__step')].map(step => step.textContent)
 
-async function renderApp(path = '/') {
-  window.history.replaceState({}, '', path)
+async function renderApp(path = '/', state: unknown = {}) {
+  window.history.replaceState(state, '', path)
   vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
   const { App } = await import('../App')
   const view = render(<App />)
@@ -91,6 +91,13 @@ it('closes back to the page it opened from after Back returns to Settings', asyn
   // Back: the browser restores the Settings entry with the state it was pushed with.
   window.history.pushState(settingsState, '', '/settings/profile')
   await act(async () => { window.dispatchEvent(new PopStateEvent('popstate', { state: settingsState })) })
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(window.location.pathname).toBe('/tasks')
+})
+
+it('closes back to the page it opened from after a reload on Settings', async () => {
+  // The reloaded entry keeps the state it was pushed with; the shell reads it back on load.
+  await renderApp('/settings/profile', { settingsFrom: '/tasks' })
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(window.location.pathname).toBe('/tasks')
 })

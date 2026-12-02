@@ -90,10 +90,13 @@ public sealed class ShellPaneTests : BunitContext
     }
 
     [Fact]
-    public void A_default_open_panel_is_written_into_the_first_history_entry_so_Back_keeps_it_open()
+    public void A_default_open_panel_is_written_into_the_first_history_entry_by_replacing_it()
     {
         var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
         shell.WaitForElement("[data-panel-id='notes']");
+        // The first entry is replaced, not pushed over, so Back to it reads panels=notes and keeps the panel open.
+        var written = Assert.Single(Services.GetRequiredService<Bunit.TestDoubles.BunitNavigationManager>().History, entry => entry.Uri.Contains("panels=notes", StringComparison.Ordinal));
+        Assert.True(written.Options.ReplaceHistoryEntry);
         Assert.Matches("[?&]panels=notes(&|$)", Services.GetRequiredService<NavigationManager>().Uri);
     }
 

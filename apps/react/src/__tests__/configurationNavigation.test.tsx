@@ -28,7 +28,8 @@ function replay(declaration: unknown): typeof fetch {
   })
 }
 
-async function mount(declaration: unknown) {
+async function mount(declaration: unknown, address?: string) {
+  if (address) window.history.replaceState(null, '', address)
   vi.stubEnv('VITE_FORMS_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://127.0.0.1:7322')
   window.matchMedia = query => ({ ...media(query), matches: !query.includes('max-width') })
@@ -60,4 +61,14 @@ it('a caller without packages:operate is not shown the configuration entry', asy
   expect(result.container.textContent).not.toContain('configuration.activation')
   expect(result.container.textContent).not.toContain('Effective generation:')
   expect(vi.mocked(request).mock.calls.every(([input]) => !String(input).endsWith('/api/local-node/configuration/effective'))).toBe(true)
+})
+
+// A gated page mounts only once the declaration offers it: a direct visit while the declaration is
+// still loading must not send the page's reads for a caller the API never offered it to.
+it('a direct visit to the configuration address sends no request for a caller without packages:operate', async () => {
+  const { result, request } = await mount(navigationWithoutOperate, '/configuration.activation')
+
+  await waitFor(() => expect(result.container.textContent).toContain('Not found'))
+  expect(vi.mocked(request).mock.calls.every(([input]) => !String(input).endsWith('/api/local-node/configuration/effective'))).toBe(true)
+  expect(result.container.textContent).not.toContain('Effective generation:')
 })

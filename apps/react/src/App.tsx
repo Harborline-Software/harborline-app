@@ -210,6 +210,11 @@ const readPanelOverlay = () => !resolveRev7ShellGeometry({ hostWidth: window.inn
 // The frame's form class: a phone is 640px wide or narrower (the prototype's isPhone). Shell.razor reads the same from viewport.js.
 const readPhone = () => resolveRev7ShellGeometry({ hostWidth: window.innerWidth }).isPhone
 
+function settingsFromHistory(): string | null {
+  const state: unknown = window.history.state
+  return window.location.pathname.startsWith('/settings') && typeof state === 'object' && state !== null && typeof (state as { settingsFrom?: unknown }).settingsFrom === 'string' ? (state as { settingsFrom: string }).settingsFrom : null
+}
+
 export function App() {
   const [initialAddress] = useState(readChromeAddress)
   const [route, setRoute] = useState(initialAddress.route)
@@ -247,7 +252,10 @@ export function App() {
     || (route.page === 'place' && route.dest === 'tasks' && tasksRecords.some(record => route.path.every((key, index) => record[route.tree][index] === key)))
   // A pack-declared destination is unknown until the pack's navigation arrives, so only a settled miss is not found.
   const missing = !exists && (navigationSettled || route.page !== 'list')
-  const activeItemId = route.page === 'home' ? 'home' : route.page !== 'not-found' && !missing ? route.dest : 'not-found'
+  // Until the declaration arrives nothing mounts for a destination it may not offer, so a gated page never sends
+  // its reads for a caller the declaration does not offer it to.
+  const pending = !exists && !missing && route.page === 'list'
+  const activeItemId = route.page === 'home' ? 'home' : pending ? 'pending' : route.page !== 'not-found' && !missing ? route.dest : 'not-found'
   const body = BODY[activeItemId] ?? { title: resolveLabel(`workshop.${activeItemId}`), description: 'Definitions supplied by the active platform pack.' }
   const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(withCampusTasks(packNavigation ?? NAVIGATION), { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
   // The rail lists the current organization's destinations as one flat list: every item of every workspace it holds.
@@ -283,7 +291,8 @@ export function App() {
   }, [navigationAttempt])
 
   useEffect(() => {
-    if (!workshopItemIds(packNavigation).has(activeItemId)) {
+    // A pending page keeps the address's selection: the declaration that names the Workshop item has not arrived yet.
+    if (activeItemId !== 'pending' && !workshopItemIds(packNavigation).has(activeItemId)) {
       setSelectedRowId(null)
       setSelectedDefinition(null)
     }
@@ -382,7 +391,8 @@ export function App() {
   }, [])
 
   // Navigation pushes a history entry; Back and Forward read the page back from the path and the panels and selection from the query.
-  const settingsFrom = useRef<string | null>(null)
+  // The Settings entry's state carries the page Settings opened from, on a reload as on Back and Forward.
+  const settingsFrom = useRef<string | null>(settingsFromHistory())
   const go = useCallback((href: string) => {
     // Opening Settings remembers the page it opened from; closing goes back there (the prototype's setFrom and closeSettings).
     // The Settings entry carries that page, so Back to Settings still closes there; a direct visit closes to /.
@@ -401,8 +411,7 @@ export function App() {
   useEffect(() => {
     const restore = () => {
       const parameters = new URLSearchParams(window.location.search)
-      const state: unknown = window.history.state
-      settingsFrom.current = window.location.pathname.startsWith('/settings') && typeof state === 'object' && state !== null && typeof (state as { settingsFrom?: unknown }).settingsFrom === 'string' ? (state as { settingsFrom: string }).settingsFrom : null
+      settingsFrom.current = settingsFromHistory()
       setRoute(parseRoute(window.location.pathname))
       setSelectedRowId(parameters.get('selected'))
       setOpenPanelIds(parameters.get('panels')?.split(',').filter(Boolean) ?? [])
@@ -416,6 +425,7 @@ export function App() {
   const destinationLabel = (id: string) => destinations.find(destination => destination.id === id)?.label ?? BODY[id]?.title ?? resolveLabel(`workshop.${id}`)
   const listStep: BannerTrailStep | null = route.page === 'record' || route.page === 'place' ? { label: destinationLabel(route.dest), href: routePath({ page: 'list', dest: route.dest }) } : null
   const trail: readonly BannerTrailStep[] = activeItemId === 'not-found' ? [{ label: 'Not found' }]
+    : pending && route.page === 'list' ? [{ label: destinationLabel(route.dest) }]
     : settingsList ? [{ label: SETTINGS.label }]
     : inSettings && section ? [{ label: SETTINGS.label, href: phone ? '/settings' : '/settings/profile' }, { label: section.label }]
     : route.page === 'record' && listStep ? [listStep, { label: tasksRecords.find(record => record.id === route.record)?.title ?? route.record }]
@@ -497,6 +507,8 @@ export function App() {
         ? <div className="happ-page happ-set"><SettingsContext.Provider value={settingsModel}><PageScopeContext.Provider value={{ base: '/settings', title: settingsSection(settingsModel.section)?.label ?? SETTINGS.label, go }}>
           <BlockRegistry key={settingsModel.section} page={settingsList ? settingsNavigationPage : settingsModel.section === 'profile' ? settingsProfilePage : settingsPage} />
         </PageScopeContext.Provider></SettingsContext.Provider></div>
+        : activeItemId === 'pending'
+        ? <div className="happ-page" aria-busy="true" />
         : activeItemId === 'not-found'
         ? <div className="happ-page"><PageScopeContext.Provider value={{ ...scope, missing: window.location.pathname }}><BlockRegistry page={notFoundPage} /></PageScopeContext.Provider></div>
         : activeItemId === 'tasks' ? <div className="happ-page"><PageScopeContext.Provider value={scope}><BlockRegistry key={routePath(route)} page={route.page === 'record' ? campusTaskPage : campusTasksPage} /></PageScopeContext.Provider></div>
