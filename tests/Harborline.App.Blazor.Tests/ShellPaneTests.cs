@@ -61,10 +61,30 @@ public sealed class ShellPaneTests : BunitContext
     }
 
     [Fact]
-    public void A_declaration_with_a_duplicate_navigation_identity_is_refused()
+    public void A_declaration_with_a_duplicate_navigation_identity_is_refused_in_the_retry_alert_and_the_built_in_shell_renders()
     {
-        var exception = Assert.Throws<InvalidOperationException>(() => RenderDeclared(Declaration(["forms", "forms"])));
-        Assert.Equal("duplicate-nav-identity", exception.Message);
+        var shell = RenderDeclared(Declaration(["forms", "forms"], PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
+
+        shell.WaitForAssertion(() => Assert.Equal("Application navigation was refused: duplicate-nav-identity.", shell.Find("section[role='alert'] p").TextContent));
+        Assert.Equal("Retry navigation", shell.Find("section[role='alert'] button").TextContent);
+        Assert.Equal(["navigation", "banner", "main"], Panes(shell));
+        Assert.Equal(["Pilot"], shell.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => toggle.TextContent));
+        Assert.Equal(3, shell.FindAll("[data-pane='navigation'] [data-shell-row]").Count);
+    }
+
+    // T-1311 parity with React, which reads window.innerWidth before its first paint: until viewport.js reports the
+    // width, an open End panel is not rendered at all, so a narrow window never docks it and then flips it to an overlay.
+    [Fact]
+    public void An_open_end_panel_waits_for_the_window_width_before_it_docks_or_overlays()
+    {
+        var width = JSInterop.SetupModule("./viewport.js").Setup<double>("watchWidth", _ => true);
+        var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]), width: null);
+
+        shell.WaitForAssertion(() => Assert.Equal("true", shell.Find("[data-pane='banner'] button[aria-pressed]").GetAttribute("aria-pressed")));
+        Assert.Equal(["navigation", "banner", "main"], Panes(shell));
+
+        width.SetResult(480);
+        shell.WaitForAssertion(() => Assert.Equal("true", shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay")));
     }
 
     [Fact]
@@ -83,13 +103,13 @@ public sealed class ShellPaneTests : BunitContext
     private static PackNavigationDeclaration Declaration(string[]? itemIds = null, IReadOnlyList<PackPanelDeclaration>? PanelSet = null) =>
         new([new("workshop", "workshop.workspace", Groups: [new("definitions", "workshop.definitions", itemIds ?? ["forms"])])], PanelSet: PanelSet);
 
-    private IRenderedComponent<Shell> RenderDeclared(PackNavigationDeclaration declaration, double width = 1280)
+    private IRenderedComponent<Shell> RenderDeclared(PackNavigationDeclaration declaration, double? width = 1280)
     {
         Services.AddHarborlineUiAdapters();
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new DeclaredNavigation(declaration));
         JSInterop.Mode = JSRuntimeMode.Loose;
-        JSInterop.SetupViewport(width);
+        if (width is { } known) JSInterop.SetupViewport(known);
         return Render<Shell>();
     }
 

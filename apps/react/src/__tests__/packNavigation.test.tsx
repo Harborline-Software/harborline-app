@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { Component, type ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import fixture from '../../../../tests/fixtures/access-navigation.json'
 import workshop from '../../../../tests/fixtures/workshop-navigation.json'
@@ -374,18 +373,15 @@ it('labels a panel without a label key panels.<id> and puts its body directly in
   expect(notes.children[2].innerHTML).toBe('<p>panels.notes: This application surface is not available in this version.</p>')
 })
 
-class Refusal extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state: { error: Error | null } = { error: null }
-  static getDerivedStateFromError(error: Error) { return { error } }
-  render() { return this.state.error ? <p data-refusal>{this.state.error.message}</p> : this.props.children }
-}
-
-it('refuses a declaration with a duplicate navigation identity', async () => {
-  declare(['forms', 'forms'])
-  vi.spyOn(console, 'error').mockImplementation(() => {})
+it('refuses a declaration with a duplicate navigation identity in the Retry navigation alert and keeps the built-in shell', async () => {
+  declare(['forms', 'forms'], [notesPanel])
   const { App } = await import('../App')
-  const view = render(<Refusal><App /></Refusal>)
-  await waitFor(() => expect(view.container.querySelector('[data-refusal]')).toHaveTextContent('duplicate-nav-identity'))
+  const view = render(<App />)
+  await waitFor(() => expect(view.container.querySelector('section[role="alert"] p')).toHaveTextContent('Application navigation was refused: duplicate-nav-identity.'))
+  expect(view.container.querySelector('section[role="alert"] button')).toHaveTextContent('Retry navigation')
+  expect([...view.container.querySelectorAll('[data-pane]')].map(pane => pane.getAttribute('data-pane'))).toEqual(['navigation', 'banner', 'main'])
+  expect(panelToggles(view.container).map(toggle => toggle.textContent)).toEqual(['Pilot'])
+  expect(view.container.querySelectorAll('[data-pane="navigation"] [data-shell-row]')).toHaveLength(3)
 })
 
 it('pins at most eight rail items', async () => {

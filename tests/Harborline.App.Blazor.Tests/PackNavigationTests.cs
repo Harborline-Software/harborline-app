@@ -174,6 +174,7 @@ public sealed class PackNavigationTests : BunitContext
     // As in apps/react: the End panel docks once the window less the labelled rail (236px) leaves 944px for Main and the panel; narrower, it overlays Main.
     [Theory]
     [InlineData(480, "true")]
+    [InlineData(720, "true")]
     [InlineData(1024, "true")]
     [InlineData(1280, null)]
     public void Shared_workshop_address_restores_the_same_frame_and_command_census(double width, string? overlay)

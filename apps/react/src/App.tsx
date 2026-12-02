@@ -181,8 +181,18 @@ export function App() {
   const activeWorkspace = (packNavigation ?? NAVIGATION).seedWorkspaces.find(workspace =>
     workspace.groups?.some(group => group.itemIds.includes(activeItemId)))
   const contentWorkspaceLabel = activeWorkspace ? resolveLabel(activeWorkspace.labelKey) : activeItemId === 'assets' ? 'Portfolio' : null
-  const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(packNavigation ?? NAVIGATION, { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
-  validateNav(workspaces)
+  // A declaration the rev7 shell refuses (a duplicate id, say) is reported in the navigation alert and the
+  // built-in navigation renders in its place, rather than throwing out of render and taking down the app.
+  const { navigationRefusal, workspaces, panels } = useMemo(() => {
+    const map = (declaration: PackNavigationDeclaration) => mapPackNavigationDeclaration(declaration, { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES })
+    const declared = map(packNavigation ?? NAVIGATION)
+    try {
+      validateNav(declared.workspaces)
+      return { navigationRefusal: null, ...declared }
+    } catch (error) {
+      return { navigationRefusal: error instanceof Error ? error.message : String(error), ...map(NAVIGATION) }
+    }
+  }, [packNavigation, roleVocabulary])
   // The rail shows the workspace the user switched to, else the one holding the active item, else the first.
   const railWorkspace = workspaces.find(workspace => workspace.id === chosenWorkspaceId)
     ?? workspaces.find(workspace => workspace.id === activeWorkspace?.id) ?? workspaces[0]
@@ -272,7 +282,7 @@ export function App() {
 
   return (
     <AuthorizationAdminClientProvider client={authorizationClient}>
-      {navigationError && <section role="alert"><p>{navigationError}</p><button type="button" onClick={() => setNavigationAttempt(value => value + 1)}>Retry navigation</button></section>}
+      {(navigationError ?? navigationRefusal) && <section role="alert"><p>{navigationError ?? `Application navigation was refused: ${navigationRefusal}.`}</p><button type="button" onClick={() => setNavigationAttempt(value => value + 1)}>Retry navigation</button></section>}
       <AppShellRev7
         shellId="harborline-app"
         endPanelOverlay={endPanelOverlay}

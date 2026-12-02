@@ -25,13 +25,12 @@
    its Banner toggle. Two lanes of one app must not disagree about whether navigation routes or
    activates. The End panel overlays Main when the window is too narrow to dock it, by the same rev7
    geometry React resolves from window.innerWidth; wwwroot/viewport.js reports the width and each resize. *@
-@if (navigationError is not null)
+@if ((navigationError ?? NavigationRefusal) is { } navigationAlert)
 {
-    <section role="alert"><p>@navigationError</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
+    <section role="alert"><p>@navigationAlert</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
 }
-@{ HarborlineAppShell.ValidateNav(NavigationModel.Workspaces); }
-<HarborlineAppShellRev7 ShellId="harborline-app" EndPanelOverlay="@endPanelOverlay"
-                        EndPanel="@(OpenPanels.Count > 0 ? EndPanelFragment : null)">
+<HarborlineAppShellRev7 ShellId="harborline-app" EndPanelOverlay="@(endPanelOverlay == true)"
+                        EndPanel="@(OpenPanels.Count > 0 && endPanelOverlay is not null ? EndPanelFragment : null)">
     <Navigation>
         <span class="hl-app-shell__wordmark">Harborline</span>
         @if (NavigationModel.Workspaces.Count > 1)
@@ -48,7 +47,7 @@
     </Navigation>
     <Banner>
         <nav aria-label="Breadcrumb" class="happ-breadcrumb">Harborline / @(ContentWorkspaceLabel is { } label ? $"{label} / " : "")@ActiveLabel</nav>
-        @foreach (var panel in (packNavigation ?? Navigation).PanelSet ?? [])
+        @foreach (var panel in NavigationModel.Panels)
         {
             <button type="button" aria-pressed="@(openPanelIds.Contains(panel.Id) ? "true" : "false")" @onclick="() => TogglePanelAsync(panel.Id)">@PanelLabel(panel)</button>
         }
@@ -167,7 +166,9 @@
     private RoleVocabulary roleVocabulary = RoleVocabulary.FromApi([]);
     private static readonly HeldRoleSet HeldRoles = new([]);
     private static readonly JsonSerializerOptions InspectorJsonOptions = new() { WriteIndented = true };
-    private bool endPanelOverlay;
+    // Null until viewport.js reports the width: React reads window.innerWidth before its first paint, so until
+    // then the End panel is not rendered at all rather than docked and then flipped to an overlay.
+    private bool? endPanelOverlay;
     private IJSObjectReference? viewportModule;
     private DotNetObjectReference<Shell>? viewportReference;
 
@@ -190,7 +191,20 @@
     private PackNavigationWorkspace? ActiveWorkspace => (packNavigation ?? Navigation).SeedWorkspaces
         .FirstOrDefault(workspace => workspace.Groups?.Any(group => group.ItemIds.Contains(activeItemId, StringComparer.Ordinal)) == true);
     private string? ContentWorkspaceLabel => ActiveWorkspace is { } workspace ? ResolveLabel(workspace.LabelKey) : activeItemId == "assets" ? "Portfolio" : null;
-    private ShellNavigationViewModel NavigationModel => PackNavigationMapper.Map(packNavigation ?? Navigation, ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
+    private ShellNavigationViewModel DeclaredNavigationModel => PackNavigationMapper.Map(packNavigation ?? Navigation, ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
+    // A declaration the rev7 shell refuses (a duplicate id, say) is reported in the navigation alert and the
+    // built-in navigation renders in its place, rather than throwing out of render and ending the circuit.
+    private string? NavigationRefusal
+    {
+        get
+        {
+            try { HarborlineAppShell.ValidateNav(DeclaredNavigationModel.Workspaces); return null; }
+            catch (InvalidOperationException exception) { return $"Application navigation was refused: {exception.Message}."; }
+        }
+    }
+    private ShellNavigationViewModel NavigationModel => NavigationRefusal is null
+        ? DeclaredNavigationModel
+        : PackNavigationMapper.Map(Navigation, ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
     // The workspace the person picked in the switcher; otherwise the one owning the active item, otherwise the first.
     private ShellWorkspaceViewModel? ActiveWorkspaceModel
     {
@@ -204,7 +218,7 @@
     }
     private string PanelLabel(PackPanelDeclaration panel) => ResolveLabel(panel.LabelKey ?? $"panels.{panel.Id}");
     private IReadOnlyList<PackPanelDeclaration> OpenPanels => openPanelIds
-        .Select(id => (packNavigation ?? Navigation).PanelSet?.FirstOrDefault(panel => panel.Id == id))
+        .Select(id => NavigationModel.Panels.FirstOrDefault(panel => panel.Id == id))
         .OfType<PackPanelDeclaration>().ToArray();
     private RenderFragment EndPanelFragment => @<text>
         @foreach (var panel in OpenPanels)
