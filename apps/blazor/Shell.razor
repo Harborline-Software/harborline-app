@@ -298,9 +298,7 @@
     private string? settingsFrom;
     private Task CloseSettingsAsync()
     {
-        var back = settingsFrom ?? "/";
-        settingsFrom = null;
-        return GoAsync(back);
+        return GoAsync(settingsFrom ?? "/");
     }
     private RenderFragment SettingsNavigationFragment => @<CascadingValue Value="@SettingsOpen"><BlockRegistry Page="@BlockData.SettingsNavigation" /></CascadingValue>;
 
@@ -498,12 +496,15 @@
     private Task GoAsync(string href)
     {
         var here = new Uri(BrowserNavigation.Uri).AbsolutePath;
-        if (href.StartsWith("/settings", StringComparison.Ordinal) && !here.StartsWith("/settings", StringComparison.Ordinal)) settingsFrom = here;
+        // The Settings entry carries the page it opened from, so Back to Settings still closes there; a direct visit closes to /.
+        settingsFrom = !href.StartsWith("/settings", StringComparison.Ordinal) ? null : here.StartsWith("/settings", StringComparison.Ordinal) ? settingsFrom : here;
         route = ShellRoute.Parse(href);
         selectedRowId = null;
         selectedDefinition = null;
-        var retained = Retained(QueryHelpers.ParseQuery(BrowserNavigation.ToAbsoluteUri(BrowserNavigation.Uri).Query), "selected");
-        BrowserNavigation.NavigateTo(retained.Count == 0 ? href : $"{href}?{string.Join('&', retained)}");
+        // The open panels come from the live state, so default-open panels the address never named stay open.
+        var retained = Retained(QueryHelpers.ParseQuery(BrowserNavigation.ToAbsoluteUri(BrowserNavigation.Uri).Query), "selected", "panels");
+        if (openPanelIds.Count > 0) retained.Add($"panels={Uri.EscapeDataString(string.Join(',', openPanelIds))}");
+        BrowserNavigation.NavigateTo(retained.Count == 0 ? href : $"{href}?{string.Join('&', retained)}", new NavigationOptions { HistoryEntryState = settingsFrom });
         return Task.CompletedTask;
     }
 
@@ -516,6 +517,7 @@
         var next = ShellRoute.Parse(uri.AbsolutePath);
         var changed = next != route;
         route = next;
+        settingsFrom = uri.AbsolutePath.StartsWith("/settings", StringComparison.Ordinal) ? args.HistoryEntryState : null;
         var selected = query.TryGetValue("selected", out var value) && WorkshopItemIds(packNavigation).Contains(ActiveItemId) ? value.ToString() : null;
         if (changed || selected != selectedRowId) selectedDefinition = null;
         selectedRowId = selected;
@@ -697,6 +699,6 @@
         if (openPanelIds.Count > 0) retained.Add($"panels={Uri.EscapeDataString(string.Join(',', openPanelIds))}");
         var target = new Uri($"{uri.GetLeftPart(UriPartial.Path)}{(retained.Count == 0 ? "" : "?" + string.Join('&', retained))}{uri.Fragment}");
         if (Uri.Compare(uri, target, UriComponents.AbsoluteUri, UriFormat.UriEscaped, StringComparison.Ordinal) == 0) return;
-        BrowserNavigation.NavigateTo(target.AbsoluteUri, replace: true);
+        BrowserNavigation.NavigateTo(target.AbsoluteUri, new NavigationOptions { ReplaceHistoryEntry = true, HistoryEntryState = settingsFrom });
     }
 }

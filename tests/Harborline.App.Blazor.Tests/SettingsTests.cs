@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Bunit;
+using Bunit.TestDoubles;
 using Harborline.App.Blazor.ReferenceHost;
 using Harborline.App.Blazor.ReferenceHost.Admin.Authorization;
 using Harborline.App.Blazor.ReferenceHost.Blocks;
@@ -90,6 +91,21 @@ public sealed class SettingsTests : BunitContext
         await shell.InvokeAsync(() => shell.Instance.EscapeByKey());
         Assert.Equal("/tasks", Path());
         Assert.Equal(["Tasks"], Crumbs(shell));
+    }
+
+    [Fact]
+    public async Task Back_to_Settings_after_closing_it_still_closes_to_the_page_it_opened_from()
+    {
+        var shell = RenderShell("http://localhost/tasks");
+        var navigation = Services.GetRequiredService<BunitNavigationManager>();
+        await shell.InvokeAsync(() => shell.Instance.OpenSettingsByKey());
+        var settingsEntry = navigation.History.First(entry => entry.Uri.EndsWith("/settings/profile", StringComparison.Ordinal));
+        shell.Find("[data-pane='banner'] button[aria-label='Close settings']").Click();
+        Assert.Equal("/tasks", Path());
+        // Back: the browser restores the Settings entry with the state it was pushed with.
+        navigation.NavigateTo("http://localhost/settings/profile", new NavigationOptions { HistoryEntryState = settingsEntry.Options.HistoryEntryState });
+        await shell.InvokeAsync(() => shell.Instance.EscapeByKey());
+        Assert.Equal("/tasks", Path());
     }
 
     [Fact]

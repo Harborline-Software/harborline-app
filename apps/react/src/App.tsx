@@ -385,20 +385,24 @@ export function App() {
   const settingsFrom = useRef<string | null>(null)
   const go = useCallback((href: string) => {
     // Opening Settings remembers the page it opened from; closing goes back there (the prototype's setFrom and closeSettings).
-    if (href.startsWith('/settings') && !window.location.pathname.startsWith('/settings')) settingsFrom.current = window.location.pathname
+    // The Settings entry carries that page, so Back to Settings still closes there; a direct visit closes to /.
+    const here = window.location.pathname
+    settingsFrom.current = !href.startsWith('/settings') ? null : here.startsWith('/settings') ? settingsFrom.current : here
     const parameters = new URLSearchParams(window.location.search)
     parameters.delete('selected')
     const query = parameters.toString()
-    window.history.pushState(null, '', `${href}${query ? `?${query}` : ''}`)
+    window.history.pushState(settingsFrom.current ? { settingsFrom: settingsFrom.current } : null, '', `${href}${query ? `?${query}` : ''}`)
     setRoute(parseRoute(href))
     setSelectedRowId(null)
     setSelectedDefinition(null)
   }, [])
   const navigate = useCallback((id: string) => go(destinationHref(id)), [go])
-  const closeSettings = useCallback(() => { const back = settingsFrom.current ?? '/'; settingsFrom.current = null; go(back) }, [go])
+  const closeSettings = useCallback(() => go(settingsFrom.current ?? '/'), [go])
   useEffect(() => {
     const restore = () => {
       const parameters = new URLSearchParams(window.location.search)
+      const state: unknown = window.history.state
+      settingsFrom.current = window.location.pathname.startsWith('/settings') && typeof state === 'object' && state !== null && typeof (state as { settingsFrom?: unknown }).settingsFrom === 'string' ? (state as { settingsFrom: string }).settingsFrom : null
       setRoute(parseRoute(window.location.pathname))
       setSelectedRowId(parameters.get('selected'))
       setOpenPanelIds(parameters.get('panels')?.split(',').filter(Boolean) ?? [])

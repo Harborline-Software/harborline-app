@@ -80,6 +80,16 @@ public sealed class ShellPaneTests : BunitContext
     }
 
     [Fact]
+    public void A_default_open_panel_stays_open_after_the_first_rail_navigation()
+    {
+        var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
+        shell.WaitForElement("[data-panel-id='notes']");
+        shell.FindAll("[data-pane='navigation'] a").Last().Click();
+        Assert.Matches("[?&]panels=notes(&|$)", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.NotNull(shell.Find("[data-pane='end-panel'] [data-panel-id='notes']"));
+    }
+
+    [Fact]
     public void A_viewport_module_that_fails_leaves_the_shell_running_with_the_end_panel_docked()
     {
         Services.AddHarborlineUiAdapters();

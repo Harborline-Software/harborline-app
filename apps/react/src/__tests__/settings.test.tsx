@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { FormSection, ProfileCard, SettingsBar, SettingsNav, settingsIcon } from '../blocks/Settings'
 
@@ -80,6 +80,19 @@ it('closes back to the page it opened from, with the close button or Escape', as
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(window.location.pathname).toBe('/tasks')
   expect(crumbs(container)).toEqual(['Tasks'])
+})
+
+it('closes back to the page it opened from after Back returns to Settings', async () => {
+  const { container } = await renderApp('/tasks')
+  fireEvent.keyDown(window, { key: ',', ctrlKey: true })
+  const settingsState = window.history.state
+  fireEvent.click(within(pane(container, 'banner')!).getByRole('button', { name: 'Close settings' }))
+  expect(window.location.pathname).toBe('/tasks')
+  // Back: the browser restores the Settings entry with the state it was pushed with.
+  window.history.pushState(settingsState, '', '/settings/profile')
+  await act(async () => { window.dispatchEvent(new PopStateEvent('popstate', { state: settingsState })) })
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(window.location.pathname).toBe('/tasks')
 })
 
 it('draws Your profile from the account fixture: name, role, organization, hours, Out of office and Pilot', async () => {
