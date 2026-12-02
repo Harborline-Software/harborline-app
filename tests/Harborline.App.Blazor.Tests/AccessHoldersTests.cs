@@ -30,11 +30,12 @@ public sealed class AccessHoldersTests(ITestOutputHelper output) : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         var result = Render<Shell>();
         result.WaitForAssertion(() => Assert.Contains("Access", result.Markup, StringComparison.Ordinal));
-        result.Find("a[href='/workspaces/access']").Click();
-        result.FindAll("a").Single(link => link.TextContent.Trim() == "Access").Click();
-        var item = result.Find("a[href='/workspaces/access.holders']");
+        // The live declaration may carry more than one workspace; the switcher only appears then.
+        if (result.FindAll("[data-switcher]").Count > 0) result.SelectWorkspace("Access");
+        var item = result.Find("[data-pane='navigation'] a[href='/workspaces/access.holders']");
         Assert.Equal("Holders", item.TextContent.Trim());
         item.Click();
+        Assert.Equal("Harborline / Access / Holders", result.Find(".happ-breadcrumb").TextContent.Trim());
         return result;
     }
     [Fact]

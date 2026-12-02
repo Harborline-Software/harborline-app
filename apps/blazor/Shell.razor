@@ -10,58 +10,70 @@
 @using Microsoft.AspNetCore.WebUtilities
 @inject IPackNavigationClient PackNavigationClient
 @inject NavigationManager BrowserNavigation
-@implements IDisposable
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
-@* Composed from the platform's hlp.ui.app-shell module rather than hand-written chrome. This
-   lives in its own component because it must be INTERACTIVE: the shell resolves railCapable from
-   a JS media-query subscription after first render, so under static server rendering the rail
-   never appears at all. App.razor is the document and cannot itself carry a render mode.
+@* Composed from the platform's hlp.ui.app-shell rev7 module (HarborlineAppShellRev7) rather than
+   hand-written chrome. This lives in its own component because it must be INTERACTIVE: the rail,
+   the workspace switcher, the panel toggles and the End panel's Close all answer clicks, so under
+   static server rendering none of them would respond. App.razor is the document and cannot itself
+   carry a render mode.
 
    Navigation is ACTIVATION-DRIVEN, not href-driven, and deliberately mirrors
-   apps/react/src/App.tsx exactly: same workspace, same item ids, same labels, same body response
-   to selection, same Pilot-panel placeholder behind the header sparkle action. Two lanes of one
-   app must not disagree about whether navigation routes or activates. *@
-@if (navigationError is not null)
+   apps/react/src/App.tsx exactly: the same rev7 panes (Navigation, Banner, Main, End panel), same
+   workspace, same item ids, same labels, same body response to selection, same Pilot panel behind
+   its Banner toggle. Two lanes of one app must not disagree about whether navigation routes or
+   activates. The End panel overlays Main when the window is too narrow to dock it, by the same rev7
+   geometry React resolves from window.innerWidth; wwwroot/viewport.js reports the width and each resize. *@
+@if ((navigationError ?? NavigationRefusal) is { } navigationAlert)
 {
-    <section role="alert"><p>@navigationError</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
+    <section role="alert"><p>@navigationAlert</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
 }
-<HarborlineAppShell @key="@(packNavigation is not null)" ShellId="harborline-app"
-                  BrandText="Harborline"
-                  Navigation="@(packNavigation ?? Navigation)"
-                  NavigationState="@NavigationState"
-                  ResolveLabel="@ResolveLabel"
-                  RoleVocabulary="@roleVocabulary"
-                  HeldRoles="@HeldRoles"
-                  DefaultActiveWorkspaceId="@ActiveWorkspace?.Id"
-                  ActiveItemId="@activeItemId"
-                  Navigated="@NavigateAsync"
-                  InspectorCommand="@OpenInspectorAsync"
-                  PageHeader="@PageHeaderFragment"
-                  OpenPanelIds="@OpenPanelIds"
-                  OpenPanelIdsChanged="@SetOpenPanelIdsAsync"
-                  PanelToolbar="@PanelToolbar"
-                  PanelContent="@PanelContent">
+<HarborlineAppShellRev7 ShellId="harborline-app" EndPanelOverlay="@(endPanelOverlay == true)"
+                        EndPanel="@(OpenPanels.Count > 0 && endPanelOverlay is not null ? EndPanelFragment : null)">
+    <Navigation>
+        <span class="hl-app-shell__wordmark">Harborline</span>
+        @if (NavigationModel.Workspaces.Count > 1)
+        {
+            <HarborlineScopeSwitcher SwitcherId="workspace" ShellId="harborline-app" ScopeLabel="Workspaces"
+                                     Options="@NavigationModel.Workspaces.Select(workspace => new ShellScopeOption(workspace.Id, workspace.Label)).ToArray()"
+                                     ActiveId="@ActiveWorkspaceModel?.Id" ActiveIdChanged="@SetWorkspace" />
+        }
+        @if (ActiveWorkspaceModel is { } workspace)
+        {
+            <HarborlineShellRail Workspace="@workspace" ActiveItemId="@activeItemId" PinnedItemIds="@pinnedItemIds"
+                                 PinCap="@AppShellRev7Layout.PinnedRailItemsDefaultMax" Navigated="@NavigateAsync" PinToggled="@TogglePin" />
+        }
+    </Navigation>
+    <Banner>
+        <nav aria-label="Breadcrumb" class="happ-breadcrumb">Harborline / @(ContentWorkspaceLabel is { } label ? $"{label} / " : "")@ActiveLabel</nav>
+        @foreach (var panel in NavigationModel.Panels)
+        {
+            <button type="button" aria-pressed="@(openPanelIds.Contains(panel.Id) ? "true" : "false")" @onclick="() => TogglePanelAsync(panel.Id)">@PanelLabel(panel)</button>
+        }
+    </Banner>
+    <Main>
     @if (activeItemId == "access.holders")
     {
-        <main class="happ-page"><AccessHoldersPage /></main>
+        <div class="happ-page"><AccessHoldersPage /></div>
     }
     else if (activeItemId == ConfigurationItemId)
     {
-        <main class="happ-page"><ConfigurationActivationPage /></main>
+        <div class="happ-page"><ConfigurationActivationPage /></div>
     }
     else if (activeItemId == ProposalItemId)
     {
-        <main class="happ-page"><ConfigurationProposalPage ProposalId="@proposalId" /></main>
+        <div class="happ-page"><ConfigurationProposalPage ProposalId="@proposalId" /></div>
     }
     else if (activeItemId == "admin-authorization")
     {
-        <main class="happ-page">
+        <div class="happ-page">
             <AuthorizationAdminPage />
-        </main>
+        </div>
     }
     else if (WorkshopItemIds(packNavigation).Contains(activeItemId))
     {
-        <main class="happ-page"><h1>@ActiveLabel</h1>
+        <div class="happ-page"><h1>@ActiveLabel</h1>
             @if (activeItemId == "views" && surface == "platform.editor.views")
             {
                 <ViewAuthoringPage />
@@ -70,16 +82,17 @@
             {
                 <SeededListPage ItemId="@activeItemId" ViewId="@(surface is null || surface == "platform.editor.views" ? null : $"platform.{surface}.{activeItemId}")" SelectedRowId="@selectedRowId" RowActivated="@SelectDefinitionAsync" SelectionRestored="@(row => selectedDefinition = row)" />
             }
-        </main>
+        </div>
     }
     else
     {
-        <main class="happ-page">
+        <div class="happ-page">
             <h1>@ActiveLabel</h1>
             <p>@ActiveDescription</p>
-        </main>
+        </div>
     }
-</HarborlineAppShell>
+    </Main>
+</HarborlineAppShellRev7>
 
 @code {
     /// <summary>T-657. The api's navigation item id for the governed configuration activation surface.</summary>
@@ -138,6 +151,8 @@
 
     private string activeItemId = "assets";
     private IReadOnlyList<string> openPanelIds = [];
+    private string? workspaceId;
+    private IReadOnlyList<string> pinnedItemIds = [];
     private string? selectedRowId;
     private string? surface;
     // T-668. The entry addresses this install's one working proposed change, named by the entry's own
@@ -151,6 +166,11 @@
     private RoleVocabulary roleVocabulary = RoleVocabulary.FromApi([]);
     private static readonly HeldRoleSet HeldRoles = new([]);
     private static readonly JsonSerializerOptions InspectorJsonOptions = new() { WriteIndented = true };
+    // Null until viewport.js reports the width: React reads window.innerWidth before its first paint, so until
+    // then the End panel is not rendered at all rather than docked and then flipped to an overlay.
+    private bool? endPanelOverlay;
+    private IJSObjectReference? viewportModule;
+    private DotNetObjectReference<Shell>? viewportReference;
 
     private string ActiveLabel => activeItemId switch
     {
@@ -171,35 +191,60 @@
     private PackNavigationWorkspace? ActiveWorkspace => (packNavigation ?? Navigation).SeedWorkspaces
         .FirstOrDefault(workspace => workspace.Groups?.Any(group => group.ItemIds.Contains(activeItemId, StringComparer.Ordinal)) == true);
     private string? ContentWorkspaceLabel => ActiveWorkspace is { } workspace ? ResolveLabel(workspace.LabelKey) : activeItemId == "assets" ? "Portfolio" : null;
-    private RenderFragment PageHeaderFragment => @<nav aria-label="Breadcrumb" class="happ-breadcrumb">Harborline / @(ContentWorkspaceLabel is { } label ? $"{label} / " : "")@ActiveLabel</nav>;
-    private IReadOnlyList<string> OpenPanelIds => openPanelIds;
-    private RenderFragment<PackPanelDeclaration> PanelToolbar => panel => @<span>
-        @if (panel.Id == "inspector")
+    private ShellNavigationViewModel DeclaredNavigationModel => PackNavigationMapper.Map(packNavigation ?? Navigation, ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
+    // A declaration the rev7 shell refuses (a duplicate id, say) is reported in the navigation alert and set aside
+    // when it loads, so the built-in navigation, panels and items stand in for it rather than a throw ending the circuit.
+    private string? NavigationRefusal;
+    private string? Refuse(PackNavigationDeclaration? declaration)
+    {
+        if (declaration is null) return null;
+        try { HarborlineAppShell.ValidateNav(PackNavigationMapper.Map(declaration, ResolveLabel, NavigationState, roleVocabulary, HeldRoles).Workspaces); return null; }
+        catch (InvalidOperationException exception) { return $"Application navigation was refused: {exception.Message}."; }
+    }
+    private ShellNavigationViewModel NavigationModel => DeclaredNavigationModel;
+    // The workspace the person picked in the switcher; otherwise the one owning the active item, otherwise the first.
+    private ShellWorkspaceViewModel? ActiveWorkspaceModel
+    {
+        get
         {
-            <p>@(selectedDefinition is null ? "No selection · follows selection" : $"{DisplayTitle(selectedDefinition)} · follows selection")</p>
+            var workspaces = NavigationModel.Workspaces;
+            return workspaces.FirstOrDefault(workspace => workspace.Id == workspaceId)
+                ?? workspaces.FirstOrDefault(workspace => workspace.Id == ActiveWorkspace?.Id)
+                ?? workspaces.FirstOrDefault();
         }
-    </span>;
-    private RenderFragment<PackPanelDeclaration> PanelContent => panel => @<section class="happ-pilot">
-        @if (panel.Id == "inspector")
+    }
+    private string PanelLabel(PackPanelDeclaration panel) => ResolveLabel(panel.LabelKey ?? $"panels.{panel.Id}");
+    private IReadOnlyList<PackPanelDeclaration> OpenPanels => openPanelIds
+        .Select(id => NavigationModel.Panels.FirstOrDefault(panel => panel.Id == id))
+        .OfType<PackPanelDeclaration>().ToArray();
+    private RenderFragment EndPanelFragment => @<text>
+        @foreach (var panel in OpenPanels)
         {
-            <section aria-label="Definition inspector">
-                @if (selectedDefinition is null)
+            <section aria-label="@PanelLabel(panel)" data-panel-id="@panel.Id">
+                <h2>@PanelLabel(panel)</h2>
+                <button type="button" aria-label="Close @PanelLabel(panel)" @onclick="() => TogglePanelAsync(panel.Id)">Close</button>
+                @if (panel.Id == "inspector")
                 {
-                    <p>Select a Workshop definition to inspect it.</p>
+                    <p>@(selectedDefinition is null ? "No selection · follows selection" : $"{DisplayTitle(selectedDefinition)} · follows selection")</p>
+                    <section aria-label="Definition inspector">
+                        @if (selectedDefinition is null)
+                        {
+                            <p>Select a Workshop definition to inspect it.</p>
+                        }
+                        else
+                        {
+                            <h3>@DisplayTitle(selectedDefinition)</h3>
+                            <pre>@JsonSerializer.Serialize(selectedDefinition.Values, InspectorJsonOptions)</pre>
+                        }
+                    </section>
                 }
                 else
                 {
-                    <h2>@DisplayTitle(selectedDefinition)</h2>
-                    <pre>@JsonSerializer.Serialize(selectedDefinition.Values, InspectorJsonOptions)</pre>
+                    <section class="happ-pilot"><p>@(panel.Id == "pilot" ? $"Pilot sees what you see — Portfolio · {ActiveLabel}." : $"{PanelLabel(panel)}: This application surface is not available in this version.")</p></section>
                 }
             </section>
         }
-        else
-        {
-            <p>@(panel.Id == "pilot" ? $"Pilot sees what you see — Portfolio · {ActiveLabel}." : $"{ResolveLabel(panel.LabelKey ?? panel.Id)}: This application surface is not available in this version.")</p>
-        }
-    </section>;
-
+    </text>;
     private async Task NavigateAsync(ShellNavItem item)
     {
         activeItemId = item.Id;
@@ -209,12 +254,17 @@
         await Task.CompletedTask;
     }
 
-    private async Task SetOpenPanelIdsAsync(IReadOnlyList<string> ids)
+    private async Task TogglePanelAsync(string id)
     {
-        openPanelIds = ids;
+        openPanelIds = openPanelIds.Contains(id, StringComparer.Ordinal) ? openPanelIds.Where(open => open != id).ToArray() : [.. openPanelIds, id];
         ReplaceAddress();
         await Task.CompletedTask;
     }
+
+    private void SetWorkspace(string id) => workspaceId = id;
+
+    private void TogglePin((string Id, bool Pinned) pin) =>
+        pinnedItemIds = pin.Pinned ? [.. pinnedItemIds, pin.Id] : pinnedItemIds.Where(id => id != pin.Id).ToArray();
 
     private async Task OpenInspectorAsync()
     {
@@ -236,7 +286,9 @@
         navigationError = null;
         try
         {
-            packNavigation = await PackNavigationClient.ReadAsync(navigationCancellation.Token);
+            var declared = await PackNavigationClient.ReadAsync(navigationCancellation.Token);
+            NavigationRefusal = Refuse(declared);
+            packNavigation = NavigationRefusal is null ? declared : null;
             var navigation = packNavigation ?? Navigation;
             var address = ReadAddress();
             surface = address.Surface;
@@ -257,10 +309,44 @@
         }
     }
 
-    public void Dispose()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        viewportReference = DotNetObjectReference.Create(this);
+        try
+        {
+            viewportModule = await JS.InvokeAsync<IJSObjectReference>("import", "./viewport.js");
+            await SetViewportWidth(await viewportModule.InvokeAsync<double>("watchWidth", viewportReference));
+        }
+        catch (JSDisconnectedException) { }
+        // Without the width the End panel docks, as it would on a wide window, rather than the circuit ending.
+        catch (JSException) { await SetViewportWidth(double.MaxValue); }
+    }
+
+    /// <summary>The window width, from viewport.js on load and on each resize. The End panel overlays Main where rev7 would not dock it.</summary>
+    [JSInvokable]
+    public async Task SetViewportWidth(double width)
+    {
+        var overlay = !AppShellRev7Layout.Resolve(new(width, PanelOpen: true)).PanelDocked;
+        if (overlay == endPanelOverlay) return;
+        endPanelOverlay = overlay;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
     {
         navigationCancellation.Cancel();
         navigationCancellation.Dispose();
+        if (viewportModule is not null)
+        {
+            try
+            {
+                await viewportModule.InvokeVoidAsync("unwatchWidth");
+                await viewportModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+        viewportReference?.Dispose();
     }
 
     protected override async Task OnInitializedAsync()

@@ -68,7 +68,10 @@ it.skipIf(!liveOrigin)('live shipping host: Access refusal links its real auditI
   const { App } = await import('../App')
   const result = render(<App />)
   await waitFor(() => expect(result.container.textContent).toContain('Access'))
-  await act(async () => screen.getByRole('link', { name: 'Access' }).click())
+  if (screen.queryByRole('button', { name: /Workspaces$/ })) {
+    await act(async () => screen.getByRole('button', { name: /Workspaces$/ }).click())
+    await act(async () => screen.getByRole('menuitemradio', { name: 'Access' }).click())
+  }
   const item = await screen.findByText('access.holders')
   await act(async () => item.closest<HTMLElement>('button, a')!.click())
   const details = (await screen.findByText('Why can I do this?')).closest('details')!
