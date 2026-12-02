@@ -385,7 +385,7 @@ it('refuses a declaration with a duplicate navigation identity in the Retry navi
   expect(panelToggles(view.container).at(-1)).toEqual(['End panel', 'false'])
   expect(railLinks(view.container).map(([href]) => href)).not.toContain('/forms')
   fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
-  expect(window.location.search).not.toMatch(/notes/)
+  expect(window.location.search).toMatch(/[?&]panels=pilot(&|$)/)
 })
 
 // P7: activating a definition opens the Inspector as the current tab, even while another open panel is the current one. The second

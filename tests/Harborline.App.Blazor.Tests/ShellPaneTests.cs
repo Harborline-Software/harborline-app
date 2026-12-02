@@ -76,7 +76,7 @@ public sealed class ShellPaneTests : BunitContext
         Assert.Equal("false", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed"));
         Assert.DoesNotContain(shell.FindAll("[data-pane='navigation'] a"), link => link.GetAttribute("href") == "/forms");
         shell.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
-        Assert.DoesNotContain("notes", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+        Assert.Matches("[?&]panels=pilot(&|$)", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
