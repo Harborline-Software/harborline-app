@@ -2,9 +2,9 @@ import { BlockRegistry, PageScopeContext, bannerPage, campusTaskPage, campusTask
 import { SETTINGS, SettingsContext, settingsSection, type SettingsModel } from './blocks/Settings'
 import { BannerPanesContext, PanelBackContext, PanelTabsContext, type BannerPane, type PanelTabs } from './blocks/NavBar'
 import { BannerTitleContext, type BannerTitleModel, type BannerTrailStep } from './blocks/BannerTitle'
-import { NavRailContext, destinationHref, initials, type NavRailAccount, type NavRailModel } from './blocks/NavRail'
+import { NavRailContext, destinationHref, initials, type NavRailModel } from './blocks/NavRail'
 import { parseRoute, routePath, type Route } from './navigation/route'
-import account from '../../../shared/blocks/account.json'
+import { account as ACCOUNT, switchOrganization } from './blocks/blockData'
 import { AccessHoldersPage } from './admin/authorization/AccessHoldersPage'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { readPackNavigation } from './navigation/packNavigation'
@@ -56,8 +56,6 @@ const PROPOSAL_ITEM_ID = 'configuration.proposal'
 
 const EMPTY_ROLE_VOCABULARY = RoleVocabulary.fromApi([])
 const EMPTY_HELD_ROLES: HeldRoleSet = { roles: [] }
-// The signed-in person and their organizations. No account service exists yet, so this is a fixture shared with Blazor.
-const ACCOUNT: NavRailAccount = account
 
 const NAV_ITEMS = [
   { id: 'assets', label: 'Assets' },
@@ -227,7 +225,7 @@ export function App() {
   const [navigationRefusal, setNavigationRefusal] = useState<string | null>(null)
   const [navigationAttempt, setNavigationAttempt] = useState(0)
   const [roleVocabulary, setRoleVocabulary] = useState(EMPTY_ROLE_VOCABULARY)
-  const [organizationId, setOrganizationId] = useState(ACCOUNT.organizations[0].id)
+  const [organizationId, setOrganizationId] = useState(ACCOUNT.currentOrganizationId)
   const [initialLayout] = useState(readLayout)
   const [paneSizes, setPaneSizes] = useState(initialLayout.sizes)
   const [railLabels, setRailLabels] = useState(initialLayout.railLabels)
@@ -450,7 +448,8 @@ export function App() {
   const rail: NavRailModel = {
     account: ACCOUNT, organizationId, destinations, activeItemId, shown: railShown, phone, admin: adminOffered,
     onNavigate: navigate, onShownChange: setRailShown, onSettings: id => go(`/settings/${id}`),
-    onOrganizationChange: id => { setOrganizationId(id); navigate('home') },
+    // The switch goes through the API, which answers with the organization it set.
+    onOrganizationChange: id => { void switchOrganization(id).then(next => { setOrganizationId(next.currentOrganizationId); navigate('home') }) },
   }
 
   const authorizationClient = authorizationAdminClient

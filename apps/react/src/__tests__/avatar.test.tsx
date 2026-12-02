@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import account from '../../../../shared/blocks/account.json'
+import account from '../../../../tests/fixtures/blocks/account.json'
+import { fixtureRequests } from '../test-fixture-api'
 
 // One avatar for the person everywhere: the rail's account row, the Banner's account button while the rail is hidden, and the
 // account menu's header. After the DES-0008 prototype's .v7-me (avIn: the photo or the initials) with its .v7-medot presence dot.
-// The photo and presence are the account fixture's. Mirrors AvatarTests in the Blazor lane.
+// The photo and presence are the account's, as the API mock node serves it (tests/fixtures/blocks/account.json). Mirrors AvatarTests in the Blazor lane.
 const PHOTO = '/avatars/faces/photo-1611432579699-484f7990b127.webp'
 const railAvatar = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-pane="navigation"] .happ-rail__me .happ-av')!
 const bannerAvatar = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-pane="banner"] .happ-me .happ-av')!
@@ -49,8 +50,29 @@ it('shows the initials and the away dot in the organization where the person has
   const { container } = await renderApp()
   fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me')!)
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'Lakeside Property Trust' }))
+  await waitFor(() => expect(railAvatar(container)).toHaveAttribute('data-presence', 'away'))
   expect(railAvatar(container).querySelector('img')).toBeNull()
   expect(railAvatar(container).textContent).toBe('MO')
   expect(railAvatar(container)).toHaveAttribute('data-presence', 'away')
   expect(railAvatar(container).querySelector('.happ-av__dot')).not.toBeNull()
+})
+
+it('switches organization through the API: the account menu sends the switch and draws the organization the API set', async () => {
+  const { container } = await renderApp()
+  fixtureRequests.length = 0
+  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me')!)
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Lakeside Property Trust' }))
+  await waitFor(() => expect(container.querySelector('[data-pane="navigation"] .happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust'))
+  expect(fixtureRequests.map(request => [request.method, request.url, request.body])).toEqual([
+    ['PUT', '/api/local-node/account/current-organization', '{"organizationId":"lakeside"}'],
+  ])
+})
+
+it('opens in the organization the API names as current', async () => {
+  const blocks = await import('../blocks/blockData')
+  const client = blocks.createMockDataClient('', (await import('../test-fixture-api')).fixtureFetch)
+  const data = await client.read()
+  blocks.installBlockData({ ...data, account: { ...data.account, currentOrganizationId: 'lakeside' } }, client)
+  const { container } = await renderApp()
+  expect(container.querySelector('[data-pane="navigation"] .happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust')
 })

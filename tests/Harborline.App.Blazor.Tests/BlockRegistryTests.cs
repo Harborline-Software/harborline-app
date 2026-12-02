@@ -57,7 +57,7 @@ public sealed class BlockRegistryTests : BunitContext
         Assert.Equal("true", view.Find("[role=note]").GetAttribute("data-block-gap"));
     }
     // S1: a pane with nothing in it is still a page of blocks: its empty zone is the surfaces block (the prototype's empty zone,
-    // nav.shortcuts bound to the pane's surfaces), whose renderer draws the platform empty state. Expected values: shared/blocks/empty-pane.json.
+    // nav.shortcuts bound to the pane's surfaces), whose renderer draws the platform empty state. Expected values: tests/fixtures/blocks/pages/empty-pane.json.
     [Fact]
     public void An_empty_pane_is_its_surfaces_block_with_the_empty_state_inside()
     {

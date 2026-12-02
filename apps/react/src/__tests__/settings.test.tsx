@@ -53,7 +53,6 @@ it('swaps the rail for the settings sections, in the prototype groups and order'
   ])
   expect(within(nav).getByRole('link', { name: 'Your profile' })).toHaveAttribute('aria-current', 'page')
   expect(within(nav).getByRole('link', { name: 'Admin settings' })).toHaveAttribute('href', '/admin-authorization')
-  expect(nav).toHaveTextContent('Changes save as you make them.')
   fireEvent.click(within(nav).getByRole('link', { name: 'Security' }))
   expect(window.location.pathname).toBe('/settings/security')
   expect(screen.getByRole('heading', { level: 1, name: 'Security' })).toBeInTheDocument()
@@ -100,6 +99,13 @@ it('closes back to the page it opened from after a reload on Settings', async ()
   await renderApp('/settings/profile', { settingsFrom: '/tasks' })
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(window.location.pathname).toBe('/tasks')
+})
+
+it('makes no saving claim: the API serves no footer while nothing in Settings saves through it', async () => {
+  const { container } = await renderApp('/settings/profile')
+  expect(container.querySelector('nav[aria-label="Settings sections"]')).not.toBeNull()
+  expect(container.querySelector('.happ-setnav__f')).toBeNull()
+  expect(container.querySelector('[data-pane="navigation"]')).not.toHaveTextContent('Changes save')
 })
 
 it('draws Your profile from the account fixture: name, role, organization, hours, Out of office and Pilot', async () => {

@@ -4,6 +4,7 @@ using Harborline.App.Blazor.ReferenceHost;
 using Harborline.App.Blazor.ReferenceHost.Admin.Authorization;
 using Harborline.App.Blazor.ReferenceHost.Admin.Configuration;
 using Harborline.App.Blazor.ReferenceHost.Workshop;
+using Harborline.App.Blazor.ReferenceHost.Blocks;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -71,6 +72,14 @@ else
 }
 
 var app = builder.Build();
+
+// T-1317. The shell's pages, settings catalogue and account come from the API mock node, read once here before any circuit renders.
+// The node that serves the Workshop catalogue serves them too, so this reuses that origin and credential as T-460 does.
+var mockDataHttp = new HttpClient();
+ConfigureNodeClient(mockDataHttp, workshopBaseUrl);
+var mockData = new HttpMockDataClient(mockDataHttp);
+BlockData.Install(await mockData.ReadAsync(), mockData);
+
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();

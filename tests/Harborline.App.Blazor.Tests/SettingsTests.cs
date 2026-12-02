@@ -60,7 +60,9 @@ public sealed class SettingsTests : BunitContext
         ], Nav().QuerySelectorAll("[role=group]").Select(group => (group.GetAttribute("aria-label")!, group.QuerySelectorAll("a").Select(link => link.TextContent).ToArray())));
         Assert.Equal("page", Nav().QuerySelectorAll("a").Single(link => link.TextContent == "Your profile").GetAttribute("aria-current"));
         Assert.Equal("/admin-authorization", Nav().QuerySelectorAll("a").Single(link => link.TextContent == "Admin settings").GetAttribute("href"));
-        Assert.Contains("Changes save as you make them.", Nav().TextContent, StringComparison.Ordinal);
+        // Nothing in Settings saves through the API yet, so the API serves no footer and the sections make no saving claim.
+        Assert.Empty(Nav().QuerySelectorAll(".happ-setnav__f"));
+        Assert.DoesNotContain("Changes save", Nav().TextContent, StringComparison.Ordinal);
         Nav().QuerySelectorAll("a").Single(link => link.TextContent == "Security").Click();
         Assert.Equal("/settings/security", Path());
         Assert.Equal("Security", shell.Find("[data-pane='main'] h1").TextContent);

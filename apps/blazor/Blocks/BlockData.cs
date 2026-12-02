@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
@@ -28,7 +29,8 @@ public sealed record PageScope(string Base, string Title, EventCallback<string> 
 // The nav.rail block's source, the same shape as NavRailModel in apps/react/src/blocks/NavRail.tsx.
 /// <summary>An organization the person belongs to, with their photo (a path under the app root, or none) and presence there: online, away, busy or offline.</summary>
 public sealed record NavRailOrganization(string Id, string Name, string Mark, IReadOnlyList<string>? Workspaces = null, string? Photo = null, string Presence = "online");
-public sealed record NavRailAccount(string Name, string Role, string Initials, string Version, IReadOnlyList<NavRailOrganization> Organizations, NavRailProfile? Profile = null);
+/// <summary>CurrentOrganizationId: the organization the API has current for this session, on the account it serves.</summary>
+public sealed record NavRailAccount(string Name, string Role, string Initials, string Version, IReadOnlyList<NavRailOrganization> Organizations, NavRailProfile? Profile = null, string? CurrentOrganizationId = null);
 /// <summary>The person's working profile (Settings, Your profile): team, site, start date, time zone, hours (HH:MM), working days (0 is Sunday), and what Pilot calls them.</summary>
 public sealed record NavRailProfile(string Team, string Site, string Started, string TimeZone, string From, string To, IReadOnlyList<int> Days, string Call, string Hue);
 public sealed record NavRailDestination(string Id, string Label);
@@ -58,13 +60,14 @@ public sealed record PanelTabs(IReadOnlyList<PanelTab> Tabs, string? Current, IR
 public sealed record NavRailModel(NavRailAccount Account, string OrganizationId, IReadOnlyList<NavRailDestination> Destinations, string ActiveItemId, bool Shown,
     EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> ShownChanged, EventCallback<string> OpenSettings = default, bool Phone = false, bool Admin = false);
 
-// Settings (shared/blocks/settings.json), the same shape as SETTINGS in apps/react/src/blocks/Settings.tsx.
+// The settings catalogue as the API serves it, the same shape as SettingsCatalogue in apps/react/src/blocks/Settings.tsx; Footer is a
+// line under the sections, when the API gives one.
 public sealed record SettingsSection(string Id, string Label, string Icon, string Hue, string? Href = null)
 {
     public string Address => Href ?? $"/settings/{Id}";
 }
 public sealed record SettingsGroup(string Label, IReadOnlyList<string> Sections);
-public sealed record SettingsData(string Label, string Footer, IReadOnlyList<SettingsGroup> Groups, IReadOnlyList<SettingsSection> Sections, IReadOnlyDictionary<string, string> Icons)
+public sealed record SettingsData(string Label, string? Footer, IReadOnlyList<SettingsGroup> Groups, IReadOnlyList<SettingsSection> Sections, IReadOnlyDictionary<string, string> Icons)
 {
     public SettingsSection? Section(string? id) => Sections.FirstOrDefault(section => section.Id == id);
     public string Icon(string name) => Icons.TryGetValue(name, out var d) ? d : Icons["list"];
@@ -75,23 +78,61 @@ public sealed record SettingsModel(string Section, NavRailAccount Account, NavRa
 /// <summary>The chrome a pane's blocks answer to: whether the rail shows, whether Settings is open, and whether the window is a phone's.</summary>
 public sealed record ChromeState(bool RailShown, bool Settings, bool Phone = false);
 
-public static class BlockData
+/// <summary>What the API mock node serves the app: every page it draws by id, the settings catalogue and the account.</summary>
+public sealed record BlockDataSet(IReadOnlyDictionary<string, BlockPage> Pages, SettingsData Settings, NavRailAccount Account);
+
+public interface IMockDataClient
+{
+    Task<BlockDataSet> ReadAsync(CancellationToken cancellationToken = default);
+    /// <summary>Makes an organization current through the API; answers with the account it set.</summary>
+    Task<NavRailAccount> SwitchOrganizationAsync(string organizationId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// The API mock node's block data routes (harborline-api apps/local-node-host/MockData). Mirrors createMockDataClient in
+/// apps/react/src/blocks/blockData.ts.
+/// </summary>
+public sealed class HttpMockDataClient(HttpClient http) : IMockDataClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    /// <summary>Every page the app draws, by id.</summary>
+    public static readonly IReadOnlyList<string> PageIds = ["todo.list", "todo.record", "not-found", "navigation", "banner", "empty-pane", "end-panel",
+        "end-sidebar", "settings-navigation", "settings.profile", "settings.section"];
+
+    public async Task<BlockDataSet> ReadAsync(CancellationToken cancellationToken = default)
+    {
+        var pages = Task.WhenAll(PageIds.Select(id => SendAsync<BlockPage>(HttpMethod.Get, $"pages/{Uri.EscapeDataString(id)}", null, cancellationToken)));
+        var settings = SendAsync<SettingsData>(HttpMethod.Get, "pages/settings", null, cancellationToken);
+        var account = SendAsync<NavRailAccount>(HttpMethod.Get, "account", null, cancellationToken);
+        await Task.WhenAll(pages, settings, account);
+        return new(PageIds.Zip(pages.Result).ToDictionary(pair => pair.First, pair => pair.Second), settings.Result, account.Result);
+    }
+
+    public Task<NavRailAccount> SwitchOrganizationAsync(string organizationId, CancellationToken cancellationToken = default) =>
+        SendAsync<NavRailAccount>(HttpMethod.Put, "account/current-organization", JsonContent.Create(new { organizationId }), cancellationToken);
+
+    private async Task<T> SendAsync<T>(HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, $"api/local-node/{path}") { Content = content };
+        using var response = await http.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException($"{method.Method} /api/local-node/{path} answered {(int)response.StatusCode}", null, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
+            ?? throw new InvalidOperationException($"{method.Method} /api/local-node/{path} answered no body");
+    }
+}
+
+/// <summary>
+/// The block kinds and stylesheets the host ships, and the pages, settings catalogue and account the API mock node serves, installed
+/// once at startup (Program.cs) before any circuit renders. Mirrors apps/react/src/blocks/blockData.ts.
+/// </summary>
+public static class BlockData
+{
     private static Stream Open(string name) => Assembly.GetExecutingAssembly().GetManifestResourceStream($"Harborline.App.Blocks.{name}")
         ?? throw new InvalidOperationException($"Missing block resource: {name}");
-    private static T Read<T>(string name)
-    {
-        using var stream = Open($"{name}.json");
-        return JsonSerializer.Deserialize<T>(stream, JsonOptions)
-            ?? throw new InvalidOperationException($"Invalid block resource: {name}");
-    }
-    public static IReadOnlyList<string> Kinds { get; } = Read<string[]>("kinds");
-    public static BlockPage CampusTasks { get; } = Read<BlockPage>("campus-tasks");
-    /// <summary>A Campus task's record page: its title and its details, over the Campus tasks' records.</summary>
-    public static BlockPage CampusTask { get; } = Read<BlockPage>("campus-task") with { Records = CampusTasks.Records, Trees = CampusTasks.Trees };
-    /// <summary>What an address that names nothing draws: a visible refusal.</summary>
-    public static BlockPage NotFound { get; } = Read<BlockPage>("not-found");
+    private static string ReadText(string name) { using var reader = new StreamReader(Open(name)); return reader.ReadToEnd(); }
+    public static IReadOnlyList<string> Kinds { get; } = JsonSerializer.Deserialize<string[]>(ReadText("kinds.json"))
+        ?? throw new InvalidOperationException("Invalid block resource: kinds");
     /// <summary>The nav.rail block's layout CSS (shared/blocks/nav-rail.css), the same file React imports.</summary>
     public static string RailCss { get; } = ReadText("nav-rail.css");
     /// <summary>The Banner title block's CSS (shared/blocks/banner-title.css), the same file React imports.</summary>
@@ -100,17 +141,60 @@ public static class BlockData
     public static string ListHeadCss { get; } = ReadText("list-head.css");
     /// <summary>The Banner pane switches' CSS (shared/blocks/nav-bar.css), the same file React imports.</summary>
     public static string NavBarCss { get; } = ReadText("nav-bar.css");
-    private static string ReadText(string name) { using var reader = new StreamReader(Open(name)); return reader.ReadToEnd(); }
+    /// <summary>The Settings CSS (shared/blocks/settings.css), the same file React imports.</summary>
+    public static string SettingsCss { get; } = ReadText("settings.css");
+
+    private static IMockDataClient? client;
+
+    /// <summary>Installs what the API served; the host calls it once at startup.</summary>
+    public static void Install(BlockDataSet data, IMockDataClient from)
+    {
+        CampusTasks = data.Pages["todo.list"];
+        CampusTask = data.Pages["todo.record"] with { Records = CampusTasks.Records, Trees = CampusTasks.Trees };
+        NotFound = data.Pages["not-found"];
+        Navigation = data.Pages["navigation"];
+        Banner = data.Pages["banner"];
+        EmptyPane = data.Pages["empty-pane"];
+        EndPanel = data.Pages["end-panel"];
+        EndSidebar = data.Pages["end-sidebar"];
+        SettingsNavigation = data.Pages["settings-navigation"];
+        SettingsProfile = data.Pages["settings.profile"];
+        SettingsPage = data.Pages["settings.section"];
+        Settings = data.Settings;
+        Account = data.Account;
+        client = from;
+    }
+
+    /// <summary>Makes an organization current through the API; answers with the account it set.</summary>
+    public static Task<NavRailAccount> SwitchOrganizationAsync(string organizationId) =>
+        (client ?? throw new InvalidOperationException("No block data is installed.")).SwitchOrganizationAsync(organizationId);
+
+    public static BlockPage CampusTasks { get; private set; } = null!;
+    /// <summary>A Campus task's record page: its title and its details, over the Campus tasks' records.</summary>
+    public static BlockPage CampusTask { get; private set; } = null!;
+    /// <summary>What an address that names nothing draws: a visible refusal.</summary>
+    public static BlockPage NotFound { get; private set; } = null!;
     /// <summary>The Navigation pane's layout: the blocks it holds, drawn by kind like any page.</summary>
-    public static BlockPage Navigation { get; } = Read<BlockPage>("navigation");
+    public static BlockPage Navigation { get; private set; } = null!;
     /// <summary>The Banner's layout: its page title.</summary>
-    public static BlockPage Banner { get; } = Read<BlockPage>("banner");
+    public static BlockPage Banner { get; private set; } = null!;
     /// <summary>The layout of a pane the app has nothing for yet (End sidebar, Bottom panel, an End panel with no declared panel): its empty zone.</summary>
-    public static BlockPage EmptyPane { get; } = Read<BlockPage>("empty-pane");
+    public static BlockPage EmptyPane { get; private set; } = null!;
     /// <summary>The End panel's head: its tab strip (panel.tabs).</summary>
-    public static BlockPage EndPanel { get; } = Read<BlockPage>("end-panel");
+    public static BlockPage EndPanel { get; private set; } = null!;
     /// <summary>The End sidebar's layout: a phone's Back row and its empty zone.</summary>
-    public static BlockPage EndSidebar { get; } = Read<BlockPage>("end-sidebar");
+    public static BlockPage EndSidebar { get; private set; } = null!;
+    /// <summary>The settings sections, their groups, icons and hues.</summary>
+    public static SettingsData Settings { get; private set; } = null!;
+    /// <summary>The Navigation pane's layout while Settings is open: the settings sections.</summary>
+    public static BlockPage SettingsNavigation { get; private set; } = null!;
+    /// <summary>Settings, Your profile: the profile card and the Pilot group.</summary>
+    public static BlockPage SettingsProfile { get; private set; } = null!;
+    /// <summary>A Settings section that is not built yet: its heading and an empty state.</summary>
+    public static BlockPage SettingsPage { get; private set; } = null!;
+    /// <summary>The signed-in person, their organizations and the current one.</summary>
+    public static NavRailAccount Account { get; private set; } = null!;
+
     /// <summary>
     /// A pane's layout with its blocks for this chrome, by options.showWhen: always; settings (only while Settings is open); rail-hidden
     /// (only while the rail is hidden, outside Settings); phone or wide (only at or only above the prototype's 640px phone width, outside
@@ -123,16 +207,4 @@ public static class BlockData
         if (when == "settings" || chrome.Settings) return when == "settings" && chrome.Settings;
         return when switch { "rail-hidden" => !chrome.RailShown, "phone" => chrome.Phone, "wide" => !chrome.Phone, _ => true };
     }).ToArray() };
-    /// <summary>The settings sections, their groups, icons and hues.</summary>
-    public static SettingsData Settings { get; } = Read<SettingsData>("settings");
-    /// <summary>The Navigation pane's layout while Settings is open: the settings sections.</summary>
-    public static BlockPage SettingsNavigation { get; } = Read<BlockPage>("settings-navigation");
-    /// <summary>Settings, Your profile: the profile card and the Pilot group.</summary>
-    public static BlockPage SettingsProfile { get; } = Read<BlockPage>("settings-profile");
-    /// <summary>A Settings section that is not built yet: its heading and an empty state.</summary>
-    public static BlockPage SettingsPage { get; } = Read<BlockPage>("settings-section");
-    /// <summary>The Settings CSS (shared/blocks/settings.css), the same file React imports.</summary>
-    public static string SettingsCss { get; } = ReadText("settings.css");
-    /// <summary>The signed-in person and their organizations. No account service exists yet, so this is a fixture shared with React.</summary>
-    public static NavRailAccount Account { get; } = Read<NavRailAccount>("account");
 }

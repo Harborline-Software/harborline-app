@@ -171,7 +171,7 @@
     private const string NotFoundId = "not-found";
     private const string PendingId = "pending";
     private IReadOnlyList<string> openPanelIds = [];
-    private string organizationId = BlockData.Account.Organizations[0].Id;
+    private string organizationId = BlockData.Account.CurrentOrganizationId ?? BlockData.Account.Organizations[0].Id;
     private bool railLabels = true;
     // The rail switch hides the rail entirely (the prototype's rail-toggle); the handle's drag fold keeps the compact rail.
     private bool railShown = true;
@@ -496,10 +496,11 @@
             </section>
         }
     </text>;
-    private Task ChooseOrganizationAsync(string id)
+    // The switch goes through the API, which answers with the organization it set.
+    private async Task ChooseOrganizationAsync(string id)
     {
-        organizationId = id;
-        return NavigateAsync("home");
+        organizationId = (await BlockData.SwitchOrganizationAsync(id)).CurrentOrganizationId ?? id;
+        await NavigateAsync("home");
     }
 
     private Task NavigateAsync(string id) => GoAsync(NavRail.DestinationHref(id));

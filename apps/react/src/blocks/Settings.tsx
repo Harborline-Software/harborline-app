@@ -1,18 +1,20 @@
 import { IconButton } from '@harborline-software/ui-react'
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import settings from '../../../../shared/blocks/settings.json'
+import { SETTINGS } from './blockData'
 import { Avatar, type NavRailAccount, type NavRailOrganization } from './NavRail'
 import { follow } from './BannerTitle'
 import type { BlockDefinition } from './BlockRegistry'
 import '../../../../shared/blocks/settings.css'
 
 // Settings, after the DES-0008 prototype (app.js setNav, banner.settings, personHero, people.profile, form.section). The sections, their
-// groups, icons and hues are shared/blocks/settings.json; apps/blazor/Blocks/Settings.razor draws the same markup.
+// groups, icons and hues are the API's settings catalogue (blockData.ts); apps/blazor/Blocks/Settings.razor draws the same markup.
 export interface SettingsSection { readonly id: string; readonly label: string; readonly icon: string; readonly hue: string; readonly href?: string }
-export const SETTINGS: {
-  readonly label: string; readonly footer: string; readonly groups: readonly { readonly label: string; readonly sections: readonly string[] }[]
+/** The settings catalogue as the API serves it; footer is a line under the sections, when the API gives one. */
+export interface SettingsCatalogue {
+  readonly label: string; readonly footer?: string; readonly groups: readonly { readonly label: string; readonly sections: readonly string[] }[]
   readonly sections: readonly SettingsSection[]; readonly icons: Readonly<Record<string, string>>
-} = settings
+}
+export { SETTINGS }
 export const settingsSection = (id: string | undefined) => SETTINGS.sections.find(section => section.id === id)
 export const settingsHref = (section: SettingsSection) => section.href ?? `/settings/${section.id}`
 export const settingsIcon = (name: string, size = 16) =>
@@ -60,7 +62,7 @@ export function SettingsNav() {
         {settingsIcon(section.icon)}<span>{section.label}</span>
       </a>)}
     </div>)}
-    <p className="happ-setnav__f">{settingsIcon('check', 14)}{SETTINGS.footer}</p>
+    {SETTINGS.footer ? <p className="happ-setnav__f">{settingsIcon('check', 14)}{SETTINGS.footer}</p> : null}
   </nav>
 }
 

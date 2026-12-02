@@ -29,7 +29,10 @@ else if (Part == "nav" && Model is not null)
                 }
             </div>
         }
-        <p class="happ-setnav__f">@Ic("check", 14)@Data.Footer</p>
+        @if (Data.Footer is { Length: > 0 } footer)
+        {
+            <p class="happ-setnav__f">@Ic("check", 14)@footer</p>
+        }
     </nav>
 }
 else if (Part == "bar" && Model is not null)

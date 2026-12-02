@@ -13,7 +13,8 @@ namespace Harborline.App.Blazor.Tests;
 /// <summary>
 /// One avatar for the person everywhere: the rail's account row, the Banner's account button while the rail is hidden, and the
 /// account menu's header. After the DES-0008 prototype's .v7-me (avIn: the photo or the initials) with its .v7-medot presence dot.
-/// The photo and presence are the account fixture's. Mirrors apps/react/src/__tests__/avatar.test.tsx.
+/// The photo and presence are the account's, as the API mock node serves it (tests/fixtures/blocks/account.json). Mirrors
+/// apps/react/src/__tests__/avatar.test.tsx.
 /// </summary>
 public sealed class AvatarTests : BunitContext
 {
@@ -59,6 +60,24 @@ public sealed class AvatarTests : BunitContext
         Assert.Equal("MO", RailAvatar(shell).TextContent);
         Assert.Equal("away", RailAvatar(shell).GetAttribute("data-presence"));
         Assert.NotNull(RailAvatar(shell).QuerySelector(".happ-av__dot"));
+    }
+
+    [Fact]
+    public void Switching_organization_goes_through_the_API_and_draws_the_organization_it_set()
+    {
+        var shell = RenderShell();
+        Choose(shell, "Lakeside Property Trust");
+        shell.WaitForAssertion(() => Assert.Equal("Lakeside Property Trust", shell.Find("[data-pane='navigation'] .happ-rail__tenant").TextContent.Trim()));
+        Choose(shell, "Meridian Campus Group");
+        shell.WaitForAssertion(() => Assert.Equal("Meridian Campus Group", shell.Find("[data-pane='navigation'] .happ-rail__tenant").TextContent.Trim()));
+        // Only this test switches back to Meridian, so its request is this test's.
+        Assert.Contains(new FixtureApi.Request("PUT", "http://node.test/api/local-node/account/current-organization", """{"organizationId":"meridian"}"""), FixtureApi.Shared.Requests);
+    }
+
+    private static void Choose(IRenderedComponent<Shell> shell, string organization)
+    {
+        shell.Find("[data-pane='navigation'] .happ-rail__me").Click();
+        shell.FindAll("[role='menuitemradio']").Single(option => option.TextContent == organization).Click();
     }
 
     private IRenderedComponent<Shell> RenderShell()

@@ -1,14 +1,23 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { EmptyState } from '@harborline-software/ui-react'
 
 // The platform stylesheet is a package export ("./style.css"). Importing it here - rather than
 // copying rules into this app - is what keeps the two lanes visually identical.
 import '@harborline-software/ui-react/style.css'
 
 import { App } from './App'
+import { createMockDataClient, installBlockData } from './blocks/blockData'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// The pages, the settings catalogue and the account come from the API mock node; the shell draws once they are installed.
+// The dev server proxies /api/local-node to the node (vite.config.ts); a built bundle calls the configured origin.
+const root = createRoot(document.getElementById('root')!)
+const client = createMockDataClient(import.meta.env.DEV ? '' : import.meta.env.VITE_AUTHORIZATION_API_ORIGIN ?? '')
+client.read().then(
+  data => {
+    installBlockData(data, client)
+    root.render(<StrictMode><App /></StrictMode>)
+  },
+  (error: unknown) => root.render(<EmptyState variant="informational" role="alert" title="The app could not load its pages"
+    description={`${error instanceof Error ? error.message : String(error)}. Start the API node in mock mode, then reload.`} />),
 )
