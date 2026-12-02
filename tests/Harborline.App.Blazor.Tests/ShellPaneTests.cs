@@ -5,6 +5,8 @@ using Harborline.App.Blazor.ReferenceHost.Navigation;
 using Harborline.UIAdapters.Blazor;
 using Harborline.UIAdapters.Blazor.Components.Layout;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using Microsoft.AspNetCore.Components;
 
 namespace Harborline.App.Blazor.Tests;
 
@@ -63,22 +65,59 @@ public sealed class ShellPaneTests : BunitContext
     }
 
     [Fact]
-    public void A_declaration_with_a_duplicate_navigation_identity_is_refused()
+    public void A_declaration_with_a_duplicate_navigation_identity_is_refused_in_the_retry_alert_and_the_built_in_shell_renders()
     {
-        var exception = Assert.Throws<InvalidOperationException>(() => RenderDeclared(Declaration(["forms", "forms"])));
-        Assert.Equal("duplicate-nav-identity", exception.Message);
+        var shell = RenderDeclared(Declaration(["forms", "forms"], PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
+
+        shell.WaitForAssertion(() => Assert.Equal("Application navigation was refused: duplicate-nav-identity.", shell.Find("section[role='alert'] p").TextContent));
+        Assert.Equal("Retry navigation", shell.Find("section[role='alert'] button").TextContent);
+        Assert.Equal(["navigation", "banner", "main"], Panes(shell));
+        // The refused declaration's default-open panel never opens, and its destinations stay off the rail.
+        Assert.Equal("false", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed"));
+        Assert.DoesNotContain(shell.FindAll("[data-pane='navigation'] a"), link => link.GetAttribute("href") == "/forms");
+        shell.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
+        Assert.DoesNotContain("notes", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_viewport_module_that_fails_leaves_the_shell_running_with_the_end_panel_docked()
+    {
+        Services.AddHarborlineUiAdapters();
+        Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
+        Services.AddSingleton<IPackNavigationClient>(new DeclaredNavigation(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)])));
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule("./viewport.js").Setup<double>("watchWidth", _ => true).SetException(new JSException("viewport.js failed"));
+
+        var shell = Render<Shell>();
+
+        shell.WaitForAssertion(() => Assert.Null(shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay")));
+    }
+
+    // T-1311 parity with React, which reads window.innerWidth before its first paint: until viewport.js reports the
+    // width, an open End panel is not rendered at all, so a narrow window never docks it and then flips it to an overlay.
+    [Fact]
+    public void An_open_end_panel_waits_for_the_window_width_before_it_docks_or_overlays()
+    {
+        var width = JSInterop.SetupModule("./viewport.js").Setup<double>("watchWidth", _ => true);
+        var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]), width: null);
+
+        shell.WaitForAssertion(() => Assert.Equal("true", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed")));
+        Assert.Equal(["navigation", "banner", "main"], Panes(shell));
+
+        width.SetResult(480);
+        shell.WaitForAssertion(() => Assert.Equal("true", shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay")));
     }
 
     private static PackNavigationDeclaration Declaration(string[]? itemIds = null, IReadOnlyList<PackPanelDeclaration>? PanelSet = null) =>
         new([new("workshop", "workshop.workspace", Groups: [new("definitions", "workshop.definitions", itemIds ?? ["forms"])])], PanelSet: PanelSet);
 
-    private IRenderedComponent<Shell> RenderDeclared(PackNavigationDeclaration declaration, double width = 1280)
+    private IRenderedComponent<Shell> RenderDeclared(PackNavigationDeclaration declaration, double? width = 1280)
     {
         Services.AddHarborlineUiAdapters();
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new DeclaredNavigation(declaration));
         JSInterop.Mode = JSRuntimeMode.Loose;
-        JSInterop.SetupViewport(width);
+        if (width is { } known) JSInterop.SetupViewport(known);
         return Render<Shell>();
     }
 

@@ -173,6 +173,16 @@ function readChromeAddress(): ChromeAddress {
   }
 }
 
+// The rev7 shell throws on a declaration it cannot draw (a duplicate id, say); the code becomes the navigation alert.
+function refuseNavigation(declaration: PackNavigationDeclaration): string | null {
+  try {
+    validateNav(mapPackNavigationDeclaration(withCampusTasks(declaration), { resolveLabel, state: NAVIGATION_STATE, roleVocabulary: EMPTY_ROLE_VOCABULARY, heldRoles: EMPTY_HELD_ROLES }).workspaces)
+    return null
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}
+
 function declaredItemIds(navigation: PackNavigationDeclaration): readonly string[] {
   return navigation.seedWorkspaces.flatMap(workspace => (workspace.groups ?? []).flatMap(group => group.itemIds))
 }
@@ -209,6 +219,7 @@ export function App() {
   const [selectedDefinition, setSelectedDefinition] = useState<ViewRuntimeRow | null>(null)
   const [packNavigation, setPackNavigation] = useState<PackNavigationDeclaration | null>(null)
   const [navigationError, setNavigationError] = useState<string | null>(null)
+  const [navigationRefusal, setNavigationRefusal] = useState<string | null>(null)
   const [navigationAttempt, setNavigationAttempt] = useState(0)
   const [roleVocabulary, setRoleVocabulary] = useState(EMPTY_ROLE_VOCABULARY)
   const [organizationId, setOrganizationId] = useState(ACCOUNT.organizations[0].id)
@@ -239,7 +250,6 @@ export function App() {
   const activeItemId = route.page === 'home' ? 'home' : route.page !== 'not-found' && !missing ? route.dest : 'not-found'
   const body = BODY[activeItemId] ?? { title: resolveLabel(`workshop.${activeItemId}`), description: 'Definitions supplied by the active platform pack.' }
   const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(withCampusTasks(packNavigation ?? NAVIGATION), { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
-  validateNav(workspaces)
   // The rail lists the current organization's destinations as one flat list: every item of every workspace it holds.
   const railWorkspaceIds = ACCOUNT.organizations.find(org => org.id === organizationId)?.workspaces
   const destinations = workspaces.filter(workspace => !railWorkspaceIds || railWorkspaceIds.includes(workspace.id))
@@ -254,8 +264,11 @@ export function App() {
     setNavigationError(null)
     void readPackNavigation(abort.signal).then(declaration => {
       if (abort.signal.aborted) return
-      setPackNavigation(declaration)
-      const navigation = withCampusTasks(declaration ?? NAVIGATION)
+      // A refused declaration is set aside here, so its panels and items never reach the address.
+      const refusal = declaration ? refuseNavigation(declaration) : null
+      setNavigationRefusal(refusal)
+      setPackNavigation(refusal ? null : declaration)
+      const navigation = withCampusTasks((refusal ? null : declaration) ?? NAVIGATION)
       const panelIds = new Set(navigation.panelSet?.map(panel => panel.id) ?? [])
       setOpenPanelIds(current => initialAddress.hasPanelState
         ? current.filter(id => panelIds.has(id))
@@ -430,7 +443,7 @@ export function App() {
 
   return (
     <AuthorizationAdminClientProvider client={authorizationClient}>
-      {navigationError && <section role="alert"><p>{navigationError}</p><button type="button" onClick={() => setNavigationAttempt(value => value + 1)}>Retry navigation</button></section>}
+      {(navigationError ?? navigationRefusal) && <section role="alert"><p>{navigationError ?? `Application navigation was refused: ${navigationRefusal}.`}</p><button type="button" onClick={() => setNavigationAttempt(value => value + 1)}>Retry navigation</button></section>}
       <AppShellRev7
         shellId="harborline-app"
         // The frame fills its container, and #root has no height of its own: hold the shell to the viewport so Main scrolls

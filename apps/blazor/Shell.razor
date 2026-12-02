@@ -26,19 +26,18 @@
    Banner's End panel switch. Navigation pushes an entry; Back and Forward come back through
    LocationChanged; the panels and selection stay in the query and replace the current entry. The End panel overlays Main when the window is too narrow to dock it, by the same rev7
    geometry React resolves from window.innerWidth; wwwroot/viewport.js reports the width and each resize. *@
-@if (navigationError is not null)
+@if ((navigationError ?? NavigationRefusal) is { } navigationAlert)
 {
-    <section role="alert"><p>@navigationError</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
+    <section role="alert"><p>@navigationAlert</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
 }
-@{ HarborlineAppShell.ValidateNav(NavigationModel.Workspaces); }
 @* Style: the frame fills its container, which has no height of its own; hold it to the viewport so Main scrolls inside it
    and the Bottom panel sits on screen. apps/react/src/App.tsx passes the same. *@
-<HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@endPanelOverlay" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync" RailMode="@(SettingsOpen is null || phone ? AppShellRev7RailMode.Rail : AppShellRev7RailMode.Settings)"
+<HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@(endPanelOverlay == true)" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync" RailMode="@(SettingsOpen is null || phone ? AppShellRev7RailMode.Rail : AppShellRev7RailMode.Settings)"
                         RailWidth="@Size(AppShellRev7ResizablePane.Rail)" PanelWidth="@Size(AppShellRev7ResizablePane.EndPanel)"
                         BottomWidth="@(Size(AppShellRev7ResizablePane.BottomPanel) ?? AppShellRev7Layout.PaneResizeLimits(AppShellRev7ResizablePane.BottomPanel).Default)"
                         OnPaneResize="@ResizePaneAsync"
                         EndSidebar="@(endSidebarOpen && SettingsOpen is null ? EndSidebarFragment : null)" BottomPanel="@(bottomPanelOpen && SettingsOpen is null && !phone ? EmptyPaneFragment : null)"
-                        Navigation="@(SettingsOpen is not null ? (phone ? null : SettingsNavigationFragment) : railShown || phone ? NavigationFragment : null)" EndPanel="@(EndPanelOpen && SettingsOpen is null ? EndPanelFragment : null)">
+                        Navigation="@(SettingsOpen is not null ? (phone ? null : SettingsNavigationFragment) : railShown || phone ? NavigationFragment : null)" EndPanel="@(EndPanelOpen && SettingsOpen is null && endPanelOverlay is not null ? EndPanelFragment : null)">
     <Banner>
         <CascadingValue Value="@RailModel"><CascadingValue Value="@BannerTitle"><CascadingValue Value="@Panes"><CascadingValue Value="@SettingsOpen">
             <BlockRegistry Page="@BlockData.ForChrome(BlockData.Banner, Chrome)" />
@@ -194,7 +193,9 @@
     private RoleVocabulary roleVocabulary = RoleVocabulary.FromApi([]);
     private static readonly HeldRoleSet HeldRoles = new([]);
     private static readonly JsonSerializerOptions InspectorJsonOptions = new() { WriteIndented = true };
-    private bool endPanelOverlay;
+    // Null until viewport.js reports the width: React reads window.innerWidth before its first paint, so until
+    // then the End panel is not rendered at all rather than docked and then flipped to an overlay.
+    private bool? endPanelOverlay;
     private IJSObjectReference? viewportModule;
     private DotNetObjectReference<Shell>? viewportReference;
 
@@ -218,6 +219,15 @@
         : ActiveItemId == "home" ? ""
         : "This application surface is not available in this version.";
 
+    // A declaration the rev7 shell refuses (a duplicate id, say) is reported in the navigation alert and set aside
+    // when it loads, so the built-in navigation, panels and items stand in for it rather than a throw ending the circuit.
+    private string? NavigationRefusal;
+    private string? Refuse(PackNavigationDeclaration? declaration)
+    {
+        if (declaration is null) return null;
+        try { HarborlineAppShell.ValidateNav(PackNavigationMapper.Map(WithCampusTasks(declaration), ResolveLabel, NavigationState, roleVocabulary, HeldRoles).Workspaces); return null; }
+        catch (InvalidOperationException exception) { return $"Application navigation was refused: {exception.Message}."; }
+    }
     // The page the person is on, named as the rail names it; a record page would add the record after its list.
     // Whether the route names something: a declared or built-in destination, a Campus task, or a place some task sits in.
     // A pack-declared destination is unknown until the pack's navigation arrives, so only a settled miss is not found.
@@ -436,7 +446,7 @@
 
     private string PanelLabel(PackPanelDeclaration panel) => ResolveLabel(panel.LabelKey ?? $"panels.{panel.Id}");
     private IReadOnlyList<PackPanelDeclaration> OpenPanels => openPanelIds
-        .Select(id => (packNavigation ?? Navigation).PanelSet?.FirstOrDefault(panel => panel.Id == id))
+        .Select(id => NavigationModel.Panels.FirstOrDefault(panel => panel.Id == id))
         .OfType<PackPanelDeclaration>().ToArray();
     private RenderFragment EndPanelFragment => @<text>
         <CascadingValue Value="@Tabs"><CascadingValue Value="@(new PanelBack(PageName, Tabs.ClosePanel))"><BlockRegistry Page="@BlockData.ForChrome(BlockData.EndPanel, Chrome)" /></CascadingValue></CascadingValue>
@@ -522,7 +532,9 @@
         navigationError = null;
         try
         {
-            packNavigation = await PackNavigationClient.ReadAsync(navigationCancellation.Token);
+            var declared = await PackNavigationClient.ReadAsync(navigationCancellation.Token);
+            NavigationRefusal = Refuse(declared);
+            packNavigation = NavigationRefusal is null ? declared : null;
             var navigation = packNavigation ?? Navigation;
             var address = ReadAddress();
             surface = address.Surface;
@@ -557,6 +569,8 @@
             try { await viewportModule.InvokeVoidAsync("watchKeys", viewportReference); } catch (JSException) { }
         }
         catch (JSDisconnectedException) { }
+        // Without the width the End panel docks, as it would on a wide window, rather than the circuit ending.
+        catch (JSException) { await SetViewportWidth(double.MaxValue); }
     }
 
     /// <summary>The window width, from viewport.js on load and on each resize. The End panel overlays Main where rev7 would not dock it.</summary>
