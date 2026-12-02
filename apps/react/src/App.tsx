@@ -341,13 +341,15 @@ export function App() {
   // The prototype's shortcuts for the pane switches: Ctrl+Shift+B, Ctrl+J and Ctrl+Alt+B.
   const togglePane = useRef(panes.onToggle)
   togglePane.current = panes.onToggle
-  // Ctrl+, opens Settings and Escape closes it (the prototype's Mod+Comma and set-close); the pane switches sleep while it is open.
-  const settingsKeys = useRef({ open: () => {}, close: () => {}, open_: false })
+  // Ctrl+, opens Settings, Ctrl+/ its Help and keyboard shortcuts, and Escape closes it (the prototype's Mod+Comma, its shortcut list's
+  // Ctrl / and set-close); the pane switches sleep while it is open.
+  const settingsKeys = useRef({ open: (_section: string) => {}, close: () => {}, open_: false })
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && settingsKeys.current.open_ && !event.defaultPrevented) { settingsKeys.current.close(); return }
       if (!(event.ctrlKey || event.metaKey)) return
-      if (event.key === ',' && !event.shiftKey && !event.altKey) { event.preventDefault(); settingsKeys.current.open(); return }
+      const section = event.shiftKey || event.altKey ? null : event.key === ',' ? 'profile' : event.key === '/' ? 'shortcuts' : null
+      if (section) { event.preventDefault(); settingsKeys.current.open(section); return }
       if (settingsKeys.current.open_) return
       const key = event.key.toLowerCase()
       const pane: BannerPane | null = key === 'j' && !event.shiftKey && !event.altKey ? 'bottom-panel'
@@ -419,7 +421,7 @@ export function App() {
   const bannerTitle: BannerTitleModel = { trail, initials: railShown && railLabels && !phone ? initials(trail[0].label) : null, tenant: { mark: organization.mark, name: organization.name }, go,
     ...(inSettings && section ? { tile: { icon: SETTINGS.icons[section.icon], hue: section.hue } } : {}) }
   const settingsModel: SettingsModel | null = settingsList || (inSettings && section && !section.href) ? { section: section?.id ?? '', account: ACCOUNT, organization, go, close: closeSettings } : null
-  settingsKeys.current = { open: () => go('/settings/profile'), close: closeSettings, open_: settingsModel !== null }
+  settingsKeys.current = { open: section => go(`/settings/${section}`), close: closeSettings, open_: settingsModel !== null }
   const chrome = { railShown: railShown || phone, settings: settingsModel !== null, phone }
   // On a phone a panel is a push sheet whose Back row names the page under it.
   const pageName = trail[trail.length - 1].label

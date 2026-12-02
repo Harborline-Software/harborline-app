@@ -112,3 +112,20 @@ it('draws the large avatar with the presence ring and dot', async () => {
   expect(avatar.getAttribute('style')).toContain('--av: 120px')
   expect(avatar.querySelector('.happ-av__dot')).not.toBeNull()
 })
+
+// P8: the account menu advertises Ctrl+/ for Help and keyboard shortcuts and Search settings advertises /; both keys do what they say
+// (the prototype's shortcut list: Ctrl / "This list", / "Search settings, while in Settings").
+it('opens Help and keyboard shortcuts with Ctrl+/', async () => {
+  const { container } = await renderApp('/tasks')
+  expect(fireEvent.keyDown(window, { key: '/', ctrlKey: true })).toBe(false)
+  await waitFor(() => expect(window.location.pathname).toBe('/settings/shortcuts'))
+  expect(crumbs(container)).toEqual(['Settings', 'Help'])
+})
+
+it('moves focus to Search settings with /, and leaves / to a field that has focus', async () => {
+  await renderApp('/settings/profile')
+  const search = await screen.findByRole('searchbox', { name: 'Search settings' })
+  expect(fireEvent.keyDown(document.body, { key: '/' })).toBe(false)
+  expect(search).toHaveFocus()
+  expect(fireEvent.keyDown(search, { key: '/' })).toBe(true)
+})

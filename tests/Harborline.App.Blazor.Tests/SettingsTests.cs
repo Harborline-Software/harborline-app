@@ -127,6 +127,36 @@ public sealed class SettingsTests : BunitContext
         Assert.NotNull(avatar.QuerySelector(".happ-av__dot"));
     }
 
+    // P8: the account menu advertises Ctrl+/ for Help and keyboard shortcuts (the prototype's shortcut list: Ctrl / "This list").
+    [Fact]
+    public async Task Ctrl_slash_opens_Help_and_keyboard_shortcuts()
+    {
+        var shell = RenderShell("http://localhost/tasks");
+        await shell.InvokeAsync(() => shell.Instance.OpenShortcutsByKey());
+        Assert.Equal("/settings/shortcuts", Path());
+        Assert.Equal(["Settings", "Help"], Crumbs(shell));
+    }
+
+    // P8: viewport.js routes no pane shortcut while Settings is open, so the Shell tells it when Settings opens and closes.
+    [Fact]
+    public async Task The_Shell_tells_viewport_js_when_Settings_opens_and_closes()
+    {
+        Services.AddHarborlineUiAdapters();
+        Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
+        Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var viewport = JSInterop.SetupModule("./viewport.js");
+        viewport.Setup<double>("watchWidth", _ => true).SetResult(1400);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/tasks");
+        var shell = Render<Shell>();
+        bool[] Sent() => viewport.Invocations["settingsOpen"].Select(call => (bool)call.Arguments[0]!).ToArray();
+        shell.WaitForAssertion(() => Assert.Equal([false], Sent()));
+        await shell.InvokeAsync(() => shell.Instance.OpenSettingsByKey());
+        shell.WaitForAssertion(() => Assert.Equal([false, true], Sent()));
+        await shell.InvokeAsync(() => shell.Instance.EscapeByKey());
+        shell.WaitForAssertion(() => Assert.Equal([false, true, false], Sent()));
+    }
+
     private IRenderedComponent<Shell> RenderShell(string? address = null)
     {
         Services.AddHarborlineUiAdapters();

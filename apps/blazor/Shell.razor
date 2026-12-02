@@ -312,6 +312,14 @@
         await InvokeAsync(StateHasChanged);
     }
 
+    /// <summary>Ctrl+/ from wwwroot/viewport.js: opens Settings, Help and keyboard shortcuts (the prototype's shortcut list: Ctrl / "This list").</summary>
+    [JSInvokable]
+    public async Task OpenShortcutsByKey()
+    {
+        await GoAsync("/settings/shortcuts");
+        await InvokeAsync(StateHasChanged);
+    }
+
     /// <summary>Escape from wwwroot/viewport.js: closes Settings when it is open (the prototype's set-close).</summary>
     [JSInvokable]
     public async Task EscapeByKey()
@@ -560,9 +568,25 @@
         }
     }
 
+    // What viewport.js was last told: while Settings is open it routes no pane shortcut, so the keys stay the browser's, as in React.
+    private bool? keysInSettings;
+    private async Task ReportSettingsAsync()
+    {
+        var open = SettingsOpen is not null;
+        if (viewportModule is null || keysInSettings == open) return;
+        keysInSettings = open;
+        try { await viewportModule.InvokeVoidAsync("settingsOpen", open); }
+        catch (JSException) { } // an older cached viewport.js has no settingsOpen: the pane shortcuts stay as they were
+        catch (JSDisconnectedException) { }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!firstRender)
+        {
+            await ReportSettingsAsync();
+            return;
+        }
         viewportReference = DotNetObjectReference.Create(this);
         try
         {
@@ -571,6 +595,7 @@
             await SetViewportWidth(await viewportModule.InvokeAsync<double>("watchWidth", viewportReference));
             // A browser holding an older cached viewport.js has no watchKeys: the shortcuts wait for its next load, the circuit lives on.
             try { await viewportModule.InvokeVoidAsync("watchKeys", viewportReference); } catch (JSException) { }
+            await ReportSettingsAsync();
         }
         catch (JSDisconnectedException) { }
         // Without the width the End panel docks, as it would on a wide window, rather than the circuit ending.
