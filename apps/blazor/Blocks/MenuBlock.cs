@@ -15,7 +15,7 @@ public abstract class MenuBlock : ComponentBase, IDisposable
     private string? page;
 
     protected bool MenuOpen { get; set; }
-    protected ElementReference MenuTrigger;
+    protected ElementReference MenuTrigger { get; set; }
 
     protected override void OnInitialized()
     {
