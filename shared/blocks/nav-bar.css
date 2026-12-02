@@ -50,7 +50,9 @@
 /* The open panel's body under the strip. */
 [data-pane="end-panel"] > [data-panel-id] { flex: 1; min-block-size: 0; overflow: auto; padding: 12px 16px; }
 
-/* A pane the app has nothing for yet: the platform empty state, centred in the pane. */
+/* A pane the app has nothing for yet: its surfaces block (nav.shortcuts, pane.surfaces) draws the platform empty state, centred in
+   the pane; the block's element lays out as the pane's own child. */
+[data-block-kind="nav.shortcuts"]:has(> .happ-empty-pane) { display: contents; }
 .happ-empty-pane { display: grid; place-items: center; block-size: 100%; min-block-size: 96px; padding: 16px; }
 
 /* panel.back: a phone's push sheet Back row, the prototype's .v7-backrow and .v7-back. */

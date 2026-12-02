@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { BlockRegistry, blockKinds, campusTasksPage } from './BlockRegistry'
+import { BlockRegistry, blockKinds, campusTasksPage, emptyPanePage } from './BlockRegistry'
 
 it('renders a known block and a visible refusal in order', () => {
   const { container } = render(<BlockRegistry page={{ id: 'test', records: [], blocks: [
@@ -55,4 +55,17 @@ it('opens Tasks from the rail', async () => {
   expect(container.querySelector('[data-block-view="list"] > [data-block-kind="layout.list"]')).toBeTruthy()
   expect(container.querySelector('[data-block-id="places"]')?.outerHTML).toBe('<div data-block-id="places" data-block-kind="layout.list"><div class="hl-card" data-hl-variant="outlined" data-hl-padding="md" data-hl-orientation="vertical" data-hl-separators="false"><h2 class="hl-card__title">By place</h2><div class="hl-card__content" data-hl-flex="false" data-hl-padding="md"><p><a href="/tasks/place/loc/North%20Campus">North Campus | 4</a></p><p><a href="/tasks/place/loc/South%20Campus">South Campus | 1</a></p></div></div></div>')
   expect(container.querySelector('[data-pane="navigation"] a[aria-current="page"]')?.textContent).toBe('Tasks')
+})
+
+// S1: a pane with nothing in it is still a page of blocks: its empty zone is the surfaces block (the prototype's empty zone,
+// nav.shortcuts bound to the pane's surfaces), whose renderer draws the platform empty state. Expected values: shared/blocks/empty-pane.json.
+it('draws an empty pane as its surfaces block, the empty state inside the block element', () => {
+  const { container } = render(<BlockRegistry page={emptyPanePage} />)
+  expect(Array.from(container.children, node => [node.getAttribute('data-block-id'), node.getAttribute('data-block-kind')])).toEqual([['surfaces', 'nav.shortcuts']])
+  expect(container.querySelector('[data-block-kind="nav.shortcuts"] .happ-empty-pane')?.textContent).toContain('Nothing here yet')
+})
+
+it('draws an empty view as an empty view element, as Blazor does', () => {
+  const { container } = render(<BlockRegistry page={{ id: 'test', records: [], blocks: [{ id: 'views', kind: 'layout.views', display: { views: [{ id: 'none', label: 'None', blocks: [] }] } }] }} />)
+  expect(container.querySelector('[data-block-view="none"]')?.innerHTML).toBe('')
 })

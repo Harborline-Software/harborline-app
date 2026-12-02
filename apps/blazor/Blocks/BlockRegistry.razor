@@ -3,12 +3,6 @@
 @using Harborline.UIAdapters.Blazor.Components.Feedback
 @using Harborline.UIAdapters.Blazor.Components.Buttons
 
-@* A pane with no blocks draws its empty zone, as the prototype's paneBlocks(pane, x, 'empty') does. *@
-@if (Page.Blocks.Count == 0)
-{
-    <div class="happ-empty-pane"><HarborlineEmptyState Title="Nothing here yet" /></div>
-}
-
 @foreach (var block in Page.Blocks)
 {
     var renderer = BlockData.Kinds.Contains(block.Kind, StringComparer.Ordinal) && Renderers.TryGetValue(block.Kind, out var found) ? found : null;
@@ -57,7 +51,14 @@
         ["people.profile"] = Profile,
         ["form.section"] = Form,
     };
-    private static RenderFragment<BlockDefinition> Shortcuts => block => block.Bind is ["query", "settings.sections"] ? @<Settings Part="nav" /> : @<p role="note">Unsupported nav.shortcuts binding</p>;
+    // nav.shortcuts, by its binding: settings.sections (the Settings sections) and pane.surfaces (a pane's empty zone, as the prototype's
+    // paneBlocks(pane, x, 'empty'): the surfaces it could open; the app has none yet, so the platform empty state). Mirrors BlockRegistry.tsx.
+    private static RenderFragment<BlockDefinition> Shortcuts => block => block.Bind switch
+    {
+        ["query", "settings.sections"] => @<Settings Part="nav" />,
+        ["query", "pane.surfaces"] => @<div class="happ-empty-pane"><HarborlineEmptyState Title="Nothing here yet" /></div>,
+        _ => @<p role="note">Unsupported nav.shortcuts binding</p>,
+    };
     private static RenderFragment<BlockDefinition> Profile => _ => @<Settings Part="profile" />;
     private static RenderFragment<BlockDefinition> Form => block => @<Settings Part="form" Block="@block" />;
     private static RenderFragment<BlockDefinition> Rail => _ => @<NavRail />;

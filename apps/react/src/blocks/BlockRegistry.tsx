@@ -85,9 +85,19 @@ const renderers: Readonly<Record<string, Renderer>> = {
   'nav.rail': () => <NavRail />,
   'banner.title': () => <BannerTitle />,
   'nav.bar': block => <NavBar bind={block.bind} />,
-  'nav.shortcuts': block => block.bind?.join('.') === 'query.settings.sections' ? <SettingsNav /> : <p role="note">Unsupported nav.shortcuts binding</p>,
+  'nav.shortcuts': block => <Shortcuts block={block} />,
   'people.profile': () => <ProfileCard />,
   'form.section': block => <FormSection block={block} />,
+}
+
+// nav.shortcuts, by its binding: settings.sections (the Settings sections) and pane.surfaces (a pane's empty zone, as the prototype's
+// paneBlocks(pane, x, 'empty'): the surfaces it could open; the app has none yet, so the platform empty state).
+function Shortcuts({ block }: { readonly block: BlockDefinition }) {
+  switch (block.bind?.join('.')) {
+    case 'query.settings.sections': return <SettingsNav />
+    case 'query.pane.surfaces': return <div className="happ-empty-pane"><EmptyState variant="informational" title="Nothing here yet" /></div>
+    default: return <p role="note">Unsupported nav.shortcuts binding</p>
+  }
 }
 
 function useScope(page: BlockPage): PageScope {
@@ -188,7 +198,5 @@ function Blocks({ blocks, page }: { readonly blocks: readonly BlockDefinition[];
 
 export function BlockRegistry({ page }: { readonly page: BlockPage }) {
   const view = useState<string>()
-  // A pane with no blocks draws its empty zone, as the prototype's paneBlocks(pane, x, 'empty') does.
-  if (page.blocks.length === 0) return <div className="happ-empty-pane"><EmptyState variant="informational" title="Nothing here yet" /></div>
   return <ViewContext.Provider value={view}><Blocks blocks={page.blocks} page={page} /></ViewContext.Provider>
 }

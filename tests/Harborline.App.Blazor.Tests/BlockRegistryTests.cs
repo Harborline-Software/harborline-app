@@ -56,6 +56,23 @@ public sealed class BlockRegistryTests : BunitContext
         Assert.Contains("view_definition.kind_unknown: No renderer for block kind not.registered", view.Find("[role=note]").TextContent);
         Assert.Equal("true", view.Find("[role=note]").GetAttribute("data-block-gap"));
     }
+    // S1: a pane with nothing in it is still a page of blocks: its empty zone is the surfaces block (the prototype's empty zone,
+    // nav.shortcuts bound to the pane's surfaces), whose renderer draws the platform empty state. Expected values: shared/blocks/empty-pane.json.
+    [Fact]
+    public void An_empty_pane_is_its_surfaces_block_with_the_empty_state_inside()
+    {
+        var view = Render<BlockRegistry>(p => p.Add(x => x.Page, BlockData.EmptyPane));
+        var blocks = view.Nodes.OfType<AngleSharp.Dom.IElement>().ToArray();
+        Assert.Equal([("surfaces", "nav.shortcuts")], blocks.Select(x => (x.GetAttribute("data-block-id"), x.GetAttribute("data-block-kind"))));
+        Assert.Contains("Nothing here yet", view.Find("[data-block-kind='nav.shortcuts'] .happ-empty-pane").TextContent);
+    }
+    [Fact]
+    public void An_empty_view_is_an_empty_view_element_as_in_React()
+    {
+        var page = new BlockPage("test", [new("views", "layout.views", Display: new BlockDisplay([new("none", "None", [])]))], []);
+        var view = Render<BlockRegistry>(p => p.Add(x => x.Page, page));
+        Assert.Equal(string.Empty, view.Find("[data-block-view=none]").InnerHtml.Trim());
+    }
     [Fact]
     public void Reads_prototype_kind_catalogue()
     {
