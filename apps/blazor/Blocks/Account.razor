@@ -41,7 +41,10 @@ else
                 }
                 @Item("Your profile", onClick: Settings("profile"))
                 @Item("Settings", kbd: "Ctrl ,", onClick: Settings("profile"))
-                @Item("Admin settings", onClick: () => { MenuOpen = false; return Rail.Navigate.InvokeAsync("admin-authorization"); })
+                @if (Rail.Admin)
+                {
+                    @Item("Admin settings", onClick: () => { MenuOpen = false; return Rail.Navigate.InvokeAsync("admin-authorization"); })
+                }
                 @Item("Help and keyboard shortcuts", kbd: "Ctrl /", onClick: Settings("shortcuts"))
                 @Item("About", Rail.Account.Version, onClick: Settings("about"))
                 <HarborlineSeparator Decorative="false" />

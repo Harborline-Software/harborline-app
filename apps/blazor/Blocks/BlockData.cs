@@ -54,8 +54,9 @@ public sealed record PanelTabs(IReadOnlyList<PanelTab> Tabs, string? Current, IR
 /// <summary>The rail's source; Shown is whether the rail is shown (hidden, the Banner carries its controls).</summary>
 /// <summary>OpenSettings opens a Settings section (the account menu's Your profile, Settings, Help and About).</summary>
 /// <summary>Phone: a phone's window (640px or narrower), where the rail is the prototype's bottom tab bar.</summary>
+/// <summary>Admin: whether the active navigation offers admin-authorization; the account menu offers Admin settings only then.</summary>
 public sealed record NavRailModel(NavRailAccount Account, string OrganizationId, IReadOnlyList<NavRailDestination> Destinations, string ActiveItemId, bool Shown,
-    EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> ShownChanged, EventCallback<string> OpenSettings = default, bool Phone = false);
+    EventCallback<string> Navigate, EventCallback<string> OrganizationChanged, EventCallback<bool> ShownChanged, EventCallback<string> OpenSettings = default, bool Phone = false, bool Admin = false);
 
 // Settings (shared/blocks/settings.json), the same shape as SETTINGS in apps/react/src/blocks/Settings.tsx.
 public sealed record SettingsSection(string Id, string Label, string Icon, string Hue, string? Href = null)
@@ -69,7 +70,8 @@ public sealed record SettingsData(string Label, string Footer, IReadOnlyList<Set
     public string Icon(string name) => Icons.TryGetValue(name, out var d) ? d : Icons["list"];
 }
 /// <summary>The open section, the person and their organization, and where a link or the close goes. The Shell supplies it while Settings is open.</summary>
-public sealed record SettingsModel(string Section, NavRailAccount Account, NavRailOrganization Organization, EventCallback<string> Go, EventCallback Close);
+/// <summary>Admin: whether the active navigation offers admin-authorization; the Admin settings section shows only then.</summary>
+public sealed record SettingsModel(string Section, NavRailAccount Account, NavRailOrganization Organization, EventCallback<string> Go, EventCallback Close, bool Admin = false);
 /// <summary>The chrome a pane's blocks answer to: whether the rail shows, whether Settings is open, and whether the window is a phone's.</summary>
 public sealed record ChromeState(bool RailShown, bool Settings, bool Phone = false);
 

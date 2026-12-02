@@ -19,7 +19,7 @@ else if (Part == "nav" && Model is not null)
         <div class="happ-setq">@Ic("search")<input type="search" aria-label="Search settings" placeholder="Search settings" autocomplete="off" aria-keyshortcuts="/" value="@query" @oninput="args => query = args.Value?.ToString() ?? string.Empty" /><kbd class="happ-rail__kbd" aria-hidden="true">/</kbd></div>
         @foreach (var group in Data.Groups)
         {
-            var sections = group.Sections.Select(Data.Section).OfType<SettingsSection>().Where(section => words.All(word => section.Label.Contains(word, StringComparison.OrdinalIgnoreCase))).ToArray();
+            var sections = group.Sections.Select(Data.Section).OfType<SettingsSection>().Where(section => section.Id != "admin" || Model.Admin).Where(section => words.All(word => section.Label.Contains(word, StringComparison.OrdinalIgnoreCase))).ToArray();
             if (sections.Length == 0) continue;
             <div @key="group.Label" class="happ-setng" role="group" aria-label="@group.Label">
                 <p class="happ-setng__h" aria-hidden="true">@group.Label</p>

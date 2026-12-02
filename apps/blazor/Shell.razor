@@ -250,11 +250,14 @@
     {
         _ when InSettings => SettingsList || OpenSection is not null,
         ShellRoute.Home => true,
-        ShellRoute.List list => list.Dest is "tasks" || NavigationItems.Any(item => item.Id == list.Dest) || DeclaredItemIds(WithCampusTasks(packNavigation ?? Navigation)).Contains(list.Dest, StringComparer.Ordinal),
+        ShellRoute.List list => list.Dest is "tasks" or "assets" or "run-report" || Offers(list.Dest),
         ShellRoute.Record record => record.Dest == "tasks" && BlockData.CampusTasks.Records.Any(task => task.Id == record.Id),
         ShellRoute.Place place => place.Dest == "tasks" && BlockData.CampusTasks.Records.Any(task => place.Keys.Select((key, index) => (key, index)).All(pair => task.On(place.Tree).Count > pair.index && task.On(place.Tree)[pair.index] == pair.key)),
         _ => false,
     };
+    // Whether the settled navigation offers an item: the accepted declaration's items, or with none the built-in ones. A gated
+    // page such as admin-authorization exists only when it is offered, so it never mounts before the declaration settles.
+    private bool Offers(string id) => navigationSettled && DeclaredItemIds(WithCampusTasks(packNavigation ?? Navigation)).Contains(id, StringComparer.Ordinal);
     private string ActiveItemId => route is ShellRoute.Home ? "home"
         : route.Destination is { } dest && RouteExists ? dest
         // A pack-declared destination is unknown until the declaration arrives: until then nothing mounts, so a gated
@@ -293,7 +296,7 @@
     };
     private NavRailOrganization Organization => BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? BlockData.Account.Organizations[0];
     private SettingsModel? SettingsOpen => OpenSection is not null || SettingsList
-        ? new(OpenSection?.Id ?? string.Empty, BlockData.Account, Organization, EventCallback.Factory.Create<string>(this, GoAsync), EventCallback.Factory.Create(this, CloseSettingsAsync))
+        ? new(OpenSection?.Id ?? string.Empty, BlockData.Account, Organization, EventCallback.Factory.Create<string>(this, GoAsync), EventCallback.Factory.Create(this, CloseSettingsAsync), Offers("admin-authorization"))
         : null;
     // The frame's form class: a phone is 640px wide or narrower (the prototype's isPhone), from the width viewport.js reports.
     private bool phone;
@@ -353,7 +356,7 @@
                 EventCallback.Factory.Create<string>(this, NavigateAsync),
                 EventCallback.Factory.Create<string>(this, ChooseOrganizationAsync),
                 EventCallback.Factory.Create<bool>(this, SetRailShownAsync),
-                EventCallback.Factory.Create<string>(this, section => GoAsync($"/settings/{section}")), phone);
+                EventCallback.Factory.Create<string>(this, section => GoAsync($"/settings/{section}")), phone, Offers("admin-authorization"));
         }
     }
     private RenderFragment NavigationFragment => @<CascadingValue Value="@RailModel"><BlockRegistry Page="@BlockData.Navigation" /></CascadingValue>;

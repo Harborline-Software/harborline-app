@@ -18,7 +18,7 @@ public sealed class NavRailTests : BunitContext
 
     private static NavRailModel Model(NavRailAccount? account = null, EventCallback<bool> labelsChanged = default) =>
         new(account ?? Account, "meridian", [new("assets", "Assets"), new("tasks", "Tasks")], "tasks", true,
-            EventCallback<string>.Empty, EventCallback<string>.Empty, labelsChanged);
+            EventCallback<string>.Empty, EventCallback<string>.Empty, labelsChanged, Admin: true);
 
     private IRenderedComponent<CascadingValue<NavRailModel>> RenderRail(NavRailModel model)
     {
