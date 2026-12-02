@@ -107,6 +107,8 @@ public static class BlockData
     public static BlockPage EmptyPane { get; } = Read<BlockPage>("empty-pane");
     /// <summary>The End panel's head: its tab strip (panel.tabs).</summary>
     public static BlockPage EndPanel { get; } = Read<BlockPage>("end-panel");
+    /// <summary>The End sidebar's layout: a phone's Back row and its empty zone.</summary>
+    public static BlockPage EndSidebar { get; } = Read<BlockPage>("end-sidebar");
     /// <summary>
     /// A pane's layout with its blocks for this chrome, by options.showWhen: always; settings (only while Settings is open); rail-hidden
     /// (only while the rail is hidden, outside Settings); phone or wide (only at or only above the prototype's 640px phone width, outside

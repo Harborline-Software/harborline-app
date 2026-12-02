@@ -28,6 +28,16 @@ public sealed class ShellResizeTests : BunitContext
         Assert.NotNull(shell.Find("[data-pane='banner'] [role='group'][aria-label='Layout']"));
     }
 
+    // P1: at desktop width the End sidebar holds its empty zone only; the End panel's tab strip (panel.tabs, wide) is not its block.
+    [Fact]
+    public void The_End_sidebar_at_desktop_width_holds_its_empty_zone_and_no_refusal_note()
+    {
+        var shell = RenderShell();
+        Switch(shell, "End sidebar").Click();
+        Assert.Equal(["nav.shortcuts"], shell.FindAll("[data-pane='end-sidebar'] [data-block-kind]").Select(block => block.GetAttribute("data-block-kind")!));
+        Assert.Empty(shell.FindAll("[data-pane='end-sidebar'] [role='note']"));
+    }
+
     [Fact]
     public void Each_switch_opens_and_closes_its_pane_with_an_empty_state_where_the_app_has_nothing_yet()
     {

@@ -20,6 +20,7 @@
     <EmbeddedResource Include="../../shared/blocks/banner.json" LogicalName="Harborline.App.Blocks.banner.json" />
     <EmbeddedResource Include="../../shared/blocks/empty-pane.json" LogicalName="Harborline.App.Blocks.empty-pane.json" />
     <EmbeddedResource Include="../../shared/blocks/end-panel.json" LogicalName="Harborline.App.Blocks.end-panel.json" />
+    <EmbeddedResource Include="../../shared/blocks/end-sidebar.json" LogicalName="Harborline.App.Blocks.end-sidebar.json" />
     <EmbeddedResource Include="../../shared/blocks/nav-bar.css" LogicalName="Harborline.App.Blocks.nav-bar.css" />
     <EmbeddedResource Include="../../shared/blocks/settings.json" LogicalName="Harborline.App.Blocks.settings.json" />
     <EmbeddedResource Include="../../shared/blocks/settings-navigation.json" LogicalName="Harborline.App.Blocks.settings-navigation.json" />

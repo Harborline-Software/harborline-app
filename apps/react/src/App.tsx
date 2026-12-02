@@ -1,4 +1,4 @@
-import { BlockRegistry, PageScopeContext, bannerPage, campusTaskPage, campusTasksPage, emptyPanePage, endPanelPage, forChrome, navigationPage, notFoundPage, settingsNavigationPage, settingsPage, settingsProfilePage, type PageScope } from './blocks/BlockRegistry'
+import { BlockRegistry, PageScopeContext, bannerPage, campusTaskPage, campusTasksPage, emptyPanePage, endPanelPage, endSidebarPage, forChrome, navigationPage, notFoundPage, settingsNavigationPage, settingsPage, settingsProfilePage, type PageScope } from './blocks/BlockRegistry'
 import { SETTINGS, SettingsContext, settingsSection, type SettingsModel } from './blocks/Settings'
 import { BannerPanesContext, PanelBackContext, PanelTabsContext, type BannerPane, type PanelTabs } from './blocks/NavBar'
 import { BannerTitleContext, type BannerTitleModel, type BannerTrailStep } from './blocks/BannerTitle'
@@ -465,10 +465,9 @@ export function App() {
           </BannerTitleContext.Provider>
         </NavRailContext.Provider>}
         // The prototype draws no End sidebar, Bottom panel or End panel while Settings is open.
-        endSidebar={endSidebarOpen && !settingsModel ? <>
-          <PanelBackContext.Provider value={{ label: pageName, onBack: () => setEndSidebarOpen(false) }}><BlockRegistry page={forChrome(endPanelPage, chrome)} /></PanelBackContext.Provider>
-          <BlockRegistry page={emptyPanePage} />
-        </> : undefined}
+        endSidebar={endSidebarOpen && !settingsModel
+          ? <PanelBackContext.Provider value={{ label: pageName, onBack: () => setEndSidebarOpen(false) }}><BlockRegistry page={forChrome(endSidebarPage, chrome)} /></PanelBackContext.Provider>
+          : undefined}
         // A phone has no Bottom panel (the prototype's bottomHtml at 640px and below).
         bottomPanel={bottomPanelOpen && !settingsModel && !phone ? <BlockRegistry page={emptyPanePage} /> : undefined}
         endPanel={!endPanelOpen || settingsModel ? undefined : <>

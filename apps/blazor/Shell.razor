@@ -292,8 +292,7 @@
     // On a phone a panel is a push sheet whose Back row names the page under it.
     private string PageName => BannerTitle.Trail[^1].Label;
     private RenderFragment EndSidebarFragment => @<text>
-        <CascadingValue Value="@(new PanelBack(PageName, EventCallback.Factory.Create(this, () => endSidebarOpen = false)))"><BlockRegistry Page="@BlockData.ForChrome(BlockData.EndPanel, Chrome)" /></CascadingValue>
-        <BlockRegistry Page="@BlockData.EmptyPane" />
+        <CascadingValue Value="@(new PanelBack(PageName, EventCallback.Factory.Create(this, () => endSidebarOpen = false)))"><BlockRegistry Page="@BlockData.ForChrome(BlockData.EndSidebar, Chrome)" /></CascadingValue>
     </text>;
     // Opening Settings remembers the page it opened from; closing goes back there (the prototype's setFrom and closeSettings).
     private string? settingsFrom;

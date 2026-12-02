@@ -51,6 +51,15 @@ it('opens and closes each pane from its switch, with an empty state where the ap
   expect(switches(container)).toEqual([['End sidebar', 'false'], ['Bottom panel', 'false'], ['End panel', 'false']])
 })
 
+// P1: at desktop width the End sidebar holds its empty zone only; the End panel's tab strip (panel.tabs, wide) is not its block.
+it('opens the End sidebar at desktop width with its empty zone and no refusal note', async () => {
+  const { container } = await renderApp()
+  fireEvent.click(screen.getByRole('button', { name: 'End sidebar' }))
+  const sidebar = container.querySelector('[data-pane="end-sidebar"]')!
+  expect([...sidebar.querySelectorAll('[data-block-kind]')].map(block => block.getAttribute('data-block-kind'))).toEqual(['nav.shortcuts'])
+  expect(sidebar.querySelector('[role="note"]')).toBeNull()
+})
+
 it('draws a resize handle for the rail, the End panel and the Bottom panel once each is open', async () => {
   const { container } = await renderApp()
   expect(handles(container)).toEqual(['rail'])

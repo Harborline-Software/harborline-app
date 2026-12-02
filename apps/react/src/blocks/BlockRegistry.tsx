@@ -10,6 +10,7 @@ import { BannerTitle, follow } from './BannerTitle'
 import { NavBar } from './NavBar'
 import emptyPane from '../../../../shared/blocks/empty-pane.json'
 import endPanel from '../../../../shared/blocks/end-panel.json'
+import endSidebar from '../../../../shared/blocks/end-sidebar.json'
 import banner from '../../../../shared/blocks/banner.json'
 import settingsNavigation from '../../../../shared/blocks/settings-navigation.json'
 import settingsProfile from '../../../../shared/blocks/settings-profile.json'
@@ -41,6 +42,8 @@ export const bannerPage: BlockPage = banner
 export const emptyPanePage: BlockPage = emptyPane
 /** The End panel's head: its tab strip (panel.tabs). */
 export const endPanelPage: BlockPage = endPanel
+/** The End sidebar's layout: a phone's Back row and its empty zone. */
+export const endSidebarPage: BlockPage = endSidebar
 /** The Navigation pane's layout while Settings is open: the settings sections. */
 export const settingsNavigationPage: BlockPage = settingsNavigation
 /** Settings, Your profile: the profile card and the Pilot group. */
