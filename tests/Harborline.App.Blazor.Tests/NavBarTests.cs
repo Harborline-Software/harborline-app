@@ -1,0 +1,77 @@
+using Bunit;
+using Harborline.App.Blazor.ReferenceHost.Blocks;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Harborline.App.Blazor.Tests;
+
+/// <summary>
+/// P4: the End panel's "Open a surface" menu closes on Escape from its trigger and on a click outside it, and never stays open once
+/// nothing is left to add. Mirrors apps/react/src/blocks/NavBar.test.tsx.
+/// </summary>
+public sealed class NavBarTests : BunitContext
+{
+    private static readonly PanelTab Pilot = new("pilot", "Pilot", "spark");
+    private static readonly PanelTab Inspector = new("inspector", "Inspector", "info");
+    private static PanelTabs Tabs(IReadOnlyList<PanelTab>? tabs = null, IReadOnlyList<PanelTab>? addable = null) =>
+        new(tabs ?? [Pilot], "pilot", addable ?? [Inspector], EventCallback<string>.Empty, EventCallback<string>.Empty, EventCallback<string>.Empty, EventCallback.Empty);
+
+    private IRenderedComponent<CascadingValue<PanelTabs>> Strip(PanelTabs tabs)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        return Render<CascadingValue<PanelTabs>>(p => Parameters(p, tabs));
+    }
+
+    // CascadingValue drops a child content a later render leaves out, so every render passes both.
+    private static void Parameters(ComponentParameterCollectionBuilder<CascadingValue<PanelTabs>> p, PanelTabs tabs) =>
+        p.Add(x => x.Value, tabs).AddChildContent<NavBar>(bar => bar.Add(x => x.Bind, ["query", "panel.tabs"]));
+
+    private static AngleSharp.Dom.IElement Trigger(IRenderedComponent<CascadingValue<PanelTabs>> strip) => strip.Find("button[aria-label='Open a surface']");
+
+    [Fact]
+    public void Escape_on_the_trigger_closes_the_add_menu()
+    {
+        var strip = Strip(Tabs());
+        Trigger(strip).Click();
+        Assert.NotNull(strip.Find("[role=menu][aria-label='Open a surface']"));
+        Trigger(strip).KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(strip.FindAll("[role=menu]"));
+        Assert.Equal("false", Trigger(strip).GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
+    public void A_click_outside_closes_the_add_menu()
+    {
+        var strip = Strip(Tabs());
+        Trigger(strip).Click();
+        strip.Find(".happ-scrim").Click();
+        Assert.Empty(strip.FindAll("[role=menu]"));
+    }
+
+    [Fact]
+    public void The_add_menu_closes_once_nothing_is_left_to_add_and_stays_closed_when_something_returns()
+    {
+        var strip = Strip(Tabs());
+        Trigger(strip).Click();
+        strip.Render(p => Parameters(p, Tabs([Pilot, Inspector], [])));
+        Assert.Empty(strip.FindAll("[role=menu]"));
+        Assert.Equal("false", Trigger(strip).GetAttribute("aria-expanded"));
+        strip.Render(p => Parameters(p, Tabs()));
+        Assert.Empty(strip.FindAll("[role=menu]"));
+    }
+
+    // S3: a nav.bar binding drawn without its source names the binding and the missing source, the same note in both hosts.
+    [Theory]
+    [InlineData("banner.lead", "banner.lead has no rail source")]
+    [InlineData("banner.panes", "banner.panes has no pane source")]
+    [InlineData("banner.you", "The account has no rail source")]
+    [InlineData("panel.tabs", "panel.tabs has no panel source")]
+    [InlineData("panel.back", "panel.back has no source")]
+    [InlineData("banner.unknown", "Unsupported nav.bar binding")]
+    public void A_binding_without_its_source_is_a_note_naming_it(string binding, string note)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var bar = Render<NavBar>(p => p.Add(x => x.Bind, ["query", binding]));
+        Assert.Equal(note, bar.Find("[role=note]").TextContent);
+    }
+}

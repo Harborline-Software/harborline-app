@@ -1,0 +1,52 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+
+@* The Banner's page title: a banner.title block, as in the DES-0008 prototype (crumbs()). While the rail shows labels the trail
+   leads with the page's icon (the rail's initials stand-in); otherwise with the tenant's mark and name. Then the trail: a record or
+   a place names its list as a link, then itself; the current page is bold. The platform Breadcrumb has no "/" separator and no
+   leading slot, so the markup is the block's own. apps/react/src/blocks/BannerTitle.tsx draws the same; change both or neither. *@
+@if (Model is null)
+{
+    <p role="note">banner.title has no page source</p>
+}
+else
+{
+    var named = Model.Initials is not null || Model.Tile is not null;
+    <nav class="@(Model.Tile is null ? "happ-crumbs" : "happ-crumbs happ-crumbs--set")" aria-label="You are here" style="@(Model.Tile is { } tinted ? $"--sh: {tinted.Hue}" : null)">
+        @if (Model.Tile is { } tile)
+        {
+            <span class="happ-crumbs__tile" aria-hidden="true"><svg class="happ-ic" viewBox="0 0 24 24" width="16" height="16"><path d="@tile.Icon"></path></svg></span>
+        }
+        else if (named)
+        {
+            <span class="happ-crumbs__icon" aria-hidden="true" data-initials="@Model.Initials"></span>
+        }
+        else
+        {
+            <b class="happ-crumbs__mark" aria-hidden="true">@Model.TenantMark</b><span class="happ-crumbs__tenant">@Model.TenantName</span>
+        }
+        @for (var index = 0; index < Model.Trail.Count; index++)
+        {
+            var step = Model.Trail[index];
+            @if (index > 0 || !named)
+            {
+                <span class="happ-crumbs__sep" aria-hidden="true">/</span>
+            }
+            @if (index == Model.Trail.Count - 1)
+            {
+                <span class="happ-crumbs__step" aria-current="page">@step.Label</span>
+            }
+            else if (step.Href is { } href)
+            {
+                <a class="happ-crumbs__step" href="@href" @onclick="() => Model.Go.InvokeAsync(href)" @onclick:preventDefault>@step.Label</a>
+            }
+            else
+            {
+                <span class="happ-crumbs__step">@step.Label</span>
+            }
+        }
+    </nav>
+}
+
+@code {
+    [CascadingParameter] public BannerTitleModel? Model { get; set; }
+}

@@ -27,11 +27,12 @@ public sealed class ShellPaneTests : BunitContext
         Assert.Equal("harborline-app", shell.Find("[data-revision='7']").GetAttribute("data-shell-id"));
 
         shell.WaitForAssertion(() => Assert.Equal(["navigation", "banner", "main"], Panes(shell)));
-        var pilot = shell.FindAll("[data-pane='banner'] button[aria-pressed]").Single(button => button.TextContent.Trim() == "Pilot");
-        Assert.Equal("false", pilot.GetAttribute("aria-pressed"));
-        pilot.Click();
+        var endPanel = shell.Find("[data-pane='banner'] button[aria-label='End panel']");
+        Assert.Equal("false", endPanel.GetAttribute("aria-pressed"));
+        endPanel.Click();
         Assert.Equal(["navigation", "banner", "main", "end-panel"], Panes(shell));
-        Assert.Equal("Pilot", shell.Find("[data-pane='end-panel'] [data-panel-id='pilot'] h2").TextContent);
+        Assert.Equal(["Pilot"], shell.FindAll("[data-pane='end-panel'] [role='tab']").Select(tab => tab.TextContent));
+        Assert.Contains("Pilot sees what you see", shell.Find("[data-pane='end-panel'] [data-panel-id='pilot']").TextContent, StringComparison.Ordinal);
         Assert.Null(shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay"));
     }
 
@@ -56,10 +57,11 @@ public sealed class ShellPaneTests : BunitContext
         var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
 
         var notes = shell.WaitForElement("[data-panel-id='notes']");
-        Assert.Equal(["H2", "BUTTON", "SECTION"], notes.Children.Select(child => child.TagName));
-        Assert.Equal("panels.notes", notes.Children[0].TextContent);
-        Assert.Equal("happ-pilot", notes.Children[2].ClassName);
-        Assert.Equal("<p>panels.notes: This application surface is not available in this version.</p>", notes.Children[2].InnerHtml);
+        // The End panel's tab strip names the panel; its body sits directly in the panel.
+        Assert.Equal(["SECTION"], notes.Children.Select(child => child.TagName));
+        Assert.Equal("panels.notes", shell.Find("[data-pane='end-panel'] [role='tab'][aria-selected='true']").TextContent);
+        Assert.Equal("happ-pilot", notes.Children[0].ClassName);
+        Assert.Equal("<p>panels.notes: This application surface is not available in this version.</p>", notes.Children[0].InnerHtml);
     }
 
     [Fact]
@@ -70,12 +72,32 @@ public sealed class ShellPaneTests : BunitContext
         shell.WaitForAssertion(() => Assert.Equal("Application navigation was refused: duplicate-nav-identity.", shell.Find("section[role='alert'] p").TextContent));
         Assert.Equal("Retry navigation", shell.Find("section[role='alert'] button").TextContent);
         Assert.Equal(["navigation", "banner", "main"], Panes(shell));
-        Assert.Equal(["Pilot"], shell.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => toggle.TextContent));
-        Assert.Equal(3, shell.FindAll("[data-pane='navigation'] [data-shell-row]").Count);
+        // The refused declaration's default-open panel never opens, and its destinations stay off the rail.
+        Assert.Equal("false", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed"));
+        Assert.DoesNotContain(shell.FindAll("[data-pane='navigation'] a"), link => link.GetAttribute("href") == "/forms");
+        shell.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
+        Assert.Matches("[?&]panels=pilot(&|$)", Services.GetRequiredService<NavigationManager>().Uri);
+    }
 
-        // The refused declaration's default-open panel is not carried into the address.
-        shell.Find("[data-pane='banner'] button[aria-pressed]").Click();
-        Assert.EndsWith("panels=pilot", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    [Fact]
+    public void A_default_open_panel_stays_open_after_the_first_rail_navigation()
+    {
+        var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
+        shell.WaitForElement("[data-panel-id='notes']");
+        shell.FindAll("[data-pane='navigation'] a").Last().Click();
+        Assert.Matches("[?&]panels=notes(&|$)", Services.GetRequiredService<NavigationManager>().Uri);
+        Assert.NotNull(shell.Find("[data-pane='end-panel'] [data-panel-id='notes']"));
+    }
+
+    [Fact]
+    public void A_default_open_panel_is_written_into_the_first_history_entry_by_replacing_it()
+    {
+        var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
+        shell.WaitForElement("[data-panel-id='notes']");
+        // The first entry is replaced, not pushed over, so Back to it reads panels=notes and keeps the panel open.
+        var written = Assert.Single(Services.GetRequiredService<Bunit.TestDoubles.BunitNavigationManager>().History, entry => entry.Uri.Contains("panels=notes", StringComparison.Ordinal));
+        Assert.True(written.Options.ReplaceHistoryEntry);
+        Assert.Matches("[?&]panels=notes(&|$)", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
@@ -100,24 +122,11 @@ public sealed class ShellPaneTests : BunitContext
         var width = JSInterop.SetupModule("./viewport.js").Setup<double>("watchWidth", _ => true);
         var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]), width: null);
 
-        shell.WaitForAssertion(() => Assert.Equal("true", shell.Find("[data-pane='banner'] button[aria-pressed]").GetAttribute("aria-pressed")));
+        shell.WaitForAssertion(() => Assert.Equal("true", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed")));
         Assert.Equal(["navigation", "banner", "main"], Panes(shell));
 
         width.SetResult(480);
         shell.WaitForAssertion(() => Assert.Equal("true", shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay")));
-    }
-
-    [Fact]
-    public void The_rail_pins_at_most_eight_items()
-    {
-        var shell = RenderDeclared(Declaration(["asset-types", "forms", "workflows", "standards", "defaults", "terminology", "documents", "taxonomies", "reports", "data-exchanges", "standing-rules", "schedules", "views"]));
-
-        shell.WaitForElement("[data-shell-zone='groups']");
-        for (var pin = 0; pin < 9; pin++) shell.FindAll("[data-shell-zone='groups'] .hl-app-shell__pin-toggle")[0].Click();
-
-        Assert.Equal("8", shell.Find("[data-shell-zone='pinned']").GetAttribute("data-zone-cap"));
-        Assert.Equal(8, shell.FindAll("[data-shell-zone='pinned'] [data-shell-row]").Count);
-        Assert.Equal(5, shell.FindAll("[data-shell-zone='groups'] [data-shell-row]").Count);
     }
 
     private static PackNavigationDeclaration Declaration(string[]? itemIds = null, IReadOnlyList<PackPanelDeclaration>? PanelSet = null) =>
@@ -148,17 +157,4 @@ internal static class ShellViewport
 {
     public static void SetupViewport(this BunitJSInterop jsInterop, double width) =>
         jsInterop.SetupModule("./viewport.js").Setup<double>("watchWidth", _ => true).SetResult(width);
-}
-
-/// <summary>Drives the rev7 Navigation pane's workspace switcher, shown when the declaration has more than one workspace.</summary>
-internal static class ShellWorkspaceSwitcher
-{
-    public static void SelectWorkspace(this IRenderedComponent<Shell> shell, string label)
-    {
-        shell.Find("[data-pane='navigation'] [data-switcher] button[aria-haspopup='menu']").Click();
-        shell.FindAll("[role='menuitemradio']").Single(option => option.QuerySelector(".hl-app-shell__switcher-label")!.TextContent == label).Click();
-    }
-
-    public static string? ActiveWorkspace(this IRenderedComponent<Shell> shell) =>
-        shell.Find("[data-pane='navigation'] [data-switcher] button[aria-haspopup='menu']").GetAttribute("title");
 }

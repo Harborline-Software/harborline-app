@@ -79,11 +79,9 @@ public sealed class AuthorizationTraceLiveTests(ITestOutputHelper output) : Buni
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(http));
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         var result = Render<Shell>();
-        result.WaitForAssertion(() => Assert.Contains("Access", result.Markup, StringComparison.Ordinal));
-        // The live declaration may carry more than one workspace; the switcher only appears then.
-        if (result.FindAll("[data-switcher]").Count > 0) result.SelectWorkspace("Access");
-        result.WaitForAssertion(() => Assert.Contains("access.holders", result.Markup, StringComparison.Ordinal));
-        result.FindAll("button, a").Single(node => node.TextContent.Trim() == "access.holders").Click();
+        // The nav.rail block lists the declared Holders item by its label, as AccessHoldersTests finds it.
+        result.WaitForAssertion(() => Assert.Equal("Holders", result.Find("[data-pane='navigation'] a[href='/access.holders']").TextContent.Trim()));
+        result.Find("[data-pane='navigation'] a[href='/access.holders']").Click();
         result.WaitForAssertion(() => Assert.Single(result.FindAll("details")));
         result.Find("details").TriggerEvent("ontoggle", EventArgs.Empty);
         result.WaitForAssertion(() => Assert.NotNull(handler.Trace));

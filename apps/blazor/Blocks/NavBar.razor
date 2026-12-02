@@ -1,0 +1,135 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Components.Buttons
+@inherits MenuBlock
+
+@* The nav.bar block: the controls in a pane's bar, by binding, as in the DES-0008 prototype.
+     banner.lead   while the rail is hidden: the rail switch, Search and Create
+     banner.needs  while the rail is hidden: Needs you, with its count
+     banner.panes  the End sidebar, Bottom panel and End panel switches
+     banner.you    while the rail is hidden: the account avatar and its menu
+     panel.tabs    the End panel's tab strip: add, one tab per open panel, and the panel's close
+     panel.back    on a phone, a push sheet's Back row naming the page it goes back to
+     banner.settings  while Settings is open: See how others see you and Close settings
+   Tooltips are the prototype's data-tip bubbles, drawn by shared/blocks/nav-bar.css: the platform Tooltip's content collapses to
+   its trigger's width and restyles the button it wraps. apps/react/src/blocks/NavBar.tsx draws the same; change both or neither. *@
+@switch (Bind)
+{
+    case ["query", "banner.lead"] when Rail is not null:
+        <span class="happ-lead">
+            @IB("Navigation", "Show the rail", "sidebar", () => Rail.ShownChanged.InvokeAsync(true), pressed: Rail.Shown)
+            @IB("Search", "Search, ask Pilot or message\nCtrl K", "search", keys: "Control+K", disabled: true)
+            @IB("Create", "Create", "plus", disabled: true)
+        </span>
+        break;
+    case ["query", "banner.lead"]:
+        <p role="note">banner.lead has no rail source</p>
+        break;
+    case ["query", "banner.needs"]:
+        @IB("Needs you", "Needs you", "inbox", disabled: true)
+        break;
+    case ["query", "banner.panes"] when Panes is not null:
+        <span class="happ-panes">
+            @Switch(All[0])
+            <span class="happ-panes__lay" role="group" aria-label="Layout">@if (!Panes.Phone) {@Switch(All[1])}@Switch(All[2])</span>
+        </span>
+        break;
+    case ["query", "banner.panes"]:
+        <p role="note">banner.panes has no pane source</p>
+        break;
+    case ["query", "banner.you"]:
+        <span class="happ-topme"><Account Banner="true" /></span>
+        break;
+    case ["query", "panel.back"] when Back is not null:
+        @* The prototype's backRow: on a phone a panel is a push sheet, headed by Back and the name of the page under it. *@
+        <div class="happ-backrow"><button type="button" class="happ-back" aria-label="@($"Back to {Back.Label}")" @onclick="() => Back.Back.InvokeAsync()"><span aria-hidden="true">‹</span><span>@Back.Label</span></button></div>
+        break;
+    case ["query", "panel.back"]:
+        <p role="note">panel.back has no source</p>
+        break;
+    case ["query", "banner.settings"]:
+        <Settings Part="bar" />
+        break;
+    case ["query", "panel.tabs"] when Tabs is not null:
+        <div class="happ-strip">
+            <span class="happ-strip__add" @onkeydown="CloseOnEscapeAsync">
+                <HarborlineIconButton AccessibleName="Open a surface" data-tip="Open a surface" aria-haspopup="menu" aria-expanded="@(MenuOpen ? "true" : "false")" Class="happ-ib"
+                                      Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@(Tabs.Addable.Count == 0)" OnClick="@(() => MenuOpen = !MenuOpen)" Icon="@Ic("plus")" />
+                @Scrim
+                @if (MenuOpen)
+                {
+                    <div class="happ-strip__menu" role="menu" aria-label="Open a surface">
+                        @foreach (var tab in Tabs.Addable)
+                        {
+                            <button @key="tab.Id" type="button" role="menuitem" @onclick="() => AddAsync(tab.Id)">@Ic(tab.Icon)<span>@tab.Label</span></button>
+                        }
+                    </div>
+                }
+            </span>
+            <div class="happ-tabs" role="tablist" aria-label="Open tabs">
+                @foreach (var tab in Tabs.Tabs)
+                {
+                    var on = tab.Id == Tabs.Current;
+                    <div @key="tab.Id" class="@(on ? "happ-tab is-on" : "happ-tab")">
+                        <button type="button" class="happ-tab__btn" role="tab" aria-selected="@(on ? "true" : "false")" @onclick="() => Tabs.Select.InvokeAsync(tab.Id)">@Ic(tab.Icon, 14)<span class="happ-tab__label">@tab.Label</span></button>
+                        <button type="button" class="happ-tab__x" aria-label="@($"Close {tab.Label}")" @onclick="() => Tabs.Close.InvokeAsync(tab.Id)">@Ic("x", 12)</button>
+                    </div>
+                }
+            </div>
+            <HarborlineIconButton AccessibleName="Close the end panel" Class="happ-ib happ-strip__close" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
+                                  OnClick="@(() => Tabs.ClosePanel.InvokeAsync())" Icon="@Ic("x", 14)" />
+        </div>
+        break;
+    case ["query", "panel.tabs"]:
+        <p role="note">panel.tabs has no panel source</p>
+        break;
+    default:
+        <p role="note">Unsupported nav.bar binding</p>
+        break;
+}
+
+@code {
+    [Parameter] public string[]? Bind { get; set; }
+    [CascadingParameter] public BannerPanes? Panes { get; set; }
+    [CascadingParameter] public NavRailModel? Rail { get; set; }
+    [CascadingParameter] public PanelTabs? Tabs { get; set; }
+    [CascadingParameter] public PanelBack? Back { get; set; }
+
+    // Nothing left to add closes the menu, whose trigger is then disabled; it stays closed when something returns.
+    protected override void OnParametersSet()
+    {
+        if (Tabs is { Addable.Count: 0 }) MenuOpen = false;
+    }
+
+    // The prototype's ICONS (app.js).
+    private static readonly IReadOnlyDictionary<string, string> Icons = new Dictionary<string, string>
+    {
+        ["sidebar"] = "M4 4h16v16H4zM9 4v16", ["search"] = "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5", ["plus"] = "M12 5v14M5 12h14",
+        ["inbox"] = "M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5", ["details"] = "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
+        ["pbottom"] = "M4 4h16v16H4zM4 14h16", ["pside"] = "M4 4h16v16H4zM14 4v16", ["x"] = "M6 6l12 12M18 6L6 18",
+        ["spark"] = "M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 3v3M17.5 4.5h3",
+        ["info"] = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.01", ["list"] = "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+    };
+    private static RenderFragment Ic(string name, int size = 16) =>
+        @<svg class="happ-ic" viewBox="0 0 24 24" width="@size" height="@size" aria-hidden="true"><path d="@(Icons.GetValueOrDefault(name) ?? Icons["list"])"></path></svg>;
+
+    // The prototype's banner.panes: each switch's name, its tooltip (shown or hidden) and its shortcut.
+    private static readonly (BannerPane Pane, string Label, Func<bool, string> Tip, string Keys, string Icon)[] All =
+    [
+        (BannerPane.EndSidebar, "End sidebar", _ => "Toggle end sidebar (Ctrl+Shift+B)", "Control+Shift+B", "details"),
+        (BannerPane.BottomPanel, "Bottom panel", on => $"{(on ? "Hide" : "Show")} the bottom panel (Ctrl+J)", "Control+J", "pbottom"),
+        (BannerPane.EndPanel, "End panel", on => $"{(on ? "Hide" : "Show")} the end panel (Ctrl+Alt+B)", "Control+Alt+B", "pside"),
+    ];
+
+    private RenderFragment Switch((BannerPane Pane, string Label, Func<bool, string> Tip, string Keys, string Icon) pane) =>
+        IB(pane.Label, pane.Tip(Panes!.Open(pane.Pane)), pane.Icon, () => Panes.Toggle.InvokeAsync(pane.Pane), pane.Keys, Panes.Open(pane.Pane));
+
+    private RenderFragment IB(string label, string tip, string icon, Func<Task>? onClick = null, string? keys = null, bool? pressed = null, bool disabled = false) =>
+        @<HarborlineIconButton AccessibleName="@label" data-tip="@tip" aria-keyshortcuts="@keys" aria-pressed="@(pressed is { } on ? (on ? "true" : "false") : null)" Class="happ-ib"
+                               Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@disabled" OnClick="@(onClick ?? (() => Task.CompletedTask))" Icon="@Ic(icon)" />;
+
+    private Task AddAsync(string id)
+    {
+        MenuOpen = false;
+        return Tabs!.Add.InvokeAsync(id);
+    }
+}

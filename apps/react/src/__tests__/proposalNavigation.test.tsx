@@ -15,10 +15,6 @@ import example from '../../.feed/platform/proposal-cases.json'
 // that page renders changed.
 
 const media = window.matchMedia
-const switchWorkspace = async (label: string) => {
-  await act(async () => screen.getByRole('button', { name: /Workspaces$/ }).click())
-  await act(async () => screen.getByRole('menuitemradio', { name: label }).click())
-}
 
 type Case = { step: string; status: string; values: Record<string, string> }
 const PROPOSED = (example.cases as Case[]).find(entry => entry.step === 'proposed')!
@@ -62,7 +58,7 @@ async function mount(declaration: unknown) {
   vi.stubGlobal('fetch', request)
   const { App } = await import('../App')
   const result = render(<App />)
-  await waitFor(() => expect(result.container.textContent).toContain('Access'))
+  await waitFor(() => expect(result.container.textContent).toContain('Holders'))
   return { result, request }
 }
 
@@ -73,9 +69,8 @@ const proposalRequests = (request: typeof fetch) =>
 it('a caller holding packages:author reaches the proposed-change surface from the projected entry', async () => {
   const { request } = await mount(navigation)
 
-  await switchWorkspace('Configuration')
   const item = await screen.findByRole('link', { name: 'Proposed change' })
-  expect(item).toHaveAttribute('href', '/workspaces/configuration.proposal')
+  expect(item).toHaveAttribute('href', '/configuration.proposal')
   await act(async () => item.click())
 
   // The existing T-461 surface, rendering the released detail through the shared SchemaForm exactly
@@ -89,19 +84,17 @@ it('a caller holding packages:author reaches the proposed-change surface from th
 it('a caller without packages:author is not shown the proposed-change entry, and still reaches activation', async () => {
   const { result } = await mount(navigationWithoutAuthor)
 
-  await switchWorkspace('Configuration')
   expect(screen.queryByRole('link', { name: 'Proposed change' })).toBeNull()
   expect(result.container.textContent).not.toContain('configuration.proposal')
   // The workspace itself survives: the api scopes the two entries separately, so an operator who
   // cannot author still reaches activation.
   expect(await screen.findByRole('link', { name: 'Activation' }))
-    .toHaveAttribute('href', '/workspaces/configuration.activation')
+    .toHaveAttribute('href', '/configuration.activation')
 })
 
 it('no proposed-change request is made for a caller the api did not offer the entry', async () => {
   const { request } = await mount(navigationWithoutAuthor)
 
-  await switchWorkspace('Configuration')
 
   expect(proposalRequests(request)).toEqual([])
 })

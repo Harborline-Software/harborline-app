@@ -1,4 +1,5 @@
 @page "/"
+@page "/{*Path}"
 @using Microsoft.AspNetCore.Components.Web
 @using Harborline.UIAdapters.Blazor.Components.Layout
 @using Harborline.UIAdapters.Blazor.Components.Navigation
@@ -17,12 +18,23 @@
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/side-nav.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/app-shell.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/app-shell-rev7.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/page.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/card.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/guarded-control.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/data-grid.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/style.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/detail-panel.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/table.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/dialog.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/confirm-dialog.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/icon-button.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/separator.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/empty-state.css" />
+    <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.RailCss)</style>
+    <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.BannerTitleCss)</style>
+    <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.ListHeadCss)</style>
+    <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.NavBarCss)</style>
+    <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.SettingsCss)</style>
     @* dialog.css is required because the confirm dialog composes the base dialog; dialog.js needs no script tag because it self-imports via IJSRuntime. *@
     <link rel="stylesheet" href="@Assets["Harborline.App.Blazor.ReferenceHost.styles.css"]" />
     <HeadOutlet />
@@ -32,3 +44,8 @@
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>
+
+@code {
+    /// <summary>The catch-all route's path: every address serves the app, and the Shell reads the page from it (Navigation/ShellRoute.cs).</summary>
+    [Parameter] public string? Path { get; set; }
+}

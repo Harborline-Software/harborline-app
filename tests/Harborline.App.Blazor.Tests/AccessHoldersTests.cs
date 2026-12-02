@@ -29,13 +29,13 @@ public sealed class AccessHoldersTests(ITestOutputHelper output) : BunitContext
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(http));
         JSInterop.Mode = JSRuntimeMode.Loose;
         var result = Render<Shell>();
-        result.WaitForAssertion(() => Assert.Contains("Access", result.Markup, StringComparison.Ordinal));
-        // The live declaration may carry more than one workspace; the switcher only appears then.
-        if (result.FindAll("[data-switcher]").Count > 0) result.SelectWorkspace("Access");
-        var item = result.Find("[data-pane='navigation'] a[href='/workspaces/access.holders']");
+        result.WaitForAssertion(() => Assert.Contains("Holders", result.Markup, StringComparison.Ordinal));
+        // The nav.rail block lists every declared destination flat: no workspace switcher.
+        Assert.Empty(result.FindAll("[data-switcher]"));
+        var item = result.Find("[data-pane='navigation'] a[href='/access.holders']");
         Assert.Equal("Holders", item.TextContent.Trim());
         item.Click();
-        Assert.Equal("Harborline / Access / Holders", result.Find(".happ-breadcrumb").TextContent.Trim());
+        Assert.Equal("Holders", result.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
         return result;
     }
     [Fact]

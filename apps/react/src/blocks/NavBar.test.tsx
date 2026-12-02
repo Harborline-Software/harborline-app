@@ -1,0 +1,48 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
+import { NavBar, PanelTabsContext, type PanelTabs } from './NavBar'
+
+// P4: the End panel's "Open a surface" menu closes on Escape from its trigger and on a click outside it, and never stays open
+// once nothing is left to add. Mirrors NavBarTests in the Blazor lane.
+const pilot = { id: 'pilot', label: 'Pilot', icon: 'spark' }
+const inspector = { id: 'inspector', label: 'Inspector', icon: 'info' }
+const tabs = (overrides: Partial<PanelTabs> = {}): PanelTabs => ({
+  tabs: [pilot], current: 'pilot', addable: [inspector], onSelect: () => {}, onAdd: () => {}, onClose: () => {}, onClosePanel: () => {}, ...overrides,
+})
+const strip = (value: PanelTabs) => <PanelTabsContext.Provider value={value}><NavBar bind={['query', 'panel.tabs']} /></PanelTabsContext.Provider>
+const trigger = () => screen.getByRole('button', { name: 'Open a surface' })
+
+it('closes the add menu with Escape while focus is on its trigger', () => {
+  render(strip(tabs()))
+  fireEvent.click(trigger())
+  expect(screen.getByRole('menu', { name: 'Open a surface' })).toBeTruthy()
+  fireEvent.keyDown(trigger(), { key: 'Escape' })
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+})
+
+it('closes the add menu on a click outside it', () => {
+  const { container } = render(strip(tabs()))
+  fireEvent.click(trigger())
+  fireEvent.click(container.querySelector('.happ-scrim')!)
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+it('closes the add menu once nothing is left to add, and keeps it closed when something returns', () => {
+  const view = render(strip(tabs()))
+  fireEvent.click(trigger())
+  view.rerender(strip(tabs({ tabs: [pilot, inspector], addable: [] })))
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+  view.rerender(strip(tabs()))
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+// S3: a nav.bar binding drawn without its source names the binding and the missing source, the same note in both hosts.
+it.each([
+  ['banner.lead', 'banner.lead has no rail source'], ['banner.panes', 'banner.panes has no pane source'], ['banner.you', 'The account has no rail source'],
+  ['panel.tabs', 'panel.tabs has no panel source'], ['panel.back', 'panel.back has no source'], ['banner.unknown', 'Unsupported nav.bar binding'],
+])('draws %s without its source as a note naming it', (binding, note) => {
+  render(<NavBar bind={['query', binding]} />)
+  expect(screen.getByRole('note').textContent).toBe(note)
+})

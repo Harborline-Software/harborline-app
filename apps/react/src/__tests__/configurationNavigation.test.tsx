@@ -10,10 +10,6 @@ import navigationWithoutOperate from '../../../../tests/fixtures/configuration-n
 // existing T-460 surface on the entry's id and nothing about how that page renders changed.
 
 const media = window.matchMedia
-const switchWorkspace = async (label: string) => {
-  await act(async () => screen.getByRole('button', { name: /Workspaces$/ }).click())
-  await act(async () => screen.getByRole('menuitemradio', { name: label }).click())
-}
 const EFFECTIVE = { digest: 'sha256:baseline-generation', algorithm: 'sha256', references: [] }
 
 afterEach(() => {
@@ -32,7 +28,8 @@ function replay(declaration: unknown): typeof fetch {
   })
 }
 
-async function mount(declaration: unknown) {
+async function mount(declaration: unknown, address?: string) {
+  if (address) window.history.replaceState(null, '', address)
   vi.stubEnv('VITE_FORMS_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://127.0.0.1:7322')
   window.matchMedia = query => ({ ...media(query), matches: !query.includes('max-width') })
@@ -40,16 +37,15 @@ async function mount(declaration: unknown) {
   vi.stubGlobal('fetch', request)
   const { App } = await import('../App')
   const result = render(<App />)
-  await waitFor(() => expect(result.container.textContent).toContain('Access'))
+  await waitFor(() => expect(result.container.textContent).toContain('Holders'))
   return { result, request }
 }
 
 it('a caller holding packages:operate reaches the configuration activation surface from the projected entry', async () => {
   const { result, request } = await mount(navigation)
 
-  await switchWorkspace('Configuration')
   const item = await screen.findByRole('link', { name: 'Activation' })
-  expect(item).toHaveAttribute('href', '/workspaces/configuration.activation')
+  expect(item).toHaveAttribute('href', '/configuration.activation')
   await act(async () => item.click())
 
   expect(await screen.findByTestId('effective-generation')).toHaveTextContent(EFFECTIVE.digest)
@@ -61,9 +57,18 @@ it('a caller without packages:operate is not shown the configuration entry', asy
   const { result, request } = await mount(navigationWithoutOperate)
 
   expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
-  expect(screen.queryByRole('menuitemradio', { name: 'Configuration' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Activation' })).toBeNull()
   expect(result.container.textContent).not.toContain('configuration.activation')
   expect(result.container.textContent).not.toContain('Effective generation:')
   expect(vi.mocked(request).mock.calls.every(([input]) => !String(input).endsWith('/api/local-node/configuration/effective'))).toBe(true)
+})
+
+// A gated page mounts only once the declaration offers it: a direct visit while the declaration is
+// still loading must not send the page's reads for a caller the API never offered it to.
+it('a direct visit to the configuration address sends no request for a caller without packages:operate', async () => {
+  const { result, request } = await mount(navigationWithoutOperate, '/configuration.activation')
+
+  await waitFor(() => expect(result.container.textContent).toContain('Not found'))
+  expect(vi.mocked(request).mock.calls.every(([input]) => !String(input).endsWith('/api/local-node/configuration/effective'))).toBe(true)
+  expect(result.container.textContent).not.toContain('Effective generation:')
 })

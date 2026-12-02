@@ -12,23 +12,24 @@ const workshopItems = [
   ['schedules', 'Schedules'], ['views', 'Views'],
 ] as const
 const workshopKeys = ['workshop.workspace', 'workshop.definitions', ...workshopItems.map(([id]) => `workshop.${id}`)]
-// The rev7 Navigation pane names the active workspace in its switcher, shown only when more than one is declared.
-const switcher = () => screen.getByRole('button', { name: /Workspaces$/ })
-const switchWorkspace = (label: string) => { fireEvent.click(switcher()); fireEvent.click(screen.getByRole('menuitemradio', { name: label })) }
-const panelToggles = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('[data-pane="banner"] button[aria-pressed]')]
+// The rev7 Navigation pane is one nav.rail block: Home, then every declared item as one flat list, with no workspace switcher.
+const railLinks = (container: HTMLElement) => [...container.querySelectorAll('[data-pane="navigation"] a')].map(link => [link.getAttribute('href'), link.textContent])
+// The Banner's pane switches (nav.bar bound to banner.panes): End sidebar, Bottom panel, End panel, each with its pressed state.
+const panelToggles = (container: HTMLElement) => [...container.querySelectorAll<HTMLButtonElement>('[data-pane="banner"] button[aria-pressed]')].map(button => [button.getAttribute('aria-label'), button.getAttribute('aria-pressed')])
 const accessFirst = { ...workshop, pack: { ...workshop.pack, seedWorkspaces: [...fixture.pack.seedWorkspaces, ...workshop.pack.seedWorkspaces] } }
 
 it.each(['admin-forms', 'admin-reports', 'admin-views', 'admin-data-exchange', 'admin-scheduling'])
-  ('cannot restore retired route %s even when no navigation seed is configured', async item => {
+  ('refuses retired route %s as not found even when no navigation seed is configured', async item => {
     vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
     vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', '')
-    window.history.replaceState({}, '', `/?item=${item}`)
+    window.history.replaceState({}, '', `/${item}`)
     const request = vi.fn()
     vi.stubGlobal('fetch', request)
     const { App } = await import('../App')
     const cut = render(<App />)
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get('item')).toBe('assets'))
-    expect(cut.container.querySelector('main h1')).toHaveTextContent('Assets')
+    await waitFor(() => expect(cut.container.querySelector('main [role="note"]')).toHaveTextContent(`route.not_found: Nothing is at /${item}`))
+    expect(cut.container.querySelector('main h1')).toHaveTextContent('Not found')
+    expect(window.location.pathname).toBe(`/${item}`)
     expect(cut.container.querySelector('[role=grid]')).toBeNull()
     expect(cut.container.querySelectorAll('[href*="admin-forms"],[href*="admin-reports"],[href*="admin-views"],[href*="admin-data-exchange"],[href*="admin-scheduling"]')).toHaveLength(0)
     expect(request).not.toHaveBeenCalled()
@@ -48,7 +49,7 @@ it.each(['health', 'browse'])('restores an explicit %s surface for a declared Wo
   vi.stubEnv('VITE_FORMS_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://localhost:7308')
-  window.history.replaceState({}, '', `/?item=forms&surface=${surface}&selected=inspection%401.0.0&panels=inspector`)
+  window.history.replaceState({}, '', `/forms?surface=${surface}&selected=inspection%401.0.0&panels=inspector`)
   const viewId = `platform.${surface}.forms`
   const plan = { definitionHash: 'hash', definitionId: viewId, definitionVersion: '1.0.0',
     packKey: 'harborline.platform', packVersion: '1.0.0', definitionKind: 'ViewDefinition',
@@ -73,7 +74,7 @@ it('restores the packaged Views authoring editor on the declared Workshop surfac
   vi.stubEnv('VITE_FORMS_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://localhost:7308')
-  window.history.replaceState({}, '', '/?item=views&surface=platform.editor.views')
+  window.history.replaceState({}, '', '/views?surface=platform.editor.views')
   const request = vi.fn(async (url: string | URL | Request) => String(url).endsWith('/navigation/workspaces')
     ? Response.json(workshop)
     : Response.json([]))
@@ -101,9 +102,9 @@ it('renders the declared Access workspace and panels, removes them with the decl
   vi.stubGlobal('fetch', request)
   const { App } = await import('../App')
   const first = render(<App />)
-  await waitFor(() => expect(first.container.textContent).toContain('Access'))
+  await waitFor(() => expect(first.container.textContent).toContain('Holders'))
   expect(request.mock.calls.some(([url]) => String(url).endsWith('/api/local-node/navigation/workspaces'))).toBe(true)
-  const toggle = screen.getByRole('button', { name: 'Access details', pressed: false })
+  const toggle = screen.getByRole('button', { name: 'End panel', pressed: false })
   await act(async () => toggle.click())
   expect(toggle).toHaveAttribute('aria-pressed', 'true')
   expect(first.container.querySelector('[data-pane="end-panel"] [data-panel-id="access-details"]')).not.toBeNull()
@@ -112,8 +113,11 @@ it('renders the declared Access workspace and panels, removes them with the decl
   response.value.pack.seedWorkspaces = []
   response.value.pack.panelSet = []
   const removed = await act(async () => render(<App />))
-  expect(removed.container.textContent).not.toContain('Access')
-  expect(screen.queryByRole('button', { name: 'Access details' })).toBeNull()
+  expect(removed.container.textContent).not.toContain('Holders')
+  // With no declared panel, the End panel opens on its empty zone.
+  await act(async () => screen.getByRole('button', { name: 'End panel', pressed: false }).click())
+  expect(removed.container.querySelector('[data-pane="end-panel"]')).toHaveTextContent('Nothing here yet')
+  expect(removed.container.querySelector('[data-panel-id]')).toBeNull()
   removed.unmount()
 
   response.status = 403
@@ -122,7 +126,7 @@ it('renders the declared Access workspace and panels, removes them with the decl
   response.status = 200
   response.value = structuredClone(fixture)
   await act(async () => screen.getByRole('button', { name: 'Retry navigation' }).click())
-  await waitFor(() => expect(refused.container.textContent).toContain('Access'))
+  await waitFor(() => expect(refused.container.textContent).toContain('Holders'))
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -134,8 +138,8 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   window.matchMedia = query => ({ ...media(query), matches: [...query.matchAll(/(min|max)-width:\s*(\d+)px/g)].every(([, bound, value]) => bound === 'min' ? width >= Number(value) : width <= Number(value)) })
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
   window.history.replaceState({}, '', multipleWorkspaces
-    ? '/?source=shared%20link&item=forms&selected=inspection%401.0.0&panels=inspector#details'
-    : '/?item=forms&selected=inspection%401.0.0&panels=inspector,pilot')
+    ? '/forms?source=shared%20link&selected=inspection%401.0.0&panels=inspector#details'
+    : '/forms?selected=inspection%401.0.0&panels=inspector,pilot')
   const declaration = multipleWorkspaces ? accessFirst : workshop
   let releaseNavigation!: () => void
   const navigationReady = new Promise<void>(resolve => { releaseNavigation = resolve })
@@ -166,9 +170,8 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   await act(async () => releaseNavigation())
 
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Inspection'))
-  if (multipleWorkspaces) expect(switcher()).toHaveTextContent('Workshop')
-  else expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
-  expect(view.container.querySelector('.happ-breadcrumb')).toHaveTextContent('Harborline / Workshop / Forms')
+  expect(screen.queryByRole('button', { name: /Workspaces$/ })).toBeNull()
+  expect(view.container.querySelector('[data-pane="banner"] nav[aria-label="You are here"] [aria-current="page"]')).toHaveTextContent(/^Forms$/)
   const workspace = workshop.pack.seedWorkspaces[0]
   const group = workspace.groups[0]
   const panel = workshop.pack.panelSet[0]
@@ -177,32 +180,34 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(group.items.map(item => [item.id, item.labelKey, item.label])).toEqual(workshopItems.map(([id, label]) => [id, `workshop.${id}`, label]))
   const labels: Record<string, string> = { 'workshop.workspace': 'Workshop', 'workshop.definitions': 'Definitions', 'panels.inspector': 'Inspector' }
   const rail = view.container.querySelector<HTMLElement>('[data-pane="navigation"]')!
-  expect(rail).toHaveTextContent('Harborline')
-  fireEvent.click(screen.getByRole('button', { name: 'Show 6 more' }))
-  expect([...rail.querySelectorAll('a')].map(link => [link.getAttribute('href'), link.textContent?.trim()])).toEqual(
-    workshopItems.map(([id, label]) => [`/workspaces/${id}`, label]))
-  expect(rail).toHaveTextContent('Definitions')
-  expect(rail).toHaveTextContent('Asset types')
-  expect(rail.textContent!.indexOf('Definitions')).toBeLessThan(rail.textContent!.indexOf('Asset types'))
+  // A phone (640px or narrower) has the bottom tab bar, whose tenant is the Banner's; and no Bottom panel switch.
+  const phone = width <= 640
+  expect(phone ? view.container.querySelector('[data-pane="banner"] .happ-crumbs__tenant') : rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Meridian Campus Group')
+  expect(railLinks(view.container)).toEqual([
+    ['/', 'Home'], ...(multipleWorkspaces ? [['/access.holders', 'Holders']] : []),
+    ...workshopItems.map(([id, label]) => [`/${id}`, label]), ['/tasks', 'Tasks']])
+  // Group and workspace names are not rail rows: the list is flat.
+  expect(rail).not.toHaveTextContent('Definitions')
   for (const key of workshopKeys) expect(rail).not.toHaveTextContent(key)
   expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page')
-  expect(panelToggles(view.container).map(control => control.textContent)).toEqual(workshop.pack.panelSet.map(declared => labels[declared.labelKey]))
-  expect(screen.getByRole('button', { name: labels[panel.labelKey], pressed: true })).toBeInTheDocument()
+  expect(panelToggles(view.container)).toEqual([['End sidebar', 'false'], ...(phone ? [] : [['Bottom panel', 'false']]), ['End panel', 'true']])
   expect(panel.binding).toBe(`panels.${panel.id}.toggle`)
   expect(workshop.pack.modeSwitch).toBeNull()
   expect(await screen.findByRole('grid', {}, { timeout: 10_000 })).toBeInTheDocument()
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).not.toBeNull())
   const inspector = view.container.querySelector<HTMLElement>('[data-panel-id="inspector"]')!
-  expect([...inspector.children].map(child => child.tagName)).toEqual(['H2', 'BUTTON', 'P', 'SECTION'])
-  expect(inspector.children[2]).toHaveTextContent('Inspection · follows selection')
-  expect(inspector.children[3]).toHaveAttribute('aria-label', 'Definition inspector')
+  // The End panel's tab strip names the panel; its body sits directly in the panel.
+  expect([...inspector.children].map(child => child.tagName)).toEqual(['P', 'SECTION'])
+  expect(inspector.children[0]).toHaveTextContent('Inspection · follows selection')
+  expect(inspector.children[1]).toHaveAttribute('aria-label', 'Definition inspector')
   expect(inspector.querySelector('.happ-pilot')).toBeNull()
   expect(inspector).toHaveTextContent('"cascadeLayer": "Pack"')
   const address = new URLSearchParams(window.location.search)
   // This fixture has one implicit facet and one open record: the selected definition.
   expect({
-    workspace: rail.querySelector('a[aria-current="page"]')?.getAttribute('href') === '/workspaces/forms' ? workspace.id : null,
-    heading: within(inspector).getByRole('heading', { level: 2 }).textContent,
+    workspace: rail.querySelector('a[aria-current="page"]')?.getAttribute('href') === '/forms' ? workspace.id : null,
+    // A phone's push sheet has a Back row in place of the tab strip, so the open panel is named by its region.
+    heading: phone ? inspector.getAttribute('aria-label') : within(view.container.querySelector<HTMLElement>('[data-pane="end-panel"]')!).getByRole('tab', { selected: true }).textContent,
     mode: address.get('mode'), selection: address.get('selected'),
     facet: inspector.querySelector('[role="tablist"]') === null ? 'default' : null,
     openRecords: [...inspector.querySelectorAll('[aria-label="Definition inspector"] h3')].map(heading => heading.textContent === 'Inspection' ? 'inspection@1.0.0' : null),
@@ -215,21 +220,21 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
 
   fireEvent.doubleClick(screen.getByText('Work order'))
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Work order'))
-  expect(new URLSearchParams(window.location.search).get('item')).toBe('forms')
+  expect(window.location.pathname).toBe('/forms')
   expect(new URLSearchParams(window.location.search).get('selected')).toBe('work-order@1.0.0')
   expect(new URLSearchParams(window.location.search).get('panels')).toBe('inspector')
 
-  fireEvent.click(screen.getByRole('button', { name: /Close inspector/i }))
+  fireEvent.click(screen.getByRole('button', { name: phone ? 'Back to Forms' : /Close inspector/i }))
   expect(view.container.querySelector('[data-panel-id="inspector"]')).toBeNull()
   expect(view.container.querySelector('[data-pane="end-panel"]')).toBeNull()
-  expect(screen.getByRole('button', { name: labels[panel.labelKey], pressed: false })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'End panel', pressed: false })).toBeInTheDocument()
   expect(new URLSearchParams(window.location.search).has('panels')).toBe(false)
-  fireEvent.click(screen.getByRole('button', { name: labels[panel.labelKey] }))
+  fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
   expect(new URLSearchParams(window.location.search).get('panels')).toBe(panel.id)
-  fireEvent.click(screen.getByRole('button', { name: labels[panel.labelKey], pressed: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'End panel', pressed: true }))
   expect(new URLSearchParams(window.location.search).has('panels')).toBe(false)
-  // Rev7 routes no panel shortcuts (a platform gap filed on T-1306), so the panel reopens from its Banner toggle, as in the Blazor lane.
-  fireEvent.click(screen.getByRole('button', { name: labels[panel.labelKey], pressed: false }))
+  // Rev7 routes no panel shortcuts (a platform gap filed on T-1306), so the panel reopens from the Banner's End panel switch, as in the Blazor lane.
+  fireEvent.click(screen.getByRole('button', { name: 'End panel', pressed: false }))
   expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Work order')
   expect(new URLSearchParams(window.location.search).get('panels')).toBe(panel.id)
   if (multipleWorkspaces) {
@@ -239,19 +244,14 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
     view.unmount()
     const restored = render(<App />)
     await waitFor(() => expect(restored.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Work order'))
-    expect(switcher()).toHaveTextContent('Workshop')
     expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page')
     expect(window.location.href).toBe(copiedAddress)
-    switchWorkspace('Access')
-    expect(switcher()).toHaveTextContent('Access')
     fireEvent.click(screen.getByRole('link', { name: 'Holders' }))
-    expect(restored.container.querySelector('.happ-breadcrumb')).toHaveTextContent('Harborline / Access / Holders')
+    expect(restored.container.querySelector('[data-pane="banner"] nav[aria-label="You are here"]')).toHaveTextContent(/^Holders$/)
     expect(new URLSearchParams(window.location.search).has('selected')).toBe(false)
-    switchWorkspace('Workshop')
     fireEvent.click(screen.getByRole('link', { name: 'Forms' }))
-    expect(switcher()).toHaveTextContent('Workshop')
     expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page')
-    expect(restored.container.querySelector('.happ-breadcrumb')).toHaveTextContent('Harborline / Workshop / Forms')
+    expect(restored.container.querySelector('[data-pane="banner"] nav[aria-label="You are here"]')).toHaveTextContent(/^Forms$/)
   }
 }, 120_000)
 
@@ -265,7 +265,7 @@ it.each([
   vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://localhost:7308')
   window.matchMedia = query => ({ ...media(query), matches: !query.includes('max-width') })
-  window.history.replaceState({}, '', '/?source=shared%20link&item=forms#details')
+  window.history.replaceState({}, '', '/forms?source=shared%20link#details')
   const plan = {
     definitionHash: 'forms-hash', definitionId: 'platform.list.forms', definitionVersion: '1.0.0',
     packKey: 'harborline.platform', packVersion: '1.0.0', definitionKind: 'ViewDefinition',
@@ -301,23 +301,23 @@ it.each([
   expect(window.location.href).toBe(copiedAddress)
 })
 
-it.each(['missing', 'assets', 'unavailable', 'forms', 'empty'])('clears a stale selected row when the addressed item %s cannot restore Workshop', async item => {
+it.each([['missing', 'Not found'], ['assets', 'Assets'], ['unavailable', 'Not found'], ['forms', 'Not found'], ['empty', 'Not found']])('clears a stale selected row when the addressed item %s cannot restore Workshop', async (item, page) => {
   vi.stubEnv('VITE_FORMS_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
   vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://localhost:7308')
-  window.history.replaceState({}, '', `/?item=${item}&selected=inspection%401.0.0&panels=pilot`)
+  window.history.replaceState({}, '', `/${item}?selected=inspection%401.0.0&panels=pilot`)
   const declaration = structuredClone(accessFirst)
   if (item === 'forms') declaration.pack.seedWorkspaces = declaration.pack.seedWorkspaces.filter(workspace => workspace.id !== 'workshop')
   if (item === 'empty') { declaration.pack.seedWorkspaces = []; declaration.pack.panelSet = [] }
   vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => String(url).endsWith('/api/local-node/navigation/workspaces') ? Response.json(declaration) : Response.json([])))
   const { App } = await import('../App')
   const view = render(<App />)
-  await waitFor(() => expect(view.container.querySelector('main h1')).toHaveTextContent('Assets'))
+  await waitFor(() => expect(view.container.querySelector('main h1')).toHaveTextContent(page))
   await waitFor(() => expect(new URLSearchParams(window.location.search).has('selected')).toBe(false))
-  expect(new URLSearchParams(window.location.search).get('item')).toBe('assets')
+  expect(window.location.pathname).toBe(`/${item}`)
   expect(new URLSearchParams(window.location.search).has('panels')).toBe(false)
-  expect(view.container.querySelector('.happ-breadcrumb')).toHaveTextContent('Harborline / Portfolio / Assets')
-  if (item === 'empty') expect(view.container.querySelectorAll('[data-pane="navigation"] a')).toHaveLength(0)
+  expect(view.container.querySelector('[data-pane="banner"] nav[aria-label="You are here"]')).toHaveTextContent(page)
+  if (item === 'empty') expect(railLinks(view.container)).toEqual([['/', 'Home']])
 })
 
 it('renders the rev7 panes in order: Navigation, Banner, Main, then the End panel once a panel is opened', async () => {
@@ -328,7 +328,8 @@ it('renders the rev7 panes in order: Navigation, Banner, Main, then the End pane
   const { App } = await import('../App')
   const view = render(<App />)
   const panes = () => [...view.container.querySelectorAll('[data-pane]')].map(pane => pane.getAttribute('data-pane'))
-  const toggle = await screen.findByRole('button', { name: 'Access details', pressed: false })
+  await waitFor(() => expect(view.container.textContent).toContain('Holders'))
+  const toggle = screen.getByRole('button', { name: 'End panel', pressed: false })
   expect(view.container.querySelector('[data-revision="7"]')).toHaveAttribute('data-shell-id', 'harborline-app')
   expect(panes()).toEqual(['navigation', 'banner', 'main'])
   await act(async () => toggle.click())
@@ -367,10 +368,10 @@ it('labels a panel without a label key panels.<id> and puts its body directly in
   const view = render(<App />)
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="notes"]')).not.toBeNull())
   const notes = view.container.querySelector<HTMLElement>('[data-panel-id="notes"]')!
-  expect([...notes.children].map(child => child.tagName)).toEqual(['H2', 'BUTTON', 'SECTION'])
-  expect(notes.children[0]).toHaveTextContent('panels.notes')
-  expect(notes.children[2].className).toBe('happ-pilot')
-  expect(notes.children[2].innerHTML).toBe('<p>panels.notes: This application surface is not available in this version.</p>')
+  expect([...notes.children].map(child => child.tagName)).toEqual(['SECTION'])
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('panels.notes')
+  expect(notes.children[0].className).toBe('happ-pilot')
+  expect(notes.children[0].innerHTML).toBe('<p>panels.notes: This application surface is not available in this version.</p>')
 })
 
 it('refuses a declaration with a duplicate navigation identity in the Retry navigation alert and keeps the built-in shell', async () => {
@@ -380,20 +381,41 @@ it('refuses a declaration with a duplicate navigation identity in the Retry navi
   await waitFor(() => expect(view.container.querySelector('section[role="alert"] p')).toHaveTextContent('Application navigation was refused: duplicate-nav-identity.'))
   expect(view.container.querySelector('section[role="alert"] button')).toHaveTextContent('Retry navigation')
   expect([...view.container.querySelectorAll('[data-pane]')].map(pane => pane.getAttribute('data-pane'))).toEqual(['navigation', 'banner', 'main'])
-  expect(panelToggles(view.container).map(toggle => toggle.textContent)).toEqual(['Pilot'])
-  expect(view.container.querySelectorAll('[data-pane="navigation"] [data-shell-row]')).toHaveLength(3)
-  // The refused declaration's default-open panel is not carried into the address.
-  fireEvent.click(panelToggles(view.container)[0])
-  expect(window.location.search).toMatch(/panels=pilot$/)
+  // The refused declaration's default-open panel never opens, and its destinations stay off the rail.
+  expect(panelToggles(view.container).at(-1)).toEqual(['End panel', 'false'])
+  expect(railLinks(view.container).map(([href]) => href)).not.toContain('/forms')
+  fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
+  expect(window.location.search).toMatch(/[?&]panels=pilot(&|$)/)
 })
 
-it('pins at most eight rail items', async () => {
-  declare(workshopItems.map(([id]) => id))
+// P7: activating a definition opens the Inspector as the current tab, even while another open panel is the current one. The second
+// panel is the built-in Pilot declaration, added to the Workshop fixture.
+it('makes the Inspector the current tab when a definition is activated', async () => {
+  vi.stubEnv('VITE_FORMS_FIXTURE', '1')
+  vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
+  vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://localhost:7308')
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 })
+  window.history.replaceState({}, '', '/forms?panels=inspector,pilot')
+  const pilot = { id: 'pilot', labelKey: 'Pilot', binding: 'panels.pilot.toggle', shortcut: 'mod+shift+p', defaultWidth: 400, minimumHeight: 300, defaultOpen: false }
+  const declaration = { ...workshop, pack: { ...workshop.pack, panelSet: [...workshop.pack.panelSet, pilot] } }
+  const plan = {
+    definitionHash: 'forms-hash', definitionId: 'platform.list.forms', definitionVersion: '1.0.0',
+    packKey: 'harborline.platform', packVersion: '1.0.0', definitionKind: 'ViewDefinition',
+    bindings: { viewKind: 'layout.table', parameters: { fields: [{ id: 'formId', label: 'Key' }, { id: 'title', label: 'Title' }] } },
+  }
+  const entries = [{ id: 'inspection', version: '1.0.0', status: 'Published', title: { defaultLocale: 'en', values: { en: 'Inspection' } }, body: { cascadeLayer: 'Pack' } }]
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const path = String(url)
+    if (path.endsWith('/api/local-node/navigation/workspaces')) return Response.json(declaration)
+    if (path.includes('/ViewDefinition/')) return Response.json({ renderPlan: plan })
+    if (path.includes('/catalogue/definitions?kind=FormDefinition')) return Response.json({ entries, kindsUnavailable: [] })
+    return Response.json([])
+  }))
   const { App } = await import('../App')
   const view = render(<App />)
-  await waitFor(() => expect(view.container.querySelector('[data-shell-zone="groups"]')).not.toBeNull())
-  for (let pin = 0; pin < 9; pin++) fireEvent.click(view.container.querySelectorAll('[data-shell-zone="groups"] .hl-app-shell__pin-toggle')[0])
-  expect(view.container.querySelector('[data-shell-zone="pinned"]')).toHaveAttribute('data-zone-cap', '8')
-  expect(view.container.querySelectorAll('[data-shell-zone="pinned"] [data-shell-row]')).toHaveLength(8)
-  expect(view.container.querySelectorAll('[data-shell-zone="groups"] [data-shell-row]')).toHaveLength(5)
+  const current = () => within(view.container.querySelector<HTMLElement>('[data-pane="end-panel"]')!).getByRole('tab', { selected: true }).textContent
+  await waitFor(() => expect(current()).toBe('Pilot'))
+  fireEvent.doubleClick(await screen.findByText('Inspection'))
+  await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Inspection'))
+  expect(current()).toBe('Inspector')
 })

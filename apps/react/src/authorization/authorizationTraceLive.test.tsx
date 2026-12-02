@@ -67,13 +67,10 @@ it.skipIf(!liveOrigin)('live shipping host: Access refusal links its real auditI
   })
   const { App } = await import('../App')
   const result = render(<App />)
-  await waitFor(() => expect(result.container.textContent).toContain('Access'))
-  if (screen.queryByRole('button', { name: /Workspaces$/ })) {
-    await act(async () => screen.getByRole('button', { name: /Workspaces$/ }).click())
-    await act(async () => screen.getByRole('menuitemradio', { name: 'Access' }).click())
-  }
-  const item = await screen.findByText('access.holders')
-  await act(async () => item.closest<HTMLElement>('button, a')!.click())
+  // The nav.rail block lists the declared Holders item by its label, as accessHolders.test.tsx finds it.
+  const item = await screen.findByRole('link', { name: 'Holders' })
+  expect(item).toHaveAttribute('href', '/access.holders')
+  await act(async () => item.click())
   const details = (await screen.findByText('Why can I do this?')).closest('details')!
   details.open = true; fireEvent(details, new Event('toggle'))
   const list = await screen.findByRole('list', { name: 'Authorization trace' })

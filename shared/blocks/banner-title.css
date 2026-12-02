@@ -1,0 +1,13 @@
+/* The Banner's page title (a banner.title block), after the DES-0008 prototype's .v7-crumbs and .v7-cr-* (v7.css 437-444, 486-487):
+   the page's icon while the rail shows labels, else the tenant's mark and name; then the trail split by "/", ancestors muted
+   links, the current page bold. Both hosts load this one file. */
+[data-block-kind="banner.title"] { display: contents; }
+.happ-crumbs { flex: 1; display: flex; align-items: center; gap: 10px; min-inline-size: 0; overflow: hidden; white-space: nowrap; font-size: 16px; color: var(--hl-foreground, #1d2330); }
+.happ-crumbs__icon { display: inline-grid; place-items: center; flex: none; inline-size: 18px; block-size: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--hl-border, #e3e6ec); color: var(--hl-muted-foreground, #5b6577); font-size: 9px; font-weight: 600; line-height: 1; }
+.happ-crumbs__icon::before { content: attr(data-initials); }
+.happ-crumbs__mark { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 22px; block-size: 22px; border-radius: 6px; background: var(--hl-foreground, #1d2330); color: var(--hl-surface, #fff); font-size: 10px; font-weight: 700; line-height: 1; }
+.happ-crumbs__tenant, .happ-crumbs__step { flex: none; max-inline-size: 22ch; overflow: hidden; text-overflow: ellipsis; color: var(--hl-muted-foreground, #5b6577); }
+a.happ-crumbs__step { text-decoration: none; } a.happ-crumbs__step:hover { color: var(--hl-foreground, #1d2330); text-decoration: underline; }
+.happ-crumbs__sep { color: var(--hl-muted-foreground, #5b6577); opacity: .7; }
+.happ-crumbs__step[aria-current="page"] { flex: initial; min-inline-size: 0; color: var(--hl-foreground, #1d2330); font-weight: 600; }
+@media (max-width: 900px) { .happ-crumbs__tenant, .happ-crumbs__tenant + .happ-crumbs__sep { display: none; } }
