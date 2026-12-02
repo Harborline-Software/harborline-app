@@ -13,16 +13,17 @@ export type Route =
   | { readonly page: 'place'; readonly dest: string; readonly tree: Tree; readonly path: readonly string[] }
   | { readonly page: 'not-found' }
 
-const NOT_FOUND: Route = { page: 'not-found' }
+// A fresh value each time, so two refused addresses are two routes and moving between them redraws the page.
+const notFound = (): Route => ({ page: 'not-found' })
 
 export function parseRoute(pathname: string): Route {
   let parts: string[]
-  try { parts = pathname.split('/').filter(Boolean).map(decodeURIComponent) } catch { return NOT_FOUND }
+  try { parts = pathname.split('/').filter(Boolean).map(decodeURIComponent) } catch { return notFound() }
   const [dest, second, tree, ...path] = parts
   if (!dest) return { page: 'home' }
   if (second === undefined) return { page: 'list', dest }
-  if (second !== 'place') return tree === undefined ? { page: 'record', dest, record: second } : NOT_FOUND
-  return (tree === 'loc' || tree === 'sys') && path.length > 0 ? { page: 'place', dest, tree, path } : NOT_FOUND
+  if (second !== 'place') return tree === undefined ? { page: 'record', dest, record: second } : notFound()
+  return (tree === 'loc' || tree === 'sys') && path.length > 0 ? { page: 'place', dest, tree, path } : notFound()
 }
 
 export function routePath(route: Route): string {

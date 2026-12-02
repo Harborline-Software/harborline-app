@@ -378,7 +378,7 @@ export function App() {
     return () => window.removeEventListener('resize', update)
   }, [])
 
-  // Navigation pushes a history entry; Back and Forward read the page back from the path.
+  // Navigation pushes a history entry; Back and Forward read the page back from the path and the panels and selection from the query.
   const settingsFrom = useRef<string | null>(null)
   const go = useCallback((href: string) => {
     // Opening Settings remembers the page it opened from; closing goes back there (the prototype's setFrom and closeSettings).
@@ -395,8 +395,10 @@ export function App() {
   const closeSettings = useCallback(() => { const back = settingsFrom.current ?? '/'; settingsFrom.current = null; go(back) }, [go])
   useEffect(() => {
     const restore = () => {
+      const parameters = new URLSearchParams(window.location.search)
       setRoute(parseRoute(window.location.pathname))
-      setSelectedRowId(new URLSearchParams(window.location.search).get('selected'))
+      setSelectedRowId(parameters.get('selected'))
+      setOpenPanelIds(parameters.get('panels')?.split(',').filter(Boolean) ?? [])
       setSelectedDefinition(null)
     }
     window.addEventListener('popstate', restore)

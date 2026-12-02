@@ -145,6 +145,33 @@ public sealed class RouteTests : BunitContext
         Assert.Equal(["/"], Lead().QuerySelectorAll(".happ-crumbs__sep").Select(sep => sep.TextContent));
     }
 
+    // P3: Back and Forward restore the whole address: the page, even between two refused addresses, and the panels in the query.
+    [Fact]
+    public void Back_between_two_refused_addresses_names_the_restored_one()
+    {
+        var shell = Open("/tasks/a/b");
+        shell.WaitForAssertion(() => Assert.Equal("route.not_found: Nothing is at /tasks/a/b", Refusal(shell)));
+        Open("/nowhere/a/b");
+        shell.WaitForAssertion(() => Assert.Equal("route.not_found: Nothing is at /nowhere/a/b", Refusal(shell)));
+    }
+
+    [Fact]
+    public void Back_or_Forward_that_changes_only_the_query_restores_the_open_panels()
+    {
+        var shell = Open("/tasks");
+        var navigation = Services.GetRequiredService<BunitNavigationManager>();
+        shell.WaitForAssertion(() => Assert.Equal("Tasks", Heading(shell)));
+        Assert.Empty(shell.FindAll("[data-pane='end-panel']"));
+        Open("/tasks?panels=pilot");
+        shell.WaitForAssertion(() => Assert.Equal(["Pilot"], shell.FindAll("[data-pane='end-panel'] [role='tab']").Select(tab => tab.TextContent)));
+        Assert.Equal("?panels=pilot", new Uri(navigation.Uri).Query);
+        Open("/tasks");
+        shell.WaitForAssertion(() => Assert.Empty(shell.FindAll("[data-pane='end-panel']")));
+        Assert.Equal(string.Empty, new Uri(navigation.Uri).Query);
+    }
+
+    private static string? Refusal(IRenderedComponent<Shell> shell) => shell.FindAll("main [data-block-kind='page.header'] [role='note']").FirstOrDefault()?.TextContent;
+
     private IRenderedComponent<Shell>? shell;
 
     // The first address renders the Shell; a later one is a pasted address in the same browser, reaching it as a location change.

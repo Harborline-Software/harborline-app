@@ -137,3 +137,26 @@ it('leads the trail with the page icon while the rail shows labels, and with the
   expect([lead().querySelector('.happ-crumbs__mark')?.textContent, lead().querySelector('.happ-crumbs__tenant')?.textContent]).toEqual(['MC', 'Meridian Campus Group'])
   expect([...lead().querySelectorAll('.happ-crumbs__sep')].map(sep => sep.textContent)).toEqual(['/'])
 })
+
+// P3: Back and Forward restore the whole address: the page, even between two refused addresses, and the panels in the query.
+const restore = (address: string) => act(async () => { window.history.pushState(null, '', address); window.dispatchEvent(new PopStateEvent('popstate')) })
+const refusal = (container: HTMLElement) => container.querySelector('main [data-block-kind="page.header"] [role="note"]')?.textContent
+
+it('names the restored address when Back moves between two refused addresses', async () => {
+  const { container } = await open('/tasks/a/b')
+  await waitFor(() => expect(refusal(container)).toBe('route.not_found: Nothing is at /tasks/a/b'))
+  await restore('/nowhere/a/b')
+  expect(refusal(container)).toBe('route.not_found: Nothing is at /nowhere/a/b')
+})
+
+it('restores the open panels from the query when Back or Forward changes only the query', async () => {
+  const { container } = await open('/tasks')
+  await waitFor(() => expect(heading(container)).toBe('Tasks'))
+  expect(container.querySelector('[data-pane="end-panel"]')).toBeNull()
+  await restore('/tasks?panels=pilot')
+  expect([...container.querySelectorAll('[data-pane="end-panel"] [role="tab"]')].map(tab => tab.textContent)).toEqual(['Pilot'])
+  expect(window.location.search).toBe('?panels=pilot')
+  await restore('/tasks')
+  expect(container.querySelector('[data-pane="end-panel"]')).toBeNull()
+  expect(window.location.search).toBe('')
+})

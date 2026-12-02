@@ -499,15 +499,19 @@
         return Task.CompletedTask;
     }
 
+    // Every address change, Back and Forward included, restores the page from the path and the panels and selection from the query.
+    // The Shell's own pushes and replaces write the state it already holds, so reading them back changes nothing.
     private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
         var uri = new Uri(args.Location);
-        var next = ShellRoute.Parse(uri.AbsolutePath);
-        if (next == route) return;
-        route = next;
         var query = QueryHelpers.ParseQuery(uri.Query);
-        selectedRowId = query.TryGetValue("selected", out var selected) && WorkshopItemIds(packNavigation).Contains(ActiveItemId) ? selected.ToString() : null;
-        selectedDefinition = null;
+        var next = ShellRoute.Parse(uri.AbsolutePath);
+        var changed = next != route;
+        route = next;
+        var selected = query.TryGetValue("selected", out var value) && WorkshopItemIds(packNavigation).Contains(ActiveItemId) ? value.ToString() : null;
+        if (changed || selected != selectedRowId) selectedDefinition = null;
+        selectedRowId = selected;
+        openPanelIds = query.TryGetValue("panels", out var panels) ? panels.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries).Where(DeclaredPanels().Contains).ToArray() : [];
         _ = InvokeAsync(StateHasChanged);
     }
 
