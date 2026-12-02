@@ -66,7 +66,7 @@ public sealed record SettingsGroup(string Label, IReadOnlyList<string> Sections)
 public sealed record SettingsData(string Label, string Footer, IReadOnlyList<SettingsGroup> Groups, IReadOnlyList<SettingsSection> Sections, IReadOnlyDictionary<string, string> Icons)
 {
     public SettingsSection? Section(string? id) => Sections.FirstOrDefault(section => section.Id == id);
-    public string Icon(string name) => Icons.TryGetValue(name, out var d) ? d : Icons["check"];
+    public string Icon(string name) => Icons.TryGetValue(name, out var d) ? d : Icons["list"];
 }
 /// <summary>The open section, the person and their organization, and where a link or the close goes. The Shell supplies it while Settings is open.</summary>
 public sealed record SettingsModel(string Section, NavRailAccount Account, NavRailOrganization Organization, EventCallback<string> Go, EventCallback Close);

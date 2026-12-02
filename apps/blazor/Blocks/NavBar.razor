@@ -21,6 +21,9 @@
             @IB("Create", "Create", "plus", disabled: true)
         </span>
         break;
+    case ["query", "banner.lead"]:
+        <p role="note">banner.lead has no rail source</p>
+        break;
     case ["query", "banner.needs"]:
         @IB("Needs you", "Needs you", "inbox", disabled: true)
         break;
@@ -30,12 +33,18 @@
             <span class="happ-panes__lay" role="group" aria-label="Layout">@if (!Panes.Phone) {@Switch(All[1])}@Switch(All[2])</span>
         </span>
         break;
-    case ["query", "banner.you"] when Rail is not null:
+    case ["query", "banner.panes"]:
+        <p role="note">banner.panes has no pane source</p>
+        break;
+    case ["query", "banner.you"]:
         <span class="happ-topme"><Account Banner="true" /></span>
         break;
     case ["query", "panel.back"] when Back is not null:
         @* The prototype's backRow: on a phone a panel is a push sheet, headed by Back and the name of the page under it. *@
         <div class="happ-backrow"><button type="button" class="happ-back" aria-label="@($"Back to {Back.Label}")" @onclick="() => Back.Back.InvokeAsync()"><span aria-hidden="true">‹</span><span>@Back.Label</span></button></div>
+        break;
+    case ["query", "panel.back"]:
+        <p role="note">panel.back has no source</p>
         break;
     case ["query", "banner.settings"]:
         <Settings Part="bar" />
@@ -69,6 +78,9 @@
             <HarborlineIconButton AccessibleName="Close the end panel" Class="happ-ib happ-strip__close" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
                                   OnClick="@(() => Tabs.ClosePanel.InvokeAsync())" Icon="@Ic("x", 14)" />
         </div>
+        break;
+    case ["query", "panel.tabs"]:
+        <p role="note">panel.tabs has no panel source</p>
         break;
     default:
         <p role="note">Unsupported nav.bar binding</p>

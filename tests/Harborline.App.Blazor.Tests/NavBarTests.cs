@@ -59,4 +59,19 @@ public sealed class NavBarTests : BunitContext
         strip.Render(p => Parameters(p, Tabs()));
         Assert.Empty(strip.FindAll("[role=menu]"));
     }
+
+    // S3: a nav.bar binding drawn without its source names the binding and the missing source, the same note in both hosts.
+    [Theory]
+    [InlineData("banner.lead", "banner.lead has no rail source")]
+    [InlineData("banner.panes", "banner.panes has no pane source")]
+    [InlineData("banner.you", "The account has no rail source")]
+    [InlineData("panel.tabs", "panel.tabs has no panel source")]
+    [InlineData("panel.back", "panel.back has no source")]
+    [InlineData("banner.unknown", "Unsupported nav.bar binding")]
+    public void A_binding_without_its_source_is_a_note_naming_it(string binding, string note)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var bar = Render<NavBar>(p => p.Add(x => x.Bind, ["query", binding]));
+        Assert.Equal(note, bar.Find("[role=note]").TextContent);
+    }
 }

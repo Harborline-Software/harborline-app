@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using Bunit;
 using Harborline.App.Blazor.ReferenceHost;
 using Harborline.App.Blazor.ReferenceHost.Admin.Authorization;
+using Harborline.App.Blazor.ReferenceHost.Blocks;
 using Harborline.App.Blazor.ReferenceHost.Navigation;
 using Harborline.UIAdapters.Blazor;
 using Microsoft.AspNetCore.Components;
@@ -156,6 +157,28 @@ public sealed class SettingsTests : BunitContext
         await shell.InvokeAsync(() => shell.Instance.EscapeByKey());
         shell.WaitForAssertion(() => Assert.Equal([false, true, false], Sent()));
     }
+
+    // S3: each Settings part drawn without Settings open names itself, the same note in both hosts; form.section still draws its group.
+    [Theory]
+    [InlineData("nav", "settings.nav has no settings source")]
+    [InlineData("bar", "banner.settings has no settings source")]
+    [InlineData("profile", "people.profile has no person source")]
+    public void A_part_without_Settings_open_is_a_note_naming_it(string part, string note)
+    {
+        var settings = Render<Settings>(p => p.Add(x => x.Part, part));
+        Assert.Equal(note, settings.Find("[role=note]").TextContent);
+    }
+
+    [Fact]
+    public void Form_section_without_Settings_open_draws_its_titled_group()
+    {
+        var settings = Render<Settings>(p => p.Add(x => x.Part, "form").Add(x => x.Block, new BlockDefinition("pilot", "form.section", "Pilot")));
+        Assert.Equal("Pilot", settings.Find("h2").TextContent);
+    }
+
+    [Fact]
+    public void An_icon_settings_json_does_not_name_falls_back_to_the_list_icon() =>
+        Assert.Equal("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", BlockData.Settings.Icon("no-such-icon"));
 
     private IRenderedComponent<Shell> RenderShell(string? address = null)
     {

@@ -7,11 +7,12 @@
 @* Settings, after the DES-0008 prototype (app.js setNav, banner.settings, personHero, people.profile, form.section). One component
    for its four parts: nav (settings.sections in the Navigation pane), bar (banner.settings), profile (people.profile on Your profile)
    and form (form.section). apps/react/src/blocks/Settings.tsx draws the same markup; change both or neither. *@
-@if (Model is null)
+@* Each part drawn without Settings open names itself, as in React; form.section still draws its group. *@
+@if (Model is null && Part != "form")
 {
-    <p role="note">Settings has no settings source</p>
+    <p role="note">@(Part switch { "nav" => "settings.nav has no settings source", "bar" => "banner.settings has no settings source", "profile" => "people.profile has no person source", _ => $"Settings has no {Part} part" })</p>
 }
-else if (Part == "nav")
+else if (Part == "nav" && Model is not null)
 {
     var words = query.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
     <nav class="happ-setnav" aria-label="Settings sections">
@@ -31,7 +32,7 @@ else if (Part == "nav")
         <p class="happ-setnav__f">@Ic("check", 14)@Data.Footer</p>
     </nav>
 }
-else if (Part == "bar")
+else if (Part == "bar" && Model is not null)
 {
     <span class="happ-setbar">
         @if (Model.Section == "profile")
@@ -42,7 +43,7 @@ else if (Part == "bar")
                               OnClick="@(() => Model.Close.InvokeAsync())" Icon="@Ic("x")" />
     </span>
 }
-else if (Part == "profile")
+else if (Part == "profile" && Model is not null)
 {
     if (Model.Account.Profile is not { } profile)
     {

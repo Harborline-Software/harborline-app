@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { FormSection, ProfileCard, SettingsBar, SettingsNav, settingsIcon } from '../blocks/Settings'
 
 // Settings, after the DES-0008 prototype (app.js meMenu, setNav, setCrumbs, banner.settings, closeSettings, personHero). Settings
 // opens only from the account menu, Ctrl+, and its own address; it is never a rail destination. Expected text is the prototype's.
@@ -128,4 +129,23 @@ it('moves focus to Search settings with /, and leaves / to a field that has focu
   expect(fireEvent.keyDown(document.body, { key: '/' })).toBe(false)
   expect(search).toHaveFocus()
   expect(fireEvent.keyDown(search, { key: '/' })).toBe(true)
+})
+
+// S3: each Settings part drawn without Settings open names itself, the same note in both hosts; form.section still draws its group.
+it.each([
+  ['nav', <SettingsNav />, 'settings.nav has no settings source'], ['bar', <SettingsBar />, 'banner.settings has no settings source'],
+  ['profile', <ProfileCard />, 'people.profile has no person source'],
+])('draws the %s part without Settings open as a note naming it', (_part, part, note) => {
+  render(part)
+  expect(screen.getByRole('note').textContent).toBe(note)
+})
+
+it('draws form.section without Settings open as its titled group', () => {
+  render(<FormSection block={{ id: 'pilot', kind: 'form.section', title: 'Pilot' }} />)
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Pilot')
+})
+
+it('falls back to the list icon for an icon settings.json does not name', () => {
+  const { container } = render(settingsIcon('no-such-icon'))
+  expect(container.querySelector('path')?.getAttribute('d')).toBe('M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01')
 })

@@ -37,3 +37,12 @@ it('closes the add menu once nothing is left to add, and keeps it closed when so
   view.rerender(strip(tabs()))
   expect(screen.queryByRole('menu')).toBeNull()
 })
+
+// S3: a nav.bar binding drawn without its source names the binding and the missing source, the same note in both hosts.
+it.each([
+  ['banner.lead', 'banner.lead has no rail source'], ['banner.panes', 'banner.panes has no pane source'], ['banner.you', 'The account has no rail source'],
+  ['panel.tabs', 'panel.tabs has no panel source'], ['panel.back', 'panel.back has no source'], ['banner.unknown', 'Unsupported nav.bar binding'],
+])('draws %s without its source as a note naming it', (binding, note) => {
+  render(<NavBar bind={['query', binding]} />)
+  expect(screen.getByRole('note').textContent).toBe(note)
+})
