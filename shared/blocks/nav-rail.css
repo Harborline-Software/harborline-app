@@ -63,8 +63,11 @@
 .happ-rail__mi:hover:not(:disabled) { background: var(--rail-hover); }
 .happ-rail__side { display: inline-flex; color: var(--rail-muted); font-size: 12px; white-space: nowrap; }
 
-/* Labels off (the rail toggle): the compact rail keeps the marks, icons and avatar. */
-[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__tenant, .happ-rail__label, .happ-rail__mark) { display: none; }
+/* Labels off (the rail toggle): the compact rail keeps the marks, icons and avatar. A label is its link's or the account button's only
+   accessible name (the icon and avatar are aria-hidden), so it is hidden visually, as settings.css hides .happ-setbar__al, never removed. */
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__tenant, .happ-rail__mark) { display: none; }
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) .happ-rail__label,
+.happ-rail[data-form="phone"] :is(.happ-rail__find, .happ-rail__me) .happ-rail__label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__top, .happ-rail__search) { flex-direction: column; block-size: auto; padding: 8px; }
 [data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__item, .happ-rail__find, .happ-rail__me) { justify-content: center; padding: 0; }
 
@@ -74,7 +77,6 @@
 .happ-rail[data-form="phone"] { flex-direction: row; align-items: stretch; inline-size: 100%; block-size: auto; padding-block-end: env(safe-area-inset-bottom, 0px); }
 .happ-rail[data-form="phone"] .happ-rail__search { flex-direction: row; gap: 0; padding: 4px; border-block-end: 0; border-inline-end: 1px solid var(--rail-line); }
 .happ-rail[data-form="phone"] .happ-rail__find { flex: none; inline-size: 44px; block-size: 44px; justify-content: center; padding: 0; background: none; }
-.happ-rail[data-form="phone"] .happ-rail__find .happ-rail__label, .happ-rail[data-form="phone"] .happ-rail__me .happ-rail__label { display: none; }
 .happ-rail[data-form="phone"] .happ-rail__search .hl-icon-button { inline-size: 44px; block-size: 44px; }
 .happ-rail[data-form="phone"] .happ-rail__items { flex: 1 1 auto; min-inline-size: 0; flex-direction: row; align-items: center; overflow-x: auto; overflow-y: hidden; padding: 4px; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }

@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { BlockRegistry, navigationPage } from './BlockRegistry'
 import { NavRailContext, type NavRailModel } from './NavRail'
 import snapshot from '../../../../tests/fixtures/nav-rail.html?raw'
+import { readFileSync } from 'node:fs'
 
 // The Navigation pane is one nav.rail block. The snapshot is shared with the Blazor lane (NavRailTests), so both hosts emit it.
 const account = {
@@ -115,4 +116,17 @@ it('restores Home from the address', async () => {
   const { rail } = await renderApp()
   await waitFor(() => expect(within(rail).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page'))
   expect(window.location.pathname).toBe('/')
+})
+
+// P2: .happ-rail__label is the only accessible name of the rail links and the account button (their icon or avatar is aria-hidden),
+// so the compact rail and the phone bar hide it visually (the visually-hidden pattern of settings.css), never with display: none.
+it('never removes the rail labels from the accessibility tree', () => {
+  // Read from disk (Vitest runs in apps/react): it empties a stylesheet imported with ?raw.
+  const railCss = readFileSync('../../shared/blocks/nav-rail.css', 'utf8')
+  const rules = railCss.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(rule => rule.split('{')).filter(rule => rule.length === 2)
+  const labelRules = rules.filter(([selector]) => selector.includes('.happ-rail__label'))
+  expect(labelRules.filter(([, body]) => /display:\s*none/.test(body)).map(([selector]) => selector.trim())).toEqual([])
+  const hidden = labelRules.filter(([, body]) => body.includes('clip-path: inset(50%)')).map(([selector]) => selector)
+  expect(hidden.some(selector => selector.includes('[data-rail-labels="false"]'))).toBe(true)
+  expect(hidden.some(selector => selector.includes('[data-form="phone"]') && selector.includes('.happ-rail__me'))).toBe(true)
 })
