@@ -90,6 +90,14 @@ public sealed class ShellPaneTests : BunitContext
     }
 
     [Fact]
+    public void A_default_open_panel_is_written_into_the_first_history_entry_so_Back_keeps_it_open()
+    {
+        var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
+        shell.WaitForElement("[data-panel-id='notes']");
+        Assert.Matches("[?&]panels=notes(&|$)", Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    [Fact]
     public void A_viewport_module_that_fails_leaves_the_shell_running_with_the_end_panel_docked()
     {
         Services.AddHarborlineUiAdapters();

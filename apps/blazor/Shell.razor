@@ -560,7 +560,7 @@
             navigationSettled = true;
             selectedRowId = WorkshopItemIds(packNavigation).Contains(ActiveItemId) ? address.SelectedRowId : null;
             selectedDefinition = null;
-            if (address.HasItem || address.SelectedRowId is not null || address.HasPanelState) ReplaceAddress();
+            if (address.HasItem || address.SelectedRowId is not null || address.HasPanelState || openPanelIds.Count > 0) ReplaceAddress();
         }
         catch (OperationCanceledException) when (navigationCancellation.IsCancellationRequested) { }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
