@@ -382,6 +382,9 @@ it('refuses a declaration with a duplicate navigation identity in the Retry navi
   expect([...view.container.querySelectorAll('[data-pane]')].map(pane => pane.getAttribute('data-pane'))).toEqual(['navigation', 'banner', 'main'])
   expect(panelToggles(view.container).map(toggle => toggle.textContent)).toEqual(['Pilot'])
   expect(view.container.querySelectorAll('[data-pane="navigation"] [data-shell-row]')).toHaveLength(3)
+  // The refused declaration's default-open panel is not carried into the address.
+  fireEvent.click(panelToggles(view.container)[0])
+  expect(window.location.search).toMatch(/panels=pilot$/)
 })
 
 it('pins at most eight rail items', async () => {

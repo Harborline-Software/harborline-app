@@ -153,6 +153,16 @@ function readChromeAddress(): ChromeAddress {
   }
 }
 
+// The rev7 shell throws on a declaration it cannot draw (a duplicate id, say); the code becomes the navigation alert.
+function refuseNavigation(declaration: PackNavigationDeclaration): string | null {
+  try {
+    validateNav(mapPackNavigationDeclaration(declaration, { resolveLabel, state: NAVIGATION_STATE, roleVocabulary: EMPTY_ROLE_VOCABULARY, heldRoles: EMPTY_HELD_ROLES }).workspaces)
+    return null
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+}
+
 function declaredItemIds(navigation: PackNavigationDeclaration): readonly string[] {
   return navigation.seedWorkspaces.flatMap(workspace => (workspace.groups ?? []).flatMap(group => group.itemIds))
 }
@@ -172,6 +182,7 @@ export function App() {
   const [selectedDefinition, setSelectedDefinition] = useState<ViewRuntimeRow | null>(null)
   const [packNavigation, setPackNavigation] = useState<PackNavigationDeclaration | null>(null)
   const [navigationError, setNavigationError] = useState<string | null>(null)
+  const [navigationRefusal, setNavigationRefusal] = useState<string | null>(null)
   const [navigationAttempt, setNavigationAttempt] = useState(0)
   const [roleVocabulary, setRoleVocabulary] = useState(EMPTY_ROLE_VOCABULARY)
   const [chosenWorkspaceId, setChosenWorkspaceId] = useState<string | null>(null)
@@ -183,16 +194,8 @@ export function App() {
   const contentWorkspaceLabel = activeWorkspace ? resolveLabel(activeWorkspace.labelKey) : activeItemId === 'assets' ? 'Portfolio' : null
   // A declaration the rev7 shell refuses (a duplicate id, say) is reported in the navigation alert and the
   // built-in navigation renders in its place, rather than throwing out of render and taking down the app.
-  const { navigationRefusal, workspaces, panels } = useMemo(() => {
-    const map = (declaration: PackNavigationDeclaration) => mapPackNavigationDeclaration(declaration, { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES })
-    const declared = map(packNavigation ?? NAVIGATION)
-    try {
-      validateNav(declared.workspaces)
-      return { navigationRefusal: null, ...declared }
-    } catch (error) {
-      return { navigationRefusal: error instanceof Error ? error.message : String(error), ...map(NAVIGATION) }
-    }
-  }, [packNavigation, roleVocabulary])
+  const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(packNavigation ?? NAVIGATION,
+    { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
   // The rail shows the workspace the user switched to, else the one holding the active item, else the first.
   const railWorkspace = workspaces.find(workspace => workspace.id === chosenWorkspaceId)
     ?? workspaces.find(workspace => workspace.id === activeWorkspace?.id) ?? workspaces[0]
@@ -204,8 +207,11 @@ export function App() {
     setNavigationError(null)
     void readPackNavigation(abort.signal).then(declaration => {
       if (abort.signal.aborted) return
-      setPackNavigation(declaration)
-      const navigation = declaration ?? NAVIGATION
+      // A refused declaration is set aside here, so its panels and items never reach the address.
+      const refusal = declaration ? refuseNavigation(declaration) : null
+      setNavigationRefusal(refusal)
+      setPackNavigation(refusal ? null : declaration)
+      const navigation = (refusal ? null : declaration) ?? NAVIGATION
       const panelIds = new Set(navigation.panelSet?.map(panel => panel.id) ?? [])
       setOpenPanelIds(current => initialAddress.hasPanelState
         ? current.filter(id => panelIds.has(id))

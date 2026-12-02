@@ -192,19 +192,16 @@
         .FirstOrDefault(workspace => workspace.Groups?.Any(group => group.ItemIds.Contains(activeItemId, StringComparer.Ordinal)) == true);
     private string? ContentWorkspaceLabel => ActiveWorkspace is { } workspace ? ResolveLabel(workspace.LabelKey) : activeItemId == "assets" ? "Portfolio" : null;
     private ShellNavigationViewModel DeclaredNavigationModel => PackNavigationMapper.Map(packNavigation ?? Navigation, ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
-    // A declaration the rev7 shell refuses (a duplicate id, say) is reported in the navigation alert and the
-    // built-in navigation renders in its place, rather than throwing out of render and ending the circuit.
-    private string? NavigationRefusal
+    // A declaration the rev7 shell refuses (a duplicate id, say) is reported in the navigation alert and set aside
+    // when it loads, so the built-in navigation, panels and items stand in for it rather than a throw ending the circuit.
+    private string? NavigationRefusal;
+    private string? Refuse(PackNavigationDeclaration? declaration)
     {
-        get
-        {
-            try { HarborlineAppShell.ValidateNav(DeclaredNavigationModel.Workspaces); return null; }
-            catch (InvalidOperationException exception) { return $"Application navigation was refused: {exception.Message}."; }
-        }
+        if (declaration is null) return null;
+        try { HarborlineAppShell.ValidateNav(PackNavigationMapper.Map(declaration, ResolveLabel, NavigationState, roleVocabulary, HeldRoles).Workspaces); return null; }
+        catch (InvalidOperationException exception) { return $"Application navigation was refused: {exception.Message}."; }
     }
-    private ShellNavigationViewModel NavigationModel => NavigationRefusal is null
-        ? DeclaredNavigationModel
-        : PackNavigationMapper.Map(Navigation, ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
+    private ShellNavigationViewModel NavigationModel => DeclaredNavigationModel;
     // The workspace the person picked in the switcher; otherwise the one owning the active item, otherwise the first.
     private ShellWorkspaceViewModel? ActiveWorkspaceModel
     {
@@ -289,7 +286,9 @@
         navigationError = null;
         try
         {
-            packNavigation = await PackNavigationClient.ReadAsync(navigationCancellation.Token);
+            var declared = await PackNavigationClient.ReadAsync(navigationCancellation.Token);
+            NavigationRefusal = Refuse(declared);
+            packNavigation = NavigationRefusal is null ? declared : null;
             var navigation = packNavigation ?? Navigation;
             var address = ReadAddress();
             surface = address.Surface;
@@ -320,6 +319,8 @@
             await SetViewportWidth(await viewportModule.InvokeAsync<double>("watchWidth", viewportReference));
         }
         catch (JSDisconnectedException) { }
+        // Without the width the End panel docks, as it would on a wide window, rather than the circuit ending.
+        catch (JSException) { await SetViewportWidth(double.MaxValue); }
     }
 
     /// <summary>The window width, from viewport.js on load and on each resize. The End panel overlays Main where rev7 would not dock it.</summary>

@@ -5,6 +5,8 @@ using Harborline.App.Blazor.ReferenceHost.Navigation;
 using Harborline.UIAdapters.Blazor;
 using Harborline.UIAdapters.Blazor.Components.Layout;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using Microsoft.AspNetCore.Components;
 
 namespace Harborline.App.Blazor.Tests;
 
@@ -70,6 +72,24 @@ public sealed class ShellPaneTests : BunitContext
         Assert.Equal(["navigation", "banner", "main"], Panes(shell));
         Assert.Equal(["Pilot"], shell.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => toggle.TextContent));
         Assert.Equal(3, shell.FindAll("[data-pane='navigation'] [data-shell-row]").Count);
+
+        // The refused declaration's default-open panel is not carried into the address.
+        shell.Find("[data-pane='banner'] button[aria-pressed]").Click();
+        Assert.EndsWith("panels=pilot", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_viewport_module_that_fails_leaves_the_shell_running_with_the_end_panel_docked()
+    {
+        Services.AddHarborlineUiAdapters();
+        Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
+        Services.AddSingleton<IPackNavigationClient>(new DeclaredNavigation(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)])));
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule("./viewport.js").Setup<double>("watchWidth", _ => true).SetException(new JSException("viewport.js failed"));
+
+        var shell = Render<Shell>();
+
+        shell.WaitForAssertion(() => Assert.Null(shell.Find("[data-pane='end-panel']").GetAttribute("data-overlay")));
     }
 
     // T-1311 parity with React, which reads window.innerWidth before its first paint: until viewport.js reports the
