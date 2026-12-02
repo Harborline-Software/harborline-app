@@ -1,6 +1,6 @@
 import { IconButton } from '@harborline-software/ui-react'
-import { createContext, useContext, useState, type ComponentProps, type ReactNode } from 'react'
-import { Account, NavRailContext } from './NavRail'
+import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
+import { Account, NavRailContext, useMenu } from './NavRail'
 import { SettingsBar } from './Settings'
 import '../../../../shared/blocks/nav-bar.css'
 
@@ -94,11 +94,14 @@ function Back() {
 // The prototype's panelTabs: an add button with its "Open a surface" menu, the open panels as tabs, and the panel's close.
 function Tabs() {
   const model = useContext(PanelTabsContext)
-  const [adding, setAdding] = useState(false)
+  const { open: adding, setOpen: setAdding, trigger, onKeyDown, scrim } = useMenu()
+  // Nothing left to add closes the menu, whose trigger is then disabled; it stays closed when something returns.
+  if (adding && model?.addable.length === 0) setAdding(false)
   if (!model) return <p role="note">panel.tabs has no panel source</p>
   return <div className="happ-strip">
-    <span className="happ-strip__add">
-      <IB label="Open a surface" tip="Open a surface" aria-haspopup="menu" aria-expanded={adding} disabled={model.addable.length === 0} onClick={() => setAdding(!adding)}>{ic('plus')}</IB>
+    <span className="happ-strip__add" onKeyDown={onKeyDown}>
+      <IB ref={trigger} label="Open a surface" tip="Open a surface" aria-haspopup="menu" aria-expanded={adding} disabled={model.addable.length === 0} onClick={() => setAdding(!adding)}>{ic('plus')}</IB>
+      {scrim}
       {adding && <div className="happ-strip__menu" role="menu" aria-label="Open a surface">
         {model.addable.map(tab => <button key={tab.id} type="button" role="menuitem" onClick={() => { setAdding(false); model.onAdd(tab.id) }}>{ic(tab.icon)}<span>{tab.label}</span></button>)}
       </div>}

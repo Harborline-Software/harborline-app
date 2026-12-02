@@ -1,5 +1,6 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
 @using Harborline.UIAdapters.Blazor.Components.Buttons
+@inherits MenuBlock
 
 @* The nav.bar block: the controls in a pane's bar, by binding, as in the DES-0008 prototype.
      banner.lead   while the rail is hidden: the rail switch, Search and Create
@@ -41,10 +42,11 @@
         break;
     case ["query", "panel.tabs"] when Tabs is not null:
         <div class="happ-strip">
-            <span class="happ-strip__add">
-                <HarborlineIconButton AccessibleName="Open a surface" data-tip="Open a surface" aria-haspopup="menu" aria-expanded="@(adding ? "true" : "false")" Class="happ-ib"
-                                      Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@(Tabs.Addable.Count == 0)" OnClick="@(() => adding = !adding)" Icon="@Ic("plus")" />
-                @if (adding)
+            <span class="happ-strip__add" @onkeydown="CloseOnEscapeAsync">
+                <HarborlineIconButton AccessibleName="Open a surface" data-tip="Open a surface" aria-haspopup="menu" aria-expanded="@(MenuOpen ? "true" : "false")" Class="happ-ib"
+                                      Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@(Tabs.Addable.Count == 0)" OnClick="@(() => MenuOpen = !MenuOpen)" Icon="@Ic("plus")" />
+                @Scrim
+                @if (MenuOpen)
                 {
                     <div class="happ-strip__menu" role="menu" aria-label="Open a surface">
                         @foreach (var tab in Tabs.Addable)
@@ -79,7 +81,12 @@
     [CascadingParameter] public NavRailModel? Rail { get; set; }
     [CascadingParameter] public PanelTabs? Tabs { get; set; }
     [CascadingParameter] public PanelBack? Back { get; set; }
-    private bool adding;
+
+    // Nothing left to add closes the menu, whose trigger is then disabled; it stays closed when something returns.
+    protected override void OnParametersSet()
+    {
+        if (Tabs is { Addable.Count: 0 }) MenuOpen = false;
+    }
 
     // The prototype's ICONS (app.js).
     private static readonly IReadOnlyDictionary<string, string> Icons = new Dictionary<string, string>
@@ -110,7 +117,7 @@
 
     private Task AddAsync(string id)
     {
-        adding = false;
+        MenuOpen = false;
         return Tabs!.Add.InvokeAsync(id);
     }
 }

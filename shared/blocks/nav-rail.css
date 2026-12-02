@@ -52,6 +52,8 @@
 .happ-av__dot { position: absolute; inset-inline-end: -1px; inset-block-end: -1px; inline-size: 9px; block-size: 9px; border-radius: 50%; background: #3fb37f; box-shadow: 0 0 0 2px var(--rail-raised, var(--hl-surface, #fff)); }
 .happ-av[data-presence="away"] .happ-av__dot { background: #c8871f; } .happ-av[data-presence="busy"] .happ-av__dot { background: #c2412d; } .happ-av[data-presence="offline"] .happ-av__dot { background: #7d8796; }
 
+/* An open menu's scrim: a click outside the menu lands here and closes it (the account menu and the End panel's add menu). */
+.happ-scrim { position: fixed; inset: 0; z-index: 49; }
 .happ-rail__menu { position: absolute; inset-block-end: calc(100% - 4px); inset-inline-start: 8px; z-index: 50; display: flex; flex-direction: column; gap: 2px; inline-size: 320px; padding: 6px; border: 1px solid var(--rail-line); border-radius: 12px; background: var(--rail-raised); box-shadow: 0 12px 32px rgba(0, 0, 0, .14), 0 2px 6px rgba(0, 0, 0, .06); }
 .happ-rail__who { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
 .happ-rail__who > span:last-child { display: flex; flex-direction: column; }

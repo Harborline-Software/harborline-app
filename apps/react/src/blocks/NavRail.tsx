@@ -1,5 +1,5 @@
 import { IconButton, Separator } from '@harborline-software/ui-react'
-import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import '../../../../shared/blocks/nav-rail.css'
 
 // The nav.rail block (DES-0008 Harness v7 rail): tenant row, search and create, Home and the pack's destinations as one
@@ -83,29 +83,49 @@ export function NavRail() {
 }
 
 /**
+ * A block's menu, opened by its trigger and closed by Escape on the trigger or the menu (focus goes back to the trigger), by a click
+ * outside it (its scrim, a transparent layer under the menu) and by a change of page. The account menu and the End panel's add menu
+ * use it; MenuBlock.cs in apps/blazor/Blocks closes them the same way.
+ */
+export function useMenu() {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  // The page is the path (navigation/route.ts): a push, Back or Forward redraws the shell, and this block with it.
+  const page = window.location.pathname
+  useEffect(() => setOpen(false), [page])
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!open || event.key !== 'Escape') return
+    event.preventDefault()
+    setOpen(false)
+    trigger.current?.focus()
+  }
+  const scrim = open ? <div className="happ-scrim" aria-hidden="true" onClick={() => setOpen(false)} /> : null
+  return { open, setOpen, trigger, onKeyDown, scrim }
+}
+
+/**
  * The account button and its menu: at the rail's foot, or in the Banner while the rail is hidden (the prototype's banner.you,
  * the avatar alone). One menu, so both places offer the same items.
  */
 export function Account({ banner = false }: { readonly banner?: boolean }) {
   const rail = useContext(NavRailContext)
-  const [open, setOpen] = useState(false)
-  const trigger = useRef<HTMLButtonElement>(null)
+  const { open, setOpen, trigger, onKeyDown, scrim } = useMenu()
   if (!rail) return <p role="note">The account has no rail source</p>
   const { account } = rail
   const organization = account.organizations.find(org => org.id === rail.organizationId) ?? account.organizations[0]
   const avatar = <Avatar person={{ initials: account.initials, photo: organization.photo, presence: organization.presence }} />
   // The prototype's meMenu: each item opens its Settings section (settings:profile, settings:, settings:shortcuts, settings:about).
   const settings = (section: string) => () => { setOpen(false); rail.onSettings(section) }
-  const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() } }
   const item = (label: string, side: ReactNode = '', onClick?: () => void) =>
     <button type="button" role="menuitem" className="happ-rail__mi" disabled={!onClick} onClick={onClick}><span>{label}</span><span className="happ-rail__side">{side}</span></button>
   return <>
       {banner
-        ? <button ref={trigger} type="button" className="happ-me" aria-haspopup="menu" aria-expanded={open} aria-label={`${account.name}, account and rail`} onClick={() => setOpen(!open)}>{avatar}</button>
-        : <button ref={trigger} type="button" className="happ-rail__me" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        ? <button ref={trigger} type="button" className="happ-me" aria-haspopup="menu" aria-expanded={open} aria-label={`${account.name}, account and rail`} onClick={() => setOpen(!open)} onKeyDown={onKeyDown}>{avatar}</button>
+        : <button ref={trigger} type="button" className="happ-rail__me" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} onKeyDown={onKeyDown}>
           {avatar}<span className="happ-rail__label"><b>{account.name}</b><span>{account.role}</span></span>
         </button>}
-      {open && <div className="happ-rail__menu" role="menu" aria-label="Account" onKeyDown={close}>
+      {scrim}
+      {open && <div className="happ-rail__menu" role="menu" aria-label="Account" onKeyDown={onKeyDown}>
         <div className="happ-rail__who">{avatar}<span><b>{account.name}</b><span>{`${account.role} · ${organization.name}`}</span></span></div>
         {item('Online', 'Sync', settings('nodes'))}
         <Separator decorative={false} />

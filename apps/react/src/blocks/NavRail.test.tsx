@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { BlockRegistry, navigationPage } from './BlockRegistry'
 import { NavRailContext, type NavRailModel } from './NavRail'
@@ -52,6 +52,31 @@ it('hides the rail from the rail switch and closes the menu with Escape', () => 
   fireEvent.keyDown(screen.getByRole('menu', { name: 'Account' }), { key: 'Escape' })
   expect(screen.queryByRole('menu')).toBeNull()
   expect(screen.getByRole('button', { name: /Morgan Ortiz/ })).toHaveAttribute('aria-expanded', 'false')
+})
+
+// P4: the account menu closes on Escape from its trigger, on a click outside it, and when the address changes, as in Blazor.
+it('closes the account menu with Escape while focus is on its trigger', () => {
+  renderRail(model())
+  openMenu()
+  const trigger = screen.getByRole('button', { name: /Morgan Ortiz/ })
+  fireEvent.keyDown(trigger, { key: 'Escape' })
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(trigger).toHaveAttribute('aria-expanded', 'false')
+})
+
+it('closes the account menu on a click outside it', () => {
+  const { container } = renderRail(model())
+  openMenu()
+  fireEvent.click(container.querySelector('.happ-scrim')!)
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+it('closes the account menu when the address changes', () => {
+  const view = renderRail(model())
+  openMenu()
+  act(() => window.history.pushState(null, '', '/assets'))
+  view.rerender(<NavRailContext.Provider value={model({ activeItemId: 'assets' })}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>)
+  expect(screen.queryByRole('menu')).toBeNull()
 })
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); window.history.replaceState({}, '', '/') })

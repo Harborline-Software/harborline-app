@@ -77,6 +77,35 @@ public sealed class NavRailTests : BunitContext
         Assert.Equal("false", rail.Find("button.happ-rail__me").GetAttribute("aria-expanded"));
     }
 
+    // P4: the account menu closes on Escape from its trigger, on a click outside it, and when the address changes, as in React.
+    [Fact]
+    public void Escape_on_the_trigger_closes_the_account_menu()
+    {
+        var rail = RenderRail(Model());
+        rail.Find("button.happ-rail__me").Click();
+        rail.Find("button.happ-rail__me").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(rail.FindAll("[role=menu]"));
+        Assert.Equal("false", rail.Find("button.happ-rail__me").GetAttribute("aria-expanded"));
+    }
+
+    [Fact]
+    public void A_click_outside_closes_the_account_menu()
+    {
+        var rail = RenderRail(Model());
+        rail.Find("button.happ-rail__me").Click();
+        rail.Find(".happ-scrim").Click();
+        Assert.Empty(rail.FindAll("[role=menu]"));
+    }
+
+    [Fact]
+    public void An_address_change_closes_the_account_menu()
+    {
+        var rail = RenderRail(Model());
+        rail.Find("button.happ-rail__me").Click();
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/assets");
+        rail.WaitForAssertion(() => Assert.Empty(rail.FindAll("[role=menu]")));
+    }
+
     private IRenderedComponent<Shell> RenderShell(string? address = null)
     {
         Services.AddHarborlineUiAdapters();
