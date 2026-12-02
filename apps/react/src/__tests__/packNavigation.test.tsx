@@ -387,3 +387,35 @@ it('refuses a declaration with a duplicate navigation identity in the Retry navi
   fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
   expect(window.location.search).not.toMatch(/notes/)
 })
+
+// P7: activating a definition opens the Inspector as the current tab, even while another open panel is the current one. The second
+// panel is the built-in Pilot declaration, added to the Workshop fixture.
+it('makes the Inspector the current tab when a definition is activated', async () => {
+  vi.stubEnv('VITE_FORMS_FIXTURE', '1')
+  vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
+  vi.stubEnv('VITE_AUTHORIZATION_API_ORIGIN', 'http://localhost:7308')
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 })
+  window.history.replaceState({}, '', '/forms?panels=inspector,pilot')
+  const pilot = { id: 'pilot', labelKey: 'Pilot', binding: 'panels.pilot.toggle', shortcut: 'mod+shift+p', defaultWidth: 400, minimumHeight: 300, defaultOpen: false }
+  const declaration = { ...workshop, pack: { ...workshop.pack, panelSet: [...workshop.pack.panelSet, pilot] } }
+  const plan = {
+    definitionHash: 'forms-hash', definitionId: 'platform.list.forms', definitionVersion: '1.0.0',
+    packKey: 'harborline.platform', packVersion: '1.0.0', definitionKind: 'ViewDefinition',
+    bindings: { viewKind: 'layout.table', parameters: { fields: [{ id: 'formId', label: 'Key' }, { id: 'title', label: 'Title' }] } },
+  }
+  const entries = [{ id: 'inspection', version: '1.0.0', status: 'Published', title: { defaultLocale: 'en', values: { en: 'Inspection' } }, body: { cascadeLayer: 'Pack' } }]
+  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request) => {
+    const path = String(url)
+    if (path.endsWith('/api/local-node/navigation/workspaces')) return Response.json(declaration)
+    if (path.includes('/ViewDefinition/')) return Response.json({ renderPlan: plan })
+    if (path.includes('/catalogue/definitions?kind=FormDefinition')) return Response.json({ entries, kindsUnavailable: [] })
+    return Response.json([])
+  }))
+  const { App } = await import('../App')
+  const view = render(<App />)
+  const current = () => within(view.container.querySelector<HTMLElement>('[data-pane="end-panel"]')!).getByRole('tab', { selected: true }).textContent
+  await waitFor(() => expect(current()).toBe('Pilot'))
+  fireEvent.doubleClick(await screen.findByText('Inspection'))
+  await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Inspection'))
+  expect(current()).toBe('Inspector')
+})

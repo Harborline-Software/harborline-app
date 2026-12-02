@@ -439,6 +439,30 @@ public sealed class PackNavigationTests : BunitContext
         Assert.Empty(refused.FindAll("[role='alert']"));
     }
 
+    // P7: activating a definition opens the Inspector as the current tab, even while another open panel is the current one. The second
+    // panel is the built-in Pilot declaration, added to the Workshop fixture.
+    [Fact]
+    public void Activating_a_definition_makes_the_Inspector_the_current_tab()
+    {
+        var declaration = System.Text.Json.Nodes.JsonNode.Parse(WorkshopFixture)!;
+        declaration["pack"]!["panelSet"]!.AsArray().Add(System.Text.Json.Nodes.JsonNode.Parse("""{"id":"pilot","labelKey":"Pilot","binding":"panels.pilot.toggle","shortcut":"mod+shift+p","defaultWidth":400,"minimumHeight":300,"defaultOpen":false}"""));
+        Services.AddHarborlineUiAdapters();
+        Services.AddSingleton<IMediaQueryObserver>(new Media());
+        Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
+        Services.AddSingleton<IWorkshopCatalogueClient>(new FormsCatalogueClient());
+        Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(
+            new HttpClient(new Handler(declaration.ToJsonString())) { BaseAddress = new Uri("http://localhost:7308/") }));
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupViewport(1400);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/forms?panels=inspector,pilot");
+        var shell = Render<Shell>();
+        string Current() => shell.Find("[data-pane='end-panel'] [role='tab'][aria-selected='true']").TextContent;
+        shell.WaitForAssertion(() => Assert.Equal("Pilot", Current()));
+        shell.WaitForAssertion(() => shell.Find("[data-row-id='inspection@1.0.0']").DoubleClick());
+        shell.WaitForAssertion(() => Assert.Contains("Inspection", shell.Find("[data-panel-id='inspector']").TextContent, StringComparison.Ordinal));
+        Assert.Equal("Inspector", Current());
+    }
+
     private sealed class Handler(string json) : HttpMessageHandler
     {
         public string Json = json;

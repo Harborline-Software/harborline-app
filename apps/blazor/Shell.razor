@@ -519,6 +519,7 @@
     {
         if (!DeclaredPanels().Contains("inspector", StringComparer.Ordinal)) return;
         if (!openPanelIds.Contains("inspector", StringComparer.Ordinal)) openPanelIds = [.. openPanelIds, "inspector"];
+        currentPanelId = "inspector";
         ReplaceAddress();
         await Task.CompletedTask;
     }

@@ -312,6 +312,7 @@ export function App() {
   const openInspector = useCallback(() => {
     if (!(packNavigation ?? NAVIGATION).panelSet?.some(panel => panel.id === 'inspector')) return
     setOpenPanelIds(current => current.includes('inspector') ? current : [...current, 'inspector'])
+    setCurrentPanelId('inspector')
   }, [packNavigation])
   const inspectDefinition = useCallback((row: ViewRuntimeRow) => {
     setSelectedDefinition(row)
