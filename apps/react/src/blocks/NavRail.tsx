@@ -36,6 +36,8 @@ export interface NavRailModel {
   readonly shown: boolean
   /** A phone's window (640px or narrower): the rail is the prototype's bottom tab bar. */
   readonly phone?: boolean
+  /** Whether the active navigation offers admin-authorization; the account menu offers Admin settings only then. */
+  readonly admin?: boolean
   onNavigate(id: string): void
   /** Opens a Settings section (the account menu's Your profile, Settings, Help and About). */
   onSettings(section: string): void
@@ -143,7 +145,7 @@ export function Account({ banner = false }: { readonly banner?: boolean }) {
         </>}
         {item('Your profile', '', settings('profile'))}
         {item('Settings', <kbd className="happ-rail__kbd">Ctrl ,</kbd>, settings('profile'))}
-        {item('Admin settings', '', () => { setOpen(false); rail.onNavigate('admin-authorization') })}
+        {rail.admin && item('Admin settings', '', () => { setOpen(false); rail.onNavigate('admin-authorization') })}
         {item('Help and keyboard shortcuts', <kbd className="happ-rail__kbd">Ctrl /</kbd>, settings('shortcuts'))}
         {item('About', account.version, settings('about'))}
         <Separator decorative={false} />

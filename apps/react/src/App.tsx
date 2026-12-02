@@ -241,7 +241,10 @@ export function App() {
   const [phone, setPhone] = useState(readPhone)
   const tasksRecords = campusTasksPage.records
   // Whether the route names something: a declared or built-in destination, a Campus task, or a place some task sits in.
-  const knownIds = new Set([...declaredItemIds(withCampusTasks(packNavigation ?? NAVIGATION)), ...NAV_ITEMS.map(item => item.id), 'tasks'])
+  // A declared item is known only once the declaration settles (with none, the built-in items): a gated page such as
+  // admin-authorization exists only when it is offered. assets, run-report and tasks are always offered.
+  const knownIds = new Set([...(navigationSettled ? declaredItemIds(withCampusTasks(packNavigation ?? NAVIGATION)) : []), 'assets', 'run-report', 'tasks'])
+  const adminOffered = knownIds.has('admin-authorization')
   // Settings is its own address, /settings/<section>, never a rail destination; /settings opens its first section.
   const inSettings = (route.page === 'list' || route.page === 'record') && route.dest === 'settings'
   // A phone has no side list: /settings is the list of sections itself (the prototype's setPhone settingsPage).
@@ -434,7 +437,7 @@ export function App() {
   const organization = ACCOUNT.organizations.find(org => org.id === organizationId) ?? ACCOUNT.organizations[0]
   const bannerTitle: BannerTitleModel = { trail, initials: railShown && railLabels && !phone ? initials(trail[0].label) : null, tenant: { mark: organization.mark, name: organization.name }, go,
     ...(inSettings && section ? { tile: { icon: SETTINGS.icons[section.icon], hue: section.hue } } : {}) }
-  const settingsModel: SettingsModel | null = settingsList || (inSettings && section && !section.href) ? { section: section?.id ?? '', account: ACCOUNT, organization, go, close: closeSettings } : null
+  const settingsModel: SettingsModel | null = settingsList || (inSettings && section && !section.href) ? { section: section?.id ?? '', account: ACCOUNT, organization, admin: adminOffered, go, close: closeSettings } : null
   settingsKeys.current = { open: section => go(`/settings/${section}`), close: closeSettings, open_: settingsModel !== null }
   const chrome = { railShown: railShown || phone, settings: settingsModel !== null, phone }
   // On a phone a panel is a push sheet whose Back row names the page under it.
@@ -445,7 +448,7 @@ export function App() {
     : { base: '', title: '', go }
 
   const rail: NavRailModel = {
-    account: ACCOUNT, organizationId, destinations, activeItemId, shown: railShown, phone,
+    account: ACCOUNT, organizationId, destinations, activeItemId, shown: railShown, phone, admin: adminOffered,
     onNavigate: navigate, onShownChange: setRailShown, onSettings: id => go(`/settings/${id}`),
     onOrganizationChange: id => { setOrganizationId(id); navigate('home') },
   }

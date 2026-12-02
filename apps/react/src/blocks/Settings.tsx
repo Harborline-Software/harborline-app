@@ -23,6 +23,8 @@ export interface SettingsModel {
   readonly section: string
   readonly account: NavRailAccount
   readonly organization: NavRailOrganization
+  /** Whether the active navigation offers admin-authorization; the Admin settings section shows only then. */
+  readonly admin?: boolean
   go(href: string): void
   close(): void
 }
@@ -48,7 +50,7 @@ export function SettingsNav() {
   if (!model) return <p role="note">settings.nav has no settings source</p>
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const groups = SETTINGS.groups.map(group => ({ ...group, sections: group.sections.map(settingsSection)
-    .filter((section): section is SettingsSection => !!section && words.every(word => section.label.toLowerCase().includes(word))) }))
+    .filter((section): section is SettingsSection => !!section && (section.id !== 'admin' || !!model.admin) && words.every(word => section.label.toLowerCase().includes(word))) }))
     .filter(group => group.sections.length > 0)
   return <nav className="happ-setnav" aria-label="Settings sections">
     <div className="happ-setq">{settingsIcon('search')}<input ref={search} type="search" aria-label="Search settings" placeholder="Search settings" autoComplete="off" aria-keyshortcuts="/" value={query} onChange={event => setQuery(event.target.value)} /><kbd className="happ-rail__kbd" aria-hidden="true">/</kbd></div>

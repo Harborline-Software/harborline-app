@@ -11,7 +11,7 @@ const account = {
   organizations: [{ id: 'meridian', name: 'Meridian Campus Group', mark: 'MC' }, { id: 'lakeside', name: 'Lakeside Property Trust', mark: 'LP', workspaces: ['portfolio'] }],
 }
 const model = (overrides: Partial<NavRailModel> = {}): NavRailModel => ({
-  account, organizationId: 'meridian', activeItemId: 'tasks', shown: true,
+  account, organizationId: 'meridian', activeItemId: 'tasks', shown: true, admin: true,
   destinations: [{ id: 'assets', label: 'Assets' }, { id: 'tasks', label: 'Tasks' }],
   onNavigate: () => {}, onSettings: () => {}, onOrganizationChange: () => {}, onShownChange: () => {}, ...overrides,
 })
