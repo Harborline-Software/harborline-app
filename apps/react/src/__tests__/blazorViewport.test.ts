@@ -1,0 +1,34 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+// @ts-expect-error The host's script ships without type declarations; Viewport below states the part tested.
+import * as script from '../../../blazor/wwwroot/viewport.js'
+
+// The Blazor host's apps/blazor/wwwroot/viewport.js, run here because bUnit cannot run JavaScript. Blazor's @onclick:preventDefault
+// is fixed at render time, so the script decides per click what Blazor's handlers see. Expected values are literals.
+interface Viewport { watchKeys(shell: { invokeMethodAsync(method: string, ...args: unknown[]): Promise<unknown> }): void; unwatchWidth(): void }
+const viewport = script as Viewport
+const shell = { invokeMethodAsync: vi.fn(() => Promise.resolve()) }
+// Blazor's handlers listen on the document; this stands in for a link's @onclick with @onclick:preventDefault.
+const blazor = vi.fn((event: Event) => event.preventDefault())
+
+beforeEach(() => {
+  viewport.watchKeys(shell)
+  document.addEventListener('click', blazor)
+  document.body.innerHTML = '<a href="#assets"><span>Assets</span></a><button type="button">Plain</button>'
+})
+afterEach(() => { viewport.unwatchWidth(); document.removeEventListener('click', blazor); blazor.mockClear(); shell.invokeMethodAsync.mockClear(); document.body.innerHTML = '' })
+
+const click = (target: Element, init: MouseEventInit = {}) => {
+  const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
+  target.dispatchEvent(event)
+  return event
+}
+
+// P6: a modified click on a link opens it the browser's way (a new tab or window), so Blazor's handler never sees it.
+it('keeps a Ctrl, Cmd, Shift or Alt click on a link from the Blazor handlers', () => {
+  const label = document.querySelector('a span')!
+  for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) expect(click(label, { [modifier]: true }).defaultPrevented).toBe(false)
+  expect(blazor).not.toHaveBeenCalled()
+  expect(click(label).defaultPrevented).toBe(true)
+  expect(click(document.querySelector('button')!, { ctrlKey: true }).defaultPrevented).toBe(true)
+  expect(blazor).toHaveBeenCalledTimes(2)
+})

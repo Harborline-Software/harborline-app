@@ -1,7 +1,8 @@
 import { IconButton } from '@harborline-software/ui-react'
-import { createContext, useContext, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react'
 import settings from '../../../../shared/blocks/settings.json'
 import { Avatar, type NavRailAccount, type NavRailOrganization } from './NavRail'
+import { follow } from './BannerTitle'
 import type { BlockDefinition } from './BlockRegistry'
 import '../../../../shared/blocks/settings.css'
 
@@ -26,12 +27,6 @@ export interface SettingsModel {
   close(): void
 }
 export const SettingsContext = createContext<SettingsModel | null>(null)
-
-const follow = (go: (href: string) => void, href: string) => (event: MouseEvent) => {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  event.preventDefault()
-  go(href)
-}
 
 // nav.shortcuts bound to settings.sections: the prototype's setNav. Search settings with its "/" key, the groups of sections with the open one marked, and the
 // footer. The search narrows the list by name (the prototype's search page is not built).

@@ -1,5 +1,6 @@
 import { IconButton, Separator } from '@harborline-software/ui-react'
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { follow } from './BannerTitle'
 import '../../../../shared/blocks/nav-rail.css'
 
 // The nav.rail block (DES-0008 Harness v7 rail): tenant row, search and create, Home and the pack's destinations as one
@@ -58,7 +59,7 @@ export function NavRail() {
   const rail = useContext(NavRailContext)
   if (!rail) return <p role="note">nav.rail has no rail source</p>
   const organization = rail.account.organizations.find(org => org.id === rail.organizationId) ?? rail.account.organizations[0]
-  const go = (id: string) => (event: MouseEvent) => { event.preventDefault(); rail.onNavigate(id) }
+  const go = (id: string) => follow(() => rail.onNavigate(id), destinationHref(id))
   // The rail switch hides the rail, as the prototype's rail-toggle does; the Banner then carries it (NavBar's banner.lead).
   // On a phone the rail is the prototype's bottom tab bar: Search and Create, the destinations as tabs, and the account at the end.
   return <nav className="happ-rail" aria-label="Navigation" data-form={rail.phone ? 'phone' : undefined}>

@@ -79,6 +79,17 @@ it('closes the account menu when the address changes', () => {
   expect(screen.queryByRole('menu')).toBeNull()
 })
 
+// P6: a modified click on a rail link is the browser's (a new tab or window); only a plain click follows the link in place.
+it('leaves a Ctrl, Cmd, Shift or Alt click on a rail link to the browser', () => {
+  const onNavigate = vi.fn()
+  renderRail(model({ onNavigate }))
+  const link = screen.getByRole('link', { name: 'Assets' })
+  for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) expect(fireEvent.click(link, { [modifier]: true })).toBe(true)
+  expect(onNavigate).not.toHaveBeenCalled()
+  expect(fireEvent.click(link)).toBe(false)
+  expect(onNavigate).toHaveBeenCalledWith('assets')
+})
+
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); window.history.replaceState({}, '', '/') })
 async function renderApp() {
   vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
