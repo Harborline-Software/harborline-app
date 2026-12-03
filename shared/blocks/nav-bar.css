@@ -20,7 +20,7 @@
   --rail-ink: var(--hl-foreground, #1d2330); --rail-muted: var(--hl-muted-foreground, #5b6577); --rail-line: var(--hl-border, #e3e6ec); --rail-raised: var(--hl-surface, #fff); --rail-hover: var(--happ-hover); }
 .hl-user-menu.happ-me .hl-user-menu__trigger { padding: 0; min-block-size: 32px; }
 .hl-user-menu.happ-me .hl-user-menu__trigger-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-.happ-me:focus-visible { outline: 2px solid var(--hl-foreground, #1d2330); outline-offset: 2px; }
+.happ-me .hl-user-menu__trigger:focus-visible { outline: 2px solid var(--hl-foreground, #1d2330); outline-offset: 2px; }
 .happ-topme svg { inline-size: 16px; block-size: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 
 /* panel.tabs: the prototype's .hx-tabstrip with .v7-strip, its .hx-tab tabs and .v7-pclose. */

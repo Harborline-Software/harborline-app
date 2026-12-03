@@ -11,6 +11,13 @@ namespace Harborline.App.Blazor.Tests;
 /// </summary>
 public sealed class NavBarTests : BunitContext
 {
+    [Fact]
+    public void Account_focus_styles_target_the_focusable_trigger()
+    {
+        Assert.Contains(".happ-me .hl-user-menu__trigger:focus-visible", BlockData.NavBarCss, StringComparison.Ordinal);
+        Assert.Contains(".happ-rail__me .hl-user-menu__trigger:focus-visible", BlockData.RailCss, StringComparison.Ordinal);
+    }
+
     private static readonly PanelTab Pilot = new("pilot", "Pilot", "spark");
     private static readonly PanelTab Inspector = new("inspector", "Inspector", "info");
     private static PanelTabs Tabs(IReadOnlyList<PanelTab>? tabs = null, IReadOnlyList<PanelTab>? addable = null) =>
