@@ -25,9 +25,9 @@ public sealed class BannerTitleTests : BunitContext
         var model = new BannerTitleModel([new("Home")], "H", "MC", "Meridian", default);
         var banner = Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value, model).AddChildContent<BannerTitle>());
         banner.Render(p => p.Add(x => x.Value, model with { TenantName = "Updated" }).AddChildContent<BannerTitle>());
-        Assert.Single(module.Invocations.Where(call => call.Identifier == "connect"));
+        Assert.Single(module.Invocations, call => call.Identifier == "connect");
         banner.Render(p => p.Add(x => x.Value, null!).AddChildContent<BannerTitle>());
-        Assert.Single(module.Invocations.Where(call => call.Identifier == "disconnect"));
+        Assert.Single(module.Invocations, call => call.Identifier == "disconnect");
     }
 
     [Fact]
