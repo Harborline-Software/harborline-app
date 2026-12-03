@@ -1,0 +1,413 @@
+[
+  {
+    "id": "measure.summary",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "layout.table",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "layout.board",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "layout.map",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "layout.list",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Card"
+    ],
+    "rung": "combine",
+    "reason": "List contents are arranged inside a platform card."
+  },
+  {
+    "id": "layout.views",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Selects a declared nested block view."
+  },
+  {
+    "id": "record.details",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Card"
+    ],
+    "rung": "combine",
+    "reason": "Record fields are arranged inside a platform card."
+  },
+  {
+    "id": "harness.welcome",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "text.runs",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "page.header",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Page",
+      "Breadcrumb",
+      "SegmentedControl"
+    ],
+    "rung": "combine",
+    "reason": "A page heading combines location and view controls."
+  },
+  {
+    "id": "page.feature",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "navigator.tree",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "capture.field",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "layout.calendar",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "layout.files",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "helm.widget",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "people.profile",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Card",
+      "Avatar"
+    ],
+    "rung": "combine",
+    "reason": "Profile combines account data and editable controls."
+  },
+  {
+    "id": "note.list",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "note.start",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "note.room",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "people.org",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "people.conversation",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "measure.chart",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "layout.timeline",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "layout.pivot",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "record.activity",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "record.path",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "nav.shortcuts",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "EmptyState"
+    ],
+    "rung": "combine",
+    "reason": "Bindings select settings navigation or an empty pane."
+  },
+  {
+    "id": "media.image",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "media.embed",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "layout.tabs",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "harness.ask",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "form.section",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Card"
+    ],
+    "rung": "combine",
+    "reason": "Form rows are grouped in a platform card."
+  },
+  {
+    "id": "filter.bar",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "nav.rail",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Avatar",
+      "UserMenu",
+      "IconButton",
+      "Tooltip"
+    ],
+    "rung": "combine",
+    "reason": "Navigation composes account, actions, and destination controls."
+  },
+  {
+    "id": "nav.bar",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "IconButton",
+      "Tabs",
+      "Avatar",
+      "UserMenu",
+      "Tooltip"
+    ],
+    "rung": "combine",
+    "reason": "Bindings compose different chrome controls."
+  },
+  {
+    "id": "harness.report",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "new component",
+    "reason": "No app renderer is registered for this kind yet."
+  },
+  {
+    "id": "banner.title",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Breadcrumb",
+      "IconButton",
+      "Avatar",
+      "Tooltip"
+    ],
+    "rung": "combine",
+    "reason": "Banner combines the location trail and chrome controls."
+  }
+]
