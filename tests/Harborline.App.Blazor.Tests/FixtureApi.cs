@@ -34,6 +34,7 @@ public sealed class FixtureApi : HttpMessageHandler
 
     /// <summary>The client the tests' BlockData is installed from; its API records what the shell sends.</summary>
     public static FixtureApi Shared { get; } = new();
+    public static BlockData Data { get; } = new();
 
     /// <summary>The production client over this API.</summary>
     public HttpMockDataClient Client()
@@ -49,18 +50,17 @@ public sealed class FixtureApi : HttpMessageHandler
     internal static void InstallBlockData()
     {
         var client = Shared.Client();
-        BlockData.Install(client.ReadAsync().GetAwaiter().GetResult(), new OrganizationSwitcher(client, new NoAccountInstallObserver()));
+        Data.Install(client.ReadAsync().GetAwaiter().GetResult(), new OrganizationSwitcher(client, new NoAccountInstallObserver(), Data));
     }
 
     /// <summary>
-    /// Installs BlockData from this API for one test; disposing puts the shared install back. A switch changes the process-wide
-    /// account, so a test that switches uses this and its class joins the BlockDataInstall collection.
+    /// Installs the test fixture's shared BlockData; disposing restores it. Tests that switch it join the BlockDataInstall collection.
     /// </summary>
     public IDisposable Install(Func<BlockDataSet, BlockDataSet>? change = null, IAccountInstallObserver? observer = null)
     {
         var client = Client();
         var data = client.ReadAsync().GetAwaiter().GetResult();
-        BlockData.Install(change is null ? data : change(data), new OrganizationSwitcher(client, observer ?? new NoAccountInstallObserver()));
+        Data.Install(change is null ? data : change(data), new OrganizationSwitcher(client, observer ?? new NoAccountInstallObserver(), Data));
         return new Restore();
     }
 

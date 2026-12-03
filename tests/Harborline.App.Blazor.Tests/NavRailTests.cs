@@ -25,7 +25,7 @@ public sealed class NavRailTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         return Render<CascadingValue<NavRailModel>>(p => p.Add(x => x.Value, model)
-            .AddChildContent<BlockRegistry>(registry => registry.Add(x => x.Page, BlockData.Navigation)));
+            .AddChildContent<BlockRegistry>(registry => registry.Add(x => x.Page, FixtureApi.Data.Navigation)));
     }
 
     private static string Fixture(string name)
@@ -109,6 +109,7 @@ public sealed class NavRailTests : BunitContext
     private IRenderedComponent<Shell> RenderShell(string? address = null)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;

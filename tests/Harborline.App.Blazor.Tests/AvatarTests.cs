@@ -24,7 +24,7 @@ public sealed class AvatarTests : BunitContext
     [Fact]
     public void The_photo_and_presence_come_from_the_account_fixture() =>
         Assert.Equal([("meridian", Photo, "online"), ("lakeside", null, "away")],
-            BlockData.Account.Organizations.Select(org => (org.Id, org.Photo, org.Presence)));
+            FixtureApi.Data.Account.Organizations.Select(org => (org.Id, org.Photo, org.Presence)));
 
     [Fact]
     public void The_rail_the_Banner_and_the_account_menu_draw_the_same_avatar_photo_and_presence_dot()
@@ -89,6 +89,7 @@ public sealed class AvatarTests : BunitContext
     private IRenderedComponent<Shell> RenderShell()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;

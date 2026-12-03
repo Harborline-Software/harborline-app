@@ -24,6 +24,7 @@ public sealed class AccessHoldersTests(ITestOutputHelper output) : BunitContext
     private IRenderedComponent<Shell> Mount(HttpClient http)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new HttpAuthorizationAdminClient(http));
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(http));

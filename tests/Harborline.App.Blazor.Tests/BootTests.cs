@@ -63,6 +63,7 @@ public sealed class BootTests : BunitContext
     private void AddShellServices()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAccountInstallObserver, NoAccountInstallObserver>();
         Services.AddSingleton<BlockDataBoot>();
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());

@@ -5,9 +5,16 @@ using Harborline.App.Blazor.ReferenceHost.Admin.Authorization;
 using Harborline.App.Blazor.ReferenceHost.Admin.Configuration;
 using Harborline.App.Blazor.ReferenceHost.Workshop;
 using Harborline.App.Blazor.ReferenceHost.Blocks;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.Options;
+using System.Net;
+using System.Net.Sockets;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.Insert(0, ServiceDescriptor.Singleton<IConfigureOptions<KestrelServerOptions>, LoopbackEndpointGuard>());
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddAuthorization();
 // The platform UI package ships its own DI registration. Its app layout injects
 // IMediaQueryObserver, so composing platform components without this throws at render.
 builder.Services.AddHarborlineUiAdapters();
@@ -76,11 +83,50 @@ else
 // T-1317. Told when an organization switch is about to install its account; the host has nothing to do there.
 builder.Services.AddSingleton<IAccountInstallObserver, NoAccountInstallObserver>();
 // T-1317. Boot.razor reads and installs the shell's data through it on the first page load, so the host starts without the node.
-builder.Services.AddSingleton<BlockDataBoot>();
+builder.Services.AddScoped<BlockData>();
+builder.Services.AddScoped<BlockDataBoot>();
 
 var app = builder.Build();
 
+var schemes = app.Services.GetService<IAuthenticationSchemeProvider>();
+var authenticationConfigured = schemes is not null && (await schemes.GetAllSchemesAsync()).Any();
+if (!authenticationConfigured)
+{
+    var addresses = (builder.Configuration["urls"] ?? "http://localhost:5000").Split(';', StringSplitOptions.RemoveEmptyEntries);
+    var endpoints = builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().ToArray();
+    bool IsNotLoopback(string address) =>
+        !Uri.TryCreate(address, UriKind.Absolute, out var uri) ||
+        !(string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+          IPAddress.TryParse(uri.Host, out var ip) && IPAddress.IsLoopback(ip));
+    if (!string.IsNullOrEmpty(builder.Configuration["http_ports"]) || !string.IsNullOrEmpty(builder.Configuration["https_ports"]) ||
+        addresses.Any(IsNotLoopback) || endpoints.Any(endpoint => IsNotLoopback(endpoint["Url"] ?? "")))
+        throw new InvalidOperationException("Non-loopback listening requires authentication.");
+}
+
+if (authenticationConfigured)
+{
+    app.UseAuthentication();
+    app.Use(async (context, next) =>
+    {
+        if (context.User.Identity?.IsAuthenticated != true) await context.ChallengeAsync();
+        else await next(context);
+    });
+    app.UseAuthorization();
+}
 app.UseAntiforgery();
 app.MapStaticAssets();
-app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+var components = app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+if (authenticationConfigured) components.RequireAuthorization();
 app.Run();
+
+sealed class LoopbackEndpointGuard(IServiceProvider services) : IConfigureOptions<KestrelServerOptions>
+{
+    public void Configure(KestrelServerOptions options) => options.ConfigureEndpointDefaults(endpoint =>
+    {
+        var schemes = services.GetService<IAuthenticationSchemeProvider>();
+        if (schemes is not null && schemes.GetAllSchemesAsync().GetAwaiter().GetResult().Any()) return;
+        if (endpoint.EndPoint is IPEndPoint ip && IPAddress.IsLoopback(ip.Address)) return;
+        if (endpoint.EndPoint is UnixDomainSocketEndPoint) return;
+        throw new InvalidOperationException("Non-loopback listening requires authentication.");
+    });
+}

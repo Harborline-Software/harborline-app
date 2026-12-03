@@ -32,5 +32,5 @@ public sealed class BannerTitleTests : BunitContext
 
     private IRenderedComponent<CascadingValue<BannerTitleModel>> Draw(BannerTitleModel model) =>
         Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value, model)
-            .AddChildContent<BlockRegistry>(registry => registry.Add(x => x.Page, BlockData.Banner with { Blocks = BlockData.Banner.Blocks.Where(block => block.Kind == "banner.title").ToArray() })));
+            .AddChildContent<BlockRegistry>(registry => registry.Add(x => x.Page, FixtureApi.Data.Banner with { Blocks = FixtureApi.Data.Banner.Blocks.Where(block => block.Kind == "banner.title").ToArray() })));
 }

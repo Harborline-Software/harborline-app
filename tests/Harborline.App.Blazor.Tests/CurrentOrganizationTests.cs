@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Harborline.App.Blazor.Tests;
 
-/// <summary>It reinstalls the process-wide BlockData, so it runs alone, after the parallel tests.</summary>
+/// <summary>Tests that replace the shared test fixture run alone, after the parallel tests.</summary>
 [CollectionDefinition(nameof(BlockDataInstall), DisableParallelization = true)]
 public sealed class BlockDataInstall;
 
@@ -113,7 +113,7 @@ public sealed class CurrentOrganizationTests : BunitContext
     }
 
     [Fact]
-    public async Task A_superseded_switch_in_another_circuit_does_not_change_the_first_shell()
+    public async Task A_superseded_switch_in_the_same_scope_does_not_change_the_first_shell()
     {
         var held = new TaskCompletionSource<HttpStatusCode?>();
         using var install = new FixtureApi { HoldFirst = held }.Install();
@@ -124,7 +124,7 @@ public sealed class CurrentOrganizationTests : BunitContext
         held.SetResult(null);
         await first;
         Assert.Equal("Meridian Campus Group", Tenant(firstShell));
-        Assert.Equal("meridian", BlockData.Account.CurrentOrganizationId);
+        Assert.Equal("meridian", FixtureApi.Data.Account.CurrentOrganizationId);
     }
 
     [Fact]
@@ -132,9 +132,9 @@ public sealed class CurrentOrganizationTests : BunitContext
     {
         var newer = new StartsNewerSwitch();
         using var install = new FixtureApi().Install(observer: newer);
-        await BlockData.SwitchOrganizationAsync("lakeside");
+        await FixtureApi.Data.SwitchOrganizationAsync("lakeside");
         await newer.Switch!;
-        Assert.Equal("meridian", BlockData.Account.CurrentOrganizationId);
+        Assert.Equal("meridian", FixtureApi.Data.Account.CurrentOrganizationId);
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public sealed class CurrentOrganizationTests : BunitContext
         await ChooseAsync(shell, "Lakeside Property Trust");
         Assert.Equal("Lakeside Property Trust", Tenant(shell));
         Assert.Contains("Morgan Ortiz-Lee", shell.Find("[data-pane='navigation'] .happ-rail__me").TextContent, StringComparison.Ordinal);
-        Assert.Equal("Morgan Ortiz-Lee", BlockData.Account.Name);
+        Assert.Equal("Morgan Ortiz-Lee", FixtureApi.Data.Account.Name);
     }
 
     // The API always names the current organization (a fresh session gets the first); an account that names none opens in its first, as
@@ -176,6 +176,7 @@ public sealed class CurrentOrganizationTests : BunitContext
             } });
             using var context = new BunitContext();
             context.Services.AddHarborlineUiAdapters();
+            context.Services.AddSingleton(FixtureApi.Data);
             context.Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
             context.Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
             context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -216,7 +217,7 @@ public sealed class CurrentOrganizationTests : BunitContext
         await pending.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(Assert.Single(api.Requests).Cancellation.IsCancellationRequested);
         Assert.Equal(before, navigation.Uri);
-        Assert.Equal("meridian", BlockData.Account.CurrentOrganizationId);
+        Assert.Equal("meridian", FixtureApi.Data.Account.CurrentOrganizationId);
     }
 
     private static string FixturesRoot()
@@ -227,7 +228,7 @@ public sealed class CurrentOrganizationTests : BunitContext
     }
 
     /// <summary>
-    /// When the earlier switch (Lakeside) has passed the latest-switch check, a newer switch (Meridian) from another circuit starts and
+    /// When the earlier switch (Lakeside) has passed the latest-switch check, a newer switch (Meridian) from the same scope starts and
     /// gets up to 300 ms to install before the earlier one does. Unguarded, it installs first and the earlier one overwrites it.
     /// </summary>
     private sealed class StartsNewerSwitch : IAccountInstallObserver
@@ -237,7 +238,7 @@ public sealed class CurrentOrganizationTests : BunitContext
         public void Installing(NavRailAccount account)
         {
             if (Switch is not null) return;
-            Switch = Task.Run(() => BlockData.SwitchOrganizationAsync("meridian"));
+            Switch = Task.Run(() => FixtureApi.Data.SwitchOrganizationAsync("meridian"));
             Switch.Wait(TimeSpan.FromMilliseconds(300));
         }
     }
@@ -245,6 +246,7 @@ public sealed class CurrentOrganizationTests : BunitContext
     private IRenderedComponent<Shell> RenderShell()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;

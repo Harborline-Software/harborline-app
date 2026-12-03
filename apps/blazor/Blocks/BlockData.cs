@@ -147,9 +147,9 @@ public sealed class NoAccountInstallObserver : IAccountInstallObserver
 /// <summary>
 /// Makes an organization current through the API and installs the account it answers with, so a circuit that starts later (a reload)
 /// opens in it, as the API's session does. Only the latest switch's answer is installed: the switch number, the latest-switch check and
-/// the install share one lock, so a newer switch from another circuit cannot start or install between the check and the install.
+/// the install share one lock within the circuit.
 /// </summary>
-public sealed class OrganizationSwitcher(IMockDataClient client, IAccountInstallObserver observer)
+public sealed class OrganizationSwitcher(IMockDataClient client, IAccountInstallObserver observer, BlockData data)
 {
     private readonly Lock gate = new();
     private int switches;
@@ -164,7 +164,7 @@ public sealed class OrganizationSwitcher(IMockDataClient client, IAccountInstall
             if (mine == switches)
             {
                 observer.Installing(account);
-                BlockData.InstallAccount(account);
+                data.InstallAccount(account);
             }
         }
         return account;
@@ -172,10 +172,9 @@ public sealed class OrganizationSwitcher(IMockDataClient client, IAccountInstall
 }
 
 /// <summary>
-/// Reads the pages, settings catalogue and account from the API mock node and installs them (BlockData.Install), once: every boot awaits
-/// the same read. A read that failed is made again by the next boot (a reload), as a React reload reads again.
+/// Reads the pages, settings catalogue and account from the API mock node once per circuit. A failed read is retried by the next boot.
 /// </summary>
-public sealed class BlockDataBoot(IMockDataClient client, IAccountInstallObserver observer)
+public sealed class BlockDataBoot(IMockDataClient client, IAccountInstallObserver observer, BlockData data)
 {
     private readonly Lock gate = new();
     private Task? read;
@@ -189,14 +188,14 @@ public sealed class BlockDataBoot(IMockDataClient client, IAccountInstallObserve
         }
     }
 
-    private async Task ReadAndInstallAsync() => BlockData.Install(await client.ReadAsync(), new OrganizationSwitcher(client, observer));
+    private async Task ReadAndInstallAsync() => data.Install(await client.ReadAsync(), new OrganizationSwitcher(client, observer, data));
 }
 
 /// <summary>
 /// The block kinds and stylesheets the host ships, and the pages, settings catalogue and account the API mock node serves, installed
-/// once by BlockDataBoot, before Boot.razor draws the shell. Mirrors apps/react/src/blocks/blockData.ts.
+/// per circuit by BlockDataBoot, before Boot.razor draws the shell. Mirrors apps/react/src/blocks/blockData.ts.
 /// </summary>
-public static class BlockData
+public sealed class BlockData
 {
     private static Stream Open(string name) => Assembly.GetExecutingAssembly().GetManifestResourceStream($"Harborline.App.Blocks.{name}")
         ?? throw new InvalidOperationException($"Missing block resource: {name}");
@@ -214,10 +213,10 @@ public static class BlockData
     /// <summary>The Settings CSS (shared/blocks/settings.css), the same file React imports.</summary>
     public static string SettingsCss { get; } = ReadText("settings.css");
 
-    private static OrganizationSwitcher? switcher;
+    private OrganizationSwitcher? switcher;
 
     /// <summary>Installs what the API served, and the switcher organization switches go through; BlockDataBoot calls it.</summary>
-    public static void Install(BlockDataSet data, OrganizationSwitcher through)
+    public void Install(BlockDataSet data, OrganizationSwitcher through)
     {
         CampusTasks = data.Pages["todo.list"];
         CampusTask = data.Pages["todo.record"] with { Records = CampusTasks.Records, Trees = CampusTasks.Trees };
@@ -235,37 +234,37 @@ public static class BlockData
         switcher = through;
     }
 
-    internal static void InstallAccount(NavRailAccount account) => Account = account;
+    internal void InstallAccount(NavRailAccount account) => Account = account;
 
     /// <summary>Makes an organization current through the API (OrganizationSwitcher); answers with the account it set.</summary>
-    public static Task<NavRailAccount> SwitchOrganizationAsync(string organizationId, CancellationToken cancellationToken = default) =>
+    public Task<NavRailAccount> SwitchOrganizationAsync(string organizationId, CancellationToken cancellationToken = default) =>
         (switcher ?? throw new InvalidOperationException("No block data is installed.")).SwitchAsync(organizationId, cancellationToken);
 
-    public static BlockPage CampusTasks { get; private set; } = null!;
+    public BlockPage CampusTasks { get; private set; } = null!;
     /// <summary>A Campus task's record page: its title and its details, over the Campus tasks' records.</summary>
-    public static BlockPage CampusTask { get; private set; } = null!;
+    public BlockPage CampusTask { get; private set; } = null!;
     /// <summary>What an address that names nothing draws: a visible refusal.</summary>
-    public static BlockPage NotFound { get; private set; } = null!;
+    public BlockPage NotFound { get; private set; } = null!;
     /// <summary>The Navigation pane's layout: the blocks it holds, drawn by kind like any page.</summary>
-    public static BlockPage Navigation { get; private set; } = null!;
+    public BlockPage Navigation { get; private set; } = null!;
     /// <summary>The Banner's layout: its page title.</summary>
-    public static BlockPage Banner { get; private set; } = null!;
+    public BlockPage Banner { get; private set; } = null!;
     /// <summary>The layout of a pane the app has nothing for yet (End sidebar, Bottom panel, an End panel with no declared panel): its empty zone.</summary>
-    public static BlockPage EmptyPane { get; private set; } = null!;
+    public BlockPage EmptyPane { get; private set; } = null!;
     /// <summary>The End panel's head: its tab strip (panel.tabs).</summary>
-    public static BlockPage EndPanel { get; private set; } = null!;
+    public BlockPage EndPanel { get; private set; } = null!;
     /// <summary>The End sidebar's layout: a phone's Back row and its empty zone.</summary>
-    public static BlockPage EndSidebar { get; private set; } = null!;
+    public BlockPage EndSidebar { get; private set; } = null!;
     /// <summary>The settings sections, their groups, icons and hues.</summary>
-    public static SettingsData Settings { get; private set; } = null!;
+    public SettingsData Settings { get; private set; } = null!;
     /// <summary>The Navigation pane's layout while Settings is open: the settings sections.</summary>
-    public static BlockPage SettingsNavigation { get; private set; } = null!;
+    public BlockPage SettingsNavigation { get; private set; } = null!;
     /// <summary>Settings, Your profile: the profile card and the Pilot group.</summary>
-    public static BlockPage SettingsProfile { get; private set; } = null!;
+    public BlockPage SettingsProfile { get; private set; } = null!;
     /// <summary>A Settings section that is not built yet: its heading and an empty state.</summary>
-    public static BlockPage SettingsPage { get; private set; } = null!;
+    public BlockPage SettingsPage { get; private set; } = null!;
     /// <summary>The signed-in person, their organizations and the current one.</summary>
-    public static NavRailAccount Account { get; private set; } = null!;
+    public NavRailAccount Account { get; private set; } = null!;
 
     /// <summary>
     /// A pane's layout with its blocks for this chrome, by options.showWhen: always; settings (only while Settings is open); rail-hidden

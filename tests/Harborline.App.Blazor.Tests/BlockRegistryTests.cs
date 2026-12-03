@@ -23,7 +23,7 @@ public sealed class BlockRegistryTests : BunitContext
     [Fact]
     public void Tasks_page_is_only_ordered_blocks_with_fixture_records()
     {
-        var view = Render<BlockRegistry>(p => p.Add(x => x.Page, BlockData.CampusTasks));
+        var view = Render<BlockRegistry>(p => p.Add(x => x.Page, FixtureApi.Data.CampusTasks));
         var blocks = view.Nodes.OfType<AngleSharp.Dom.IElement>().ToArray();
         Assert.Equal(new[] { "head", "views" }, blocks.Select(x => x.GetAttribute("data-block-id")));
         Assert.Equal(new[] { "page.header", "layout.views" }, blocks.Select(x => x.GetAttribute("data-block-kind")));
@@ -61,7 +61,7 @@ public sealed class BlockRegistryTests : BunitContext
     [Fact]
     public void An_empty_pane_is_its_surfaces_block_with_the_empty_state_inside()
     {
-        var view = Render<BlockRegistry>(p => p.Add(x => x.Page, BlockData.EmptyPane));
+        var view = Render<BlockRegistry>(p => p.Add(x => x.Page, FixtureApi.Data.EmptyPane));
         var blocks = view.Nodes.OfType<AngleSharp.Dom.IElement>().ToArray();
         Assert.Equal([("surfaces", "nav.shortcuts")], blocks.Select(x => (x.GetAttribute("data-block-id"), x.GetAttribute("data-block-kind"))));
         Assert.Contains("Nothing here yet", view.Find("[data-block-kind='nav.shortcuts'] .happ-empty-pane").TextContent);
@@ -82,6 +82,7 @@ public sealed class BlockRegistryTests : BunitContext
     public void Tasks_opens_from_rail()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;
