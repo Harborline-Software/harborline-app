@@ -14,7 +14,7 @@ namespace Harborline.App.Blazor.Tests;
 /// with the first organization current, as the node does for a fresh session; a switch answers with the one it set (Sets: another one,
 /// whatever was asked), or with SwitchStatus, or never arrives (Unreachable). HoldFirst holds the first switch's answer until the test
 /// sets it: null answers as usual, a status answers with that failure. Hangs: a switch never answers (until it is cancelled). Timeout: the
-/// client's timeout. Answers: a switch answers 200 with this JSON as it is ("null": no body). Every request is recorded with the token it
+/// client's timeout. Answers: a switch answers 200 with this JSON as it is ("null": no body); AccountAnswers: the account read does. Every request is recorded with the token it
 /// was sent with. Mirrors
 /// apps/react/src/test-fixture-api.ts.
 /// </summary>
@@ -29,6 +29,7 @@ public sealed class FixtureApi : HttpMessageHandler
     public bool Hangs { get; init; }
     public TimeSpan? Timeout { get; init; }
     public string? Answers { get; init; }
+    public string? AccountAnswers { get; init; }
     private int switches;
 
     /// <summary>The client the tests' BlockData is installed from; its API records what the shell sends.</summary>
@@ -76,6 +77,8 @@ public sealed class FixtureApi : HttpMessageHandler
         var path = request.RequestUri.AbsolutePath["/api/local-node/".Length..];
         var account = JsonNode.Parse(Fixture("account")!)!.AsObject();
         var organizations = account["organizations"]!.AsArray().Select(org => (string)org!["id"]!).ToArray();
+        if (request.Method == HttpMethod.Get && path == "account" && AccountAnswers is not null)
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(AccountAnswers, System.Text.Encoding.UTF8, "application/json") };
         if (request.Method == HttpMethod.Get && path == "account")
             return Json(HttpStatusCode.OK, With(account, organizations[0]));
         if (request.Method == HttpMethod.Put && path == "account/current-organization")

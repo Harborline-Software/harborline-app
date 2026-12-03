@@ -1,0 +1,39 @@
+@using Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Components.Feedback
+@inject BlockDataBoot BlockDataBoot
+@attribute [StreamRendering]
+
+@* The shell's pages, settings catalogue and account come from the API mock node, read when the app boots: the platform loading state while
+   the read is pending, the alert naming the request when it fails (the host stays up; a reload reads again), then the shell. The same two
+   screens as apps/react/src/main.tsx. StreamRendering sends the loading state in the
+   prerendered page before the read finishes, rather than holding the response until it does. *@
+@if (failure is not null)
+{
+    <HarborlineEmptyState role="alert" Title="The app could not load its pages" Description="@($"{failure}. Start the API node in mock mode, then reload.")" />
+}
+else if (!ready)
+{
+    <HarborlineLoadingState Variant="LoadingStateVariant.Page" Label="Loading the app’s pages" />
+}
+else
+{
+    <Shell />
+}
+
+@code {
+    private bool ready;
+    private string? failure;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await BlockDataBoot.ReadyAsync();
+            ready = true;
+        }
+        catch (Exception error) when (error is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            failure = error.Message;
+        }
+    }
+}

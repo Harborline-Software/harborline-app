@@ -172,8 +172,29 @@ public sealed class OrganizationSwitcher(IMockDataClient client, IAccountInstall
 }
 
 /// <summary>
+/// Reads the pages, settings catalogue and account from the API mock node and installs them (BlockData.Install), once: every boot awaits
+/// the same read. A read that failed is made again by the next boot (a reload), as a React reload reads again.
+/// </summary>
+public sealed class BlockDataBoot(IMockDataClient client, IAccountInstallObserver observer)
+{
+    private readonly Lock gate = new();
+    private Task? read;
+
+    public Task ReadyAsync()
+    {
+        lock (gate)
+        {
+            if (read is null || read.IsFaulted || read.IsCanceled) read = ReadAndInstallAsync();
+            return read;
+        }
+    }
+
+    private async Task ReadAndInstallAsync() => BlockData.Install(await client.ReadAsync(), new OrganizationSwitcher(client, observer));
+}
+
+/// <summary>
 /// The block kinds and stylesheets the host ships, and the pages, settings catalogue and account the API mock node serves, installed
-/// once at startup (Program.cs) before any circuit renders. Mirrors apps/react/src/blocks/blockData.ts.
+/// once by BlockDataBoot, before Boot.razor draws the shell. Mirrors apps/react/src/blocks/blockData.ts.
 /// </summary>
 public static class BlockData
 {
@@ -195,7 +216,7 @@ public static class BlockData
 
     private static OrganizationSwitcher? switcher;
 
-    /// <summary>Installs what the API served, and the switcher organization switches go through; the host calls it once at startup.</summary>
+    /// <summary>Installs what the API served, and the switcher organization switches go through; BlockDataBoot calls it.</summary>
     public static void Install(BlockDataSet data, OrganizationSwitcher through)
     {
         CampusTasks = data.Pages["todo.list"];

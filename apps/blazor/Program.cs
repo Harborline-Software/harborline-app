@@ -41,6 +41,8 @@ if (!string.IsNullOrWhiteSpace(workshopBaseUrl))
     // T-668. The proposed-change routes are served by the same local node, for the same reason.
     builder.Services.AddHttpClient<IConfigurationProposalClient, HttpConfigurationProposalClient>(
         client => ConfigureNodeClient(client, workshopBaseUrl));
+    // T-1317. The shell's pages, settings catalogue and account come from the same node, for the same reason.
+    builder.Services.AddHttpClient<IMockDataClient, HttpMockDataClient>(client => ConfigureNodeClient(client, workshopBaseUrl));
 }
 else
 {
@@ -73,15 +75,10 @@ else
 
 // T-1317. Told when an organization switch is about to install its account; the host has nothing to do there.
 builder.Services.AddSingleton<IAccountInstallObserver, NoAccountInstallObserver>();
+// T-1317. Boot.razor reads and installs the shell's data through it on the first page load, so the host starts without the node.
+builder.Services.AddSingleton<BlockDataBoot>();
 
 var app = builder.Build();
-
-// T-1317. The shell's pages, settings catalogue and account come from the API mock node, read once here before any circuit renders.
-// The node that serves the Workshop catalogue serves them too, so this reuses that origin and credential as T-460 does.
-var mockDataHttp = new HttpClient();
-ConfigureNodeClient(mockDataHttp, workshopBaseUrl);
-var mockData = new HttpMockDataClient(mockDataHttp);
-BlockData.Install(await mockData.ReadAsync(), new OrganizationSwitcher(mockData, app.Services.GetRequiredService<IAccountInstallObserver>()));
 
 app.UseAntiforgery();
 app.MapStaticAssets();
