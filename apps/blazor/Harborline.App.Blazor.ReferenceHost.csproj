@@ -8,24 +8,11 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../shared/blocks/kinds.json" LogicalName="Harborline.App.Blocks.kinds.json" />
-    <EmbeddedResource Include="../../shared/blocks/campus-tasks.json" LogicalName="Harborline.App.Blocks.campus-tasks.json" />
-    <EmbeddedResource Include="../../shared/blocks/navigation.json" LogicalName="Harborline.App.Blocks.navigation.json" />
-    <EmbeddedResource Include="../../shared/blocks/account.json" LogicalName="Harborline.App.Blocks.account.json" />
     <!-- The nav.rail block's layout CSS, one file for both hosts; App.razor inlines it (a linked wwwroot file serves empty in development). -->
     <EmbeddedResource Include="../../shared/blocks/nav-rail.css" LogicalName="Harborline.App.Blocks.nav-rail.css" />
     <EmbeddedResource Include="../../shared/blocks/banner-title.css" LogicalName="Harborline.App.Blocks.banner-title.css" />
     <EmbeddedResource Include="../../shared/blocks/list-head.css" LogicalName="Harborline.App.Blocks.list-head.css" />
-    <EmbeddedResource Include="../../shared/blocks/campus-task.json" LogicalName="Harborline.App.Blocks.campus-task.json" />
-    <EmbeddedResource Include="../../shared/blocks/not-found.json" LogicalName="Harborline.App.Blocks.not-found.json" />
-    <EmbeddedResource Include="../../shared/blocks/banner.json" LogicalName="Harborline.App.Blocks.banner.json" />
-    <EmbeddedResource Include="../../shared/blocks/empty-pane.json" LogicalName="Harborline.App.Blocks.empty-pane.json" />
-    <EmbeddedResource Include="../../shared/blocks/end-panel.json" LogicalName="Harborline.App.Blocks.end-panel.json" />
-    <EmbeddedResource Include="../../shared/blocks/end-sidebar.json" LogicalName="Harborline.App.Blocks.end-sidebar.json" />
     <EmbeddedResource Include="../../shared/blocks/nav-bar.css" LogicalName="Harborline.App.Blocks.nav-bar.css" />
-    <EmbeddedResource Include="../../shared/blocks/settings.json" LogicalName="Harborline.App.Blocks.settings.json" />
-    <EmbeddedResource Include="../../shared/blocks/settings-navigation.json" LogicalName="Harborline.App.Blocks.settings-navigation.json" />
-    <EmbeddedResource Include="../../shared/blocks/settings-profile.json" LogicalName="Harborline.App.Blocks.settings-profile.json" />
-    <EmbeddedResource Include="../../shared/blocks/settings-section.json" LogicalName="Harborline.App.Blocks.settings-section.json" />
     <EmbeddedResource Include="../../shared/blocks/settings.css" LogicalName="Harborline.App.Blocks.settings.css" />
     <!-- T-460. The platform's RELEASED configuration activation Form (platform-package-ck-7),
          written into the local feed out of the pinned platform checkout by

@@ -60,7 +60,9 @@ public sealed class SettingsTests : BunitContext
         ], Nav().QuerySelectorAll("[role=group]").Select(group => (group.GetAttribute("aria-label")!, group.QuerySelectorAll("a").Select(link => link.TextContent).ToArray())));
         Assert.Equal("page", Nav().QuerySelectorAll("a").Single(link => link.TextContent == "Your profile").GetAttribute("aria-current"));
         Assert.Equal("/admin-authorization", Nav().QuerySelectorAll("a").Single(link => link.TextContent == "Admin settings").GetAttribute("href"));
-        Assert.Contains("Changes save as you make them.", Nav().TextContent, StringComparison.Ordinal);
+        // Nothing in Settings saves through the API yet, so the API serves no footer and the sections make no saving claim.
+        Assert.Empty(Nav().QuerySelectorAll(".happ-setnav__f"));
+        Assert.DoesNotContain("Changes save", Nav().TextContent, StringComparison.Ordinal);
         Nav().QuerySelectorAll("a").Single(link => link.TextContent == "Security").Click();
         Assert.Equal("/settings/security", Path());
         Assert.Equal("Security", shell.Find("[data-pane='main'] h1").TextContent);
@@ -168,6 +170,7 @@ public sealed class SettingsTests : BunitContext
     public async Task The_Shell_tells_viewport_js_when_Settings_opens_and_closes()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -190,6 +193,7 @@ public sealed class SettingsTests : BunitContext
     [InlineData("profile", "people.profile has no person source")]
     public void A_part_without_Settings_open_is_a_note_naming_it(string part, string note)
     {
+        Services.AddSingleton(FixtureApi.Data);
         var settings = Render<Settings>(p => p.Add(x => x.Part, part));
         Assert.Equal(note, settings.Find("[role=note]").TextContent);
     }
@@ -197,17 +201,19 @@ public sealed class SettingsTests : BunitContext
     [Fact]
     public void Form_section_without_Settings_open_draws_its_titled_group()
     {
+        Services.AddSingleton(FixtureApi.Data);
         var settings = Render<Settings>(p => p.Add(x => x.Part, "form").Add(x => x.Block, new BlockDefinition("pilot", "form.section", "Pilot")));
         Assert.Equal("Pilot", settings.Find("h2").TextContent);
     }
 
     [Fact]
     public void An_icon_settings_json_does_not_name_falls_back_to_the_list_icon() =>
-        Assert.Equal("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", BlockData.Settings.Icon("no-such-icon"));
+        Assert.Equal("M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", FixtureApi.Data.Settings.Icon("no-such-icon"));
 
     private IRenderedComponent<Shell> RenderShell(string? address = null, string? historyEntryState = null)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;

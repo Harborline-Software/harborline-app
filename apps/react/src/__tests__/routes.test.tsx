@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { parseRoute, routePath } from '../navigation/route'
 
 // Identity-based paths, the Banner's banner.title trail and the list page's list.head and place crumb, after the DES-0008
-// prototype (crumbs(), list.head, list.crumb; design.md §11). Expected values are literals from shared/blocks/campus-tasks.json.
+// prototype (crumbs(), list.head, list.crumb; design.md §11). Expected values are literals from tests/fixtures/blocks/pages/todo.list.json (what the API mock node serves).
 // Mirrors RouteTests in the Blazor lane.
 const trail = (container: HTMLElement) => [...container.querySelectorAll('[data-pane="banner"] nav[aria-label="You are here"] .happ-crumbs__step')]
   .map(step => [step.textContent, step.getAttribute('href'), step.getAttribute('aria-current')])

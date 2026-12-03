@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/icon-button.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/separator.css" />
     <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/empty-state.css" />
+    <link rel="stylesheet" href="_content/Harborline.UIAdapters.Blazor/loading-state.css" />
     <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.RailCss)</style>
     <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.BannerTitleCss)</style>
     <style>@((MarkupString)Harborline.App.Blazor.ReferenceHost.Blocks.BlockData.ListHeadCss)</style>
@@ -40,7 +41,7 @@
     <HeadOutlet />
 </head>
 <body>
-    <Shell @rendermode="@RenderMode.InteractiveServer" />
+    <Boot @rendermode="@RenderMode.InteractiveServer" />
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>

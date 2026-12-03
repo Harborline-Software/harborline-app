@@ -58,7 +58,7 @@ it('opens Tasks from the rail', async () => {
 })
 
 // S1: a pane with nothing in it is still a page of blocks: its empty zone is the surfaces block (the prototype's empty zone,
-// nav.shortcuts bound to the pane's surfaces), whose renderer draws the platform empty state. Expected values: shared/blocks/empty-pane.json.
+// nav.shortcuts bound to the pane's surfaces), whose renderer draws the platform empty state. Expected values: tests/fixtures/blocks/pages/empty-pane.json.
 it('draws an empty pane as its surfaces block, the empty state inside the block element', () => {
   const { container } = render(<BlockRegistry page={emptyPanePage} />)
   expect(Array.from(container.children, node => [node.getAttribute('data-block-id'), node.getAttribute('data-block-kind')])).toEqual([['surfaces', 'nav.shortcuts']])

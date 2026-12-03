@@ -123,6 +123,7 @@ public sealed class ChromeTests : BunitContext
     private IRenderedComponent<Shell> RenderShell(string? stored = null)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(PanelSet is null ? new FixturePackNavigationClient() : new Declared(new(
             [new("access", "access.workspace", Groups: [new("access-inspection", "access.holders", ["access.holders"])])], PanelSet: PanelSet)));

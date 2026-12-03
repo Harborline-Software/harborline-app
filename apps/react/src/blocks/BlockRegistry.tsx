@@ -1,20 +1,9 @@
 import { Card, CardContent, CardTitle, EmptyState, Page, SegmentedControl } from '@harborline-software/ui-react'
 import { createContext, Fragment, useContext, useState, type ReactNode } from 'react'
 import kinds from '../../../../shared/blocks/kinds.json'
-import tasks from '../../../../shared/blocks/campus-tasks.json'
-import task from '../../../../shared/blocks/campus-task.json'
-import notFound from '../../../../shared/blocks/not-found.json'
-import navigation from '../../../../shared/blocks/navigation.json'
 import { NavRail } from './NavRail'
 import { BannerTitle, follow } from './BannerTitle'
 import { NavBar } from './NavBar'
-import emptyPane from '../../../../shared/blocks/empty-pane.json'
-import endPanel from '../../../../shared/blocks/end-panel.json'
-import endSidebar from '../../../../shared/blocks/end-sidebar.json'
-import banner from '../../../../shared/blocks/banner.json'
-import settingsNavigation from '../../../../shared/blocks/settings-navigation.json'
-import settingsProfile from '../../../../shared/blocks/settings-profile.json'
-import settingsSectionPage from '../../../../shared/blocks/settings-section.json'
 import { FormSection, ProfileCard, SettingsNav } from './Settings'
 import type { Tree } from '../navigation/route'
 import '../../../../shared/blocks/list-head.css'
@@ -29,27 +18,9 @@ export interface BlockPage {
   readonly one?: string; readonly many?: string; readonly trees?: Readonly<Partial<Record<Tree, RecordTree>>>
 }
 export const blockKinds: readonly string[] = kinds
-export const campusTasksPage: BlockPage = tasks as BlockPage
-/** A Campus task's record page: its title and its details, over the Campus tasks' records. */
-export const campusTaskPage: BlockPage = { ...task, records: campusTasksPage.records, trees: campusTasksPage.trees }
-/** What an address that names nothing draws: a visible refusal. */
-export const notFoundPage: BlockPage = notFound
-/** The Navigation pane's layout: the blocks it holds, drawn by kind like any page. */
-export const navigationPage: BlockPage = navigation
-/** The Banner's layout: its page title and its pane switches. */
-export const bannerPage: BlockPage = banner
-/** The layout of a pane the app has nothing for yet (End sidebar, Bottom panel, an End panel with no declared panel): its empty zone. */
-export const emptyPanePage: BlockPage = emptyPane
-/** The End panel's head: its tab strip (panel.tabs). */
-export const endPanelPage: BlockPage = endPanel
-/** The End sidebar's layout: a phone's Back row and its empty zone. */
-export const endSidebarPage: BlockPage = endSidebar
-/** The Navigation pane's layout while Settings is open: the settings sections. */
-export const settingsNavigationPage: BlockPage = settingsNavigation
-/** Settings, Your profile: the profile card and the Pilot group. */
-export const settingsProfilePage: BlockPage = settingsProfile
-/** A Settings section that is not built yet: its heading and an empty state. */
-export const settingsPage: BlockPage = settingsSectionPage
+// The pages come from the API mock node (blockData.ts); these names stay the registry's.
+export { campusTasksPage, campusTaskPage, notFoundPage, navigationPage, bannerPage, emptyPanePage, endPanelPage, endSidebarPage,
+  settingsNavigationPage, settingsProfilePage, settingsPage } from './blockData'
 /** The chrome a pane's blocks answer to: whether the rail shows, whether Settings is open, and whether the window is a phone's. */
 export interface ChromeState { readonly railShown: boolean; readonly settings: boolean; readonly phone?: boolean }
 /**

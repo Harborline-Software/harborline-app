@@ -27,6 +27,7 @@ public sealed class AuthorizationTraceLiveTests(ITestOutputHelper output) : Buni
     private void Register(HttpClient http)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new HttpAuthorizationAdminClient(http));
         JSInterop.Mode = JSRuntimeMode.Loose;
     }

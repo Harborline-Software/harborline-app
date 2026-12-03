@@ -17,6 +17,7 @@ public sealed class ShellPaneTests : BunitContext
     public void Panes_render_navigation_banner_main_then_the_end_panel_once_a_panel_opens()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -104,6 +105,7 @@ public sealed class ShellPaneTests : BunitContext
     public void A_viewport_module_that_fails_leaves_the_shell_running_with_the_end_panel_docked()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new DeclaredNavigation(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)])));
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -135,6 +137,7 @@ public sealed class ShellPaneTests : BunitContext
     private IRenderedComponent<Shell> RenderDeclared(PackNavigationDeclaration declaration, double? width = 1280)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new DeclaredNavigation(declaration));
         JSInterop.Mode = JSRuntimeMode.Loose;

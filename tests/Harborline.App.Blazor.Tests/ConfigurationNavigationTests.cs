@@ -41,6 +41,7 @@ public sealed class ConfigurationNavigationTests : BunitContext
         var handler = new Handler(Fixture(navigationFixture));
         var http = new HttpClient(handler) { BaseAddress = new Uri("http://127.0.0.1:7322/") };
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new HttpAuthorizationAdminClient(http));
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(http));
@@ -55,6 +56,7 @@ public sealed class ConfigurationNavigationTests : BunitContext
     {
         var http = new HttpClient(handler) { BaseAddress = new Uri("http://127.0.0.1:7322/") };
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new HttpAuthorizationAdminClient(http));
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(http));

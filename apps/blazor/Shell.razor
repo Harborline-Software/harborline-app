@@ -12,6 +12,7 @@
 @inject IPackNavigationClient PackNavigationClient
 @inject NavigationManager BrowserNavigation
 @inject IJSRuntime JS
+@inject BlockData Data
 @implements IAsyncDisposable
 
 @* Composed from the platform's hlp.ui.app-shell rev7 module (HarborlineAppShellRev7) rather than
@@ -30,6 +31,10 @@
 {
     <section role="alert"><p>@navigationAlert</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
 }
+@if (organizationAlert is not null)
+{
+    <section role="alert"><p>@organizationAlert</p></section>
+}
 @* Style: the frame fills its container, which has no height of its own; hold it to the viewport so Main scrolls inside it
    and the Bottom panel sits on screen. apps/react/src/App.tsx passes the same. *@
 <HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@(endPanelOverlay == true)" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync" RailMode="@(SettingsOpen is null || phone ? AppShellRev7RailMode.Rail : AppShellRev7RailMode.Settings)"
@@ -40,14 +45,14 @@
                         Navigation="@(SettingsOpen is not null ? (phone ? null : SettingsNavigationFragment) : railShown || phone ? NavigationFragment : null)" EndPanel="@(EndPanelOpen && SettingsOpen is null && endPanelOverlay is not null ? EndPanelFragment : null)">
     <Banner>
         <CascadingValue Value="@RailModel"><CascadingValue Value="@BannerTitle"><CascadingValue Value="@Panes"><CascadingValue Value="@SettingsOpen">
-            <BlockRegistry Page="@BlockData.ForChrome(BlockData.Banner, Chrome)" />
+            <BlockRegistry Page="@BlockData.ForChrome(Data.Banner, Chrome)" />
         </CascadingValue></CascadingValue></CascadingValue></CascadingValue>
     </Banner>
     <Main>
     @if (SettingsOpen is { } settings)
     {
-        <div class="happ-page happ-set"><CascadingValue Value="@settings"><CascadingValue Value="@(new PageScope("/settings", BlockData.Settings.Section(settings.Section)?.Label ?? BlockData.Settings.Label, EventCallback.Factory.Create<string>(this, GoAsync)))">
-            <BlockRegistry @key="settings.Section" Page="@(SettingsList ? BlockData.SettingsNavigation : settings.Section == "profile" ? BlockData.SettingsProfile : BlockData.SettingsPage)" />
+        <div class="happ-page happ-set"><CascadingValue Value="@settings"><CascadingValue Value="@(new PageScope("/settings", Data.Settings.Section(settings.Section)?.Label ?? Data.Settings.Label, EventCallback.Factory.Create<string>(this, GoAsync)))">
+            <BlockRegistry @key="settings.Section" Page="@(SettingsList ? Data.SettingsNavigation : settings.Section == "profile" ? Data.SettingsProfile : Data.SettingsPage)" />
         </CascadingValue></CascadingValue></div>
     }
     else if (ActiveItemId == PendingId)
@@ -56,11 +61,11 @@
     }
     else if (ActiveItemId == NotFoundId)
     {
-        <div class="happ-page"><CascadingValue Value="@(Scope with { Missing = new Uri(BrowserNavigation.Uri).AbsolutePath })"><BlockRegistry Page="@BlockData.NotFound" /></CascadingValue></div>
+        <div class="happ-page"><CascadingValue Value="@(Scope with { Missing = new Uri(BrowserNavigation.Uri).AbsolutePath })"><BlockRegistry Page="@Data.NotFound" /></CascadingValue></div>
     }
     else if (ActiveItemId == "tasks")
     {
-        <div class="happ-page"><CascadingValue Value="@Scope"><BlockRegistry @key="route.Path" Page="@(route is ShellRoute.Record ? BlockData.CampusTask : BlockData.CampusTasks)" /></CascadingValue></div>
+        <div class="happ-page"><CascadingValue Value="@Scope"><BlockRegistry @key="route.Path" Page="@(route is ShellRoute.Record ? Data.CampusTask : Data.CampusTasks)" /></CascadingValue></div>
     }
     else if (ActiveItemId == "access.holders")
     {
@@ -171,7 +176,9 @@
     private const string NotFoundId = "not-found";
     private const string PendingId = "pending";
     private IReadOnlyList<string> openPanelIds = [];
-    private string organizationId = BlockData.Account.Organizations[0].Id;
+    private string organizationId = string.Empty;
+    // Why the last organization switch failed; the organization stays the current one.
+    private string? organizationAlert;
     private bool railLabels = true;
     // The rail switch hides the rail entirely (the prototype's rail-toggle); the handle's drag fold keeps the compact rail.
     private bool railShown = true;
@@ -241,8 +248,8 @@
     private bool SettingsList => phone && route is ShellRoute.List { Dest: "settings" };
     private SettingsSection? OpenSection => route switch
     {
-        ShellRoute.List { Dest: "settings" } when !SettingsList => BlockData.Settings.Section("profile"),
-        ShellRoute.Record { Dest: "settings" } record => BlockData.Settings.Section(record.Id) is { Href: null } section ? section : null,
+        ShellRoute.List { Dest: "settings" } when !SettingsList => Data.Settings.Section("profile"),
+        ShellRoute.Record { Dest: "settings" } record => Data.Settings.Section(record.Id) is { Href: null } section ? section : null,
         _ => null,
     };
     private bool InSettings => route is ShellRoute.List { Dest: "settings" } or ShellRoute.Record { Dest: "settings" };
@@ -251,8 +258,8 @@
         _ when InSettings => SettingsList || OpenSection is not null,
         ShellRoute.Home => true,
         ShellRoute.List list => list.Dest is "tasks" or "assets" or "run-report" || Offers(list.Dest),
-        ShellRoute.Record record => record.Dest == "tasks" && BlockData.CampusTasks.Records.Any(task => task.Id == record.Id),
-        ShellRoute.Place place => place.Dest == "tasks" && BlockData.CampusTasks.Records.Any(task => place.Keys.Select((key, index) => (key, index)).All(pair => task.On(place.Tree).Count > pair.index && task.On(place.Tree)[pair.index] == pair.key)),
+        ShellRoute.Record record => record.Dest == "tasks" && Data.CampusTasks.Records.Any(task => task.Id == record.Id),
+        ShellRoute.Place place => place.Dest == "tasks" && Data.CampusTasks.Records.Any(task => place.Keys.Select((key, index) => (key, index)).All(pair => task.On(place.Tree).Count > pair.index && task.On(place.Tree)[pair.index] == pair.key)),
         _ => false,
     };
     // Whether the settled navigation offers an item: the accepted declaration's items, or with none the built-in ones. A gated
@@ -275,16 +282,16 @@
             {
                 (NotFoundId, _) => [new("Not found")],
                 (PendingId, _) => [new(DestinationLabel(route.Destination!))],
-                _ when SettingsList => [new(BlockData.Settings.Label)],
-                _ when OpenSection is { } open => [new(BlockData.Settings.Label, phone ? "/settings" : "/settings/profile"), new(open.Label)],
-                (_, ShellRoute.Record record) => [list!, new(BlockData.CampusTasks.Records.FirstOrDefault(task => task.Id == record.Id)?.Title ?? record.Id)],
+                _ when SettingsList => [new(Data.Settings.Label)],
+                _ when OpenSection is { } open => [new(Data.Settings.Label, phone ? "/settings" : "/settings/profile"), new(open.Label)],
+                (_, ShellRoute.Record record) => [list!, new(Data.CampusTasks.Records.FirstOrDefault(task => task.Id == record.Id)?.Title ?? record.Id)],
                 (_, ShellRoute.Place place) => [list!, new(place.Keys[^1])],
                 ("home", _) => [new("Home")],
                 _ => [new(DestinationLabel(ActiveItemId))],
             };
-            var organization = BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? BlockData.Account.Organizations[0];
+            var organization = Data.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? Data.Account.Organizations[0];
             return new(trail, railShown && railLabels && !phone ? NavRail.Initials(trail[0].Label) : null, organization.Mark, organization.Name, EventCallback.Factory.Create<string>(this, GoAsync),
-                OpenSection is { } tinted ? new SettingsTile(BlockData.Settings.Icon(tinted.Icon), tinted.Hue) : null);
+                OpenSection is { } tinted ? new SettingsTile(Data.Settings.Icon(tinted.Icon), tinted.Hue) : null);
         }
     }
     private PageScope Scope => route switch
@@ -294,9 +301,9 @@
         ShellRoute.List list => new(list.Path, DestinationLabel(list.Dest), EventCallback.Factory.Create<string>(this, GoAsync)),
         _ => new(string.Empty, string.Empty, EventCallback.Factory.Create<string>(this, GoAsync)),
     };
-    private NavRailOrganization Organization => BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? BlockData.Account.Organizations[0];
+    private NavRailOrganization Organization => Data.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? Data.Account.Organizations[0];
     private SettingsModel? SettingsOpen => OpenSection is not null || SettingsList
-        ? new(OpenSection?.Id ?? string.Empty, BlockData.Account, Organization, EventCallback.Factory.Create<string>(this, GoAsync), EventCallback.Factory.Create(this, CloseSettingsAsync), Offers("admin-authorization"))
+        ? new(OpenSection?.Id ?? string.Empty, Data.Account, Organization, EventCallback.Factory.Create<string>(this, GoAsync), EventCallback.Factory.Create(this, CloseSettingsAsync), Offers("admin-authorization"))
         : null;
     // The frame's form class: a phone is 640px wide or narrower (the prototype's isPhone), from the width viewport.js reports.
     private bool phone;
@@ -304,7 +311,7 @@
     // On a phone a panel is a push sheet whose Back row names the page under it.
     private string PageName => BannerTitle.Trail[^1].Label;
     private RenderFragment EndSidebarFragment => @<text>
-        <CascadingValue Value="@(new PanelBack(PageName, EventCallback.Factory.Create(this, () => endSidebarOpen = false)))"><BlockRegistry Page="@BlockData.ForChrome(BlockData.EndSidebar, Chrome)" /></CascadingValue>
+        <CascadingValue Value="@(new PanelBack(PageName, EventCallback.Factory.Create(this, () => endSidebarOpen = false)))"><BlockRegistry Page="@BlockData.ForChrome(Data.EndSidebar, Chrome)" /></CascadingValue>
     </text>;
     // Opening Settings remembers the page it opened from; closing goes back there (the prototype's setFrom and closeSettings).
     private string? settingsFrom;
@@ -312,7 +319,7 @@
     {
         return GoAsync(settingsFrom ?? "/");
     }
-    private RenderFragment SettingsNavigationFragment => @<CascadingValue Value="@SettingsOpen"><BlockRegistry Page="@BlockData.SettingsNavigation" /></CascadingValue>;
+    private RenderFragment SettingsNavigationFragment => @<CascadingValue Value="@SettingsOpen"><BlockRegistry Page="@Data.SettingsNavigation" /></CascadingValue>;
 
     /// <summary>Ctrl+, from wwwroot/viewport.js: opens Settings (the prototype's Mod+Comma).</summary>
     [JSInvokable]
@@ -345,22 +352,22 @@
     {
         get
         {
-            var railWorkspaceIds = BlockData.Account.Organizations.FirstOrDefault(org => org.Id == organizationId)?.Workspaces;
+            var railWorkspaceIds = Data.Account.Organizations.FirstOrDefault(org => org.Id == organizationId)?.Workspaces;
             var destinations = NavigationModel.Workspaces
                 .Where(workspace => railWorkspaceIds is null || railWorkspaceIds.Contains(workspace.Id, StringComparer.Ordinal))
                 .SelectMany(workspace => workspace.Groups.SelectMany(group => group.Items))
                 .Select(item => new NavRailDestination(item.Id, item.Label))
                 // Settings opens from the account menu, never from the rail (the prototype's meMenu); its admin page stays an address.
                 .Where(destination => destination.Id != "admin-authorization").ToArray();
-            return new(BlockData.Account, organizationId, destinations, ActiveItemId, railShown,
+            return new(Data.Account, organizationId, destinations, ActiveItemId, railShown,
                 EventCallback.Factory.Create<string>(this, NavigateAsync),
                 EventCallback.Factory.Create<string>(this, ChooseOrganizationAsync),
                 EventCallback.Factory.Create<bool>(this, SetRailShownAsync),
                 EventCallback.Factory.Create<string>(this, section => GoAsync($"/settings/{section}")), phone, Offers("admin-authorization"));
         }
     }
-    private RenderFragment NavigationFragment => @<CascadingValue Value="@RailModel"><BlockRegistry Page="@BlockData.Navigation" /></CascadingValue>;
-    private static RenderFragment EmptyPaneFragment => @<BlockRegistry Page="@BlockData.EmptyPane" />;
+    private RenderFragment NavigationFragment => @<CascadingValue Value="@RailModel"><BlockRegistry Page="@Data.Navigation" /></CascadingValue>;
+    private RenderFragment EmptyPaneFragment => @<BlockRegistry Page="@Data.EmptyPane" />;
     private double? Size(AppShellRev7ResizablePane pane) => paneSizes.TryGetValue(AppShellRev7Layout.PaneName(pane), out var size) ? size : null;
     private bool EndPanelOpen => OpenPanels.Count > 0 || endPanelEmpty;
     private BannerPanes Panes => new(pane => pane switch
@@ -466,10 +473,10 @@
         .Select(id => NavigationModel.Panels.FirstOrDefault(panel => panel.Id == id))
         .OfType<PackPanelDeclaration>().ToArray();
     private RenderFragment EndPanelFragment => @<text>
-        <CascadingValue Value="@Tabs"><CascadingValue Value="@(new PanelBack(PageName, Tabs.ClosePanel))"><BlockRegistry Page="@BlockData.ForChrome(BlockData.EndPanel, Chrome)" /></CascadingValue></CascadingValue>
+        <CascadingValue Value="@Tabs"><CascadingValue Value="@(new PanelBack(PageName, Tabs.ClosePanel))"><BlockRegistry Page="@BlockData.ForChrome(Data.EndPanel, Chrome)" /></CascadingValue></CascadingValue>
         @if (CurrentPanel is null)
         {
-            <BlockRegistry Page="@BlockData.EmptyPane" />
+            <BlockRegistry Page="@Data.EmptyPane" />
         }
         @foreach (var panel in CurrentPanel is { } shown ? [shown] : Array.Empty<PackPanelDeclaration>())
         {
@@ -496,11 +503,37 @@
             </section>
         }
     </text>;
-    private Task ChooseOrganizationAsync(string id)
+    // The switch goes through the API, which answers with the organization it set. A failed switch keeps the current organization and
+    // says why; apps/react/src/App.tsx draws the same alert.
+    // Only the latest switch's answer or failure applies; a late answer to an earlier switch is dropped. A later switch cancels the
+    // earlier one's request, and so does the shell's disposal (navigationCancellation), so no switch navigates a disposed circuit;
+    // apps/react/src/App.tsx aborts the same.
+    private int organizationSwitch;
+    private CancellationTokenSource? organizationCancellation;
+    private async Task ChooseOrganizationAsync(string id)
     {
-        organizationId = id;
-        return NavigateAsync("home");
+        var mine = ++organizationSwitch;
+        organizationCancellation?.Cancel();
+        organizationCancellation?.Dispose();
+        var cancellation = organizationCancellation = CancellationTokenSource.CreateLinkedTokenSource(navigationCancellation.Token);
+        try
+        {
+            var account = await Data.SwitchOrganizationAsync(id, cancellation.Token);
+            if (mine != organizationSwitch || !ReferenceEquals(account, Data.Account)) return;
+            organizationId = CurrentOf(account);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return; }
+        catch (Exception error) when (error is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            if (mine == organizationSwitch) organizationAlert = $"The organization was not switched: {error.Message}.";
+            return;
+        }
+        organizationAlert = null;
+        await NavigateAsync("home");
     }
+
+    // The organization the API names as current; an account that names none opens in its first.
+    private static string CurrentOf(NavRailAccount account) => account.CurrentOrganizationId ?? account.Organizations[0].Id;
 
     private Task NavigateAsync(string id) => GoAsync(NavRail.DestinationHref(id));
 
@@ -636,6 +669,7 @@
         BrowserNavigation.LocationChanged -= OnLocationChanged;
         navigationCancellation.Cancel();
         navigationCancellation.Dispose();
+        organizationCancellation?.Dispose();
         if (viewportModule is not null)
         {
             try
@@ -650,6 +684,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        organizationId = CurrentOf(Data.Account);
         route = ShellRoute.Parse(new Uri(BrowserNavigation.Uri).AbsolutePath);
         BrowserNavigation.LocationChanged += OnLocationChanged;
         await LoadNavigationAsync();

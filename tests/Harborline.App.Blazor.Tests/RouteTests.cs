@@ -12,7 +12,7 @@ namespace Harborline.App.Blazor.Tests;
 
 /// <summary>
 /// Identity-based paths, the Banner's banner.title trail and the list page's list.head and place crumb, after the DES-0008
-/// prototype (crumbs(), list.head, list.crumb; design.md §11). Expected values are literals from shared/blocks/campus-tasks.json.
+/// prototype (crumbs(), list.head, list.crumb; design.md §11). Expected values are literals from tests/fixtures/blocks/pages/todo.list.json (what the API mock node serves).
 /// Mirrors apps/react/src/__tests__/routes.test.tsx.
 /// </summary>
 public sealed class RouteTests : BunitContext
@@ -183,6 +183,7 @@ public sealed class RouteTests : BunitContext
             return shell;
         }
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;

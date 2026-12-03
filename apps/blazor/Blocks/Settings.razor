@@ -3,6 +3,7 @@
 @using Harborline.UIAdapters.Blazor.Components.Buttons
 @using Microsoft.AspNetCore.Components.Web
 @inject IServiceProvider Services
+@inject BlockData BlockData
 
 @* Settings, after the DES-0008 prototype (app.js setNav, banner.settings, personHero, people.profile, form.section). One component
    for its four parts: nav (settings.sections in the Navigation pane), bar (banner.settings), profile (people.profile on Your profile)
@@ -29,7 +30,10 @@ else if (Part == "nav" && Model is not null)
                 }
             </div>
         }
-        <p class="happ-setnav__f">@Ic("check", 14)@Data.Footer</p>
+        @if (Data.Footer is { Length: > 0 } footer)
+        {
+            <p class="happ-setnav__f">@Ic("check", 14)@footer</p>
+        }
     </nav>
 }
 else if (Part == "bar" && Model is not null)
@@ -128,7 +132,7 @@ else if (Part == "form" && Block is not null)
     [Parameter] public BlockDefinition? Block { get; set; }
     [CascadingParameter] public SettingsModel? Model { get; set; }
 
-    private static SettingsData Data => BlockData.Settings;
+    private SettingsData Data => BlockData.Settings;
     private string query = string.Empty;
     private bool away;
     private string? call;
@@ -140,7 +144,7 @@ else if (Part == "form" && Block is not null)
         ? System.Text.Json.JsonSerializer.Deserialize<FormRow[]>(rows, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)) ?? []
         : [];
 
-    private static RenderFragment Ic(string name, int size = 16) =>
+    private RenderFragment Ic(string name, int size = 16) =>
         @<svg class="happ-ic" viewBox="0 0 24 24" width="@size" height="@size" aria-hidden="true"><path d="@Data.Icon(name)"></path></svg>;
 
     private static RenderFragment Tile(string term, string value, string note, bool edit = false) =>

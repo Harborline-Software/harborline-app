@@ -137,7 +137,8 @@ it('switches organization from the account menu: tenant row, header line and des
   openMenu()
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'Lakeside Property Trust' }))
   expect(screen.queryByRole('menu')).toBeNull()
-  expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust')
+  // The switch goes through the API; the rail follows its answer.
+  await waitFor(() => expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust'))
   expect(rail.querySelector('.happ-rail__mark')).toHaveTextContent('LP')
   expect(links()).toEqual(['Home', 'Assets', 'Run report'])
   expect(within(rail).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
