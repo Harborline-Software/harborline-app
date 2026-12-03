@@ -18,6 +18,25 @@ async function renderApp(path = '/', state: unknown = {}) {
 }
 const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Morgan Ortiz/ }))
 
+it('renders profile and form sections in platform cards', async () => {
+  const { container } = await renderApp('/settings/profile')
+  expect(container.querySelector('[data-block-kind="people.profile"] .hl-card')).not.toBeNull()
+})
+
+it('renders form sections in platform cards', async () => {
+  const { container } = await renderApp('/settings/profile')
+  expect(container.querySelector('[data-block-kind="form.section"] .hl-card')).not.toBeNull()
+})
+
+it('emits the same card wrapper contract in both settings blocks', async () => {
+  const { container } = await renderApp('/settings/profile')
+  for (const kind of ['people.profile', 'form.section']) {
+    const card = container.querySelector(`[data-block-kind="${kind}"] .hl-card`)!
+    expect(['class', 'data-hl-variant', 'data-hl-padding', 'data-hl-orientation', 'data-hl-separators'].map(name => card.getAttribute(name)))
+      .toEqual(['hl-card happ-setcard', 'outlined', 'md', 'vertical', 'false'])
+  }
+})
+
 beforeEach(() => { window.localStorage.clear(); Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 }) })
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); vi.useRealTimers(); window.history.replaceState({}, '', '/') })
 

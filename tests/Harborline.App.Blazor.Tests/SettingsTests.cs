@@ -19,6 +19,29 @@ namespace Harborline.App.Blazor.Tests;
 public sealed class SettingsTests : BunitContext
 {
     [Fact]
+    public void Profile_and_form_sections_render_in_platform_cards()
+    {
+        var shell = RenderShell("http://localhost/settings/profile");
+        Assert.NotNull(shell.Find("[data-block-kind='people.profile'] .hl-card"));
+    }
+
+    [Fact]
+    public void Form_sections_render_in_platform_cards() =>
+        Assert.NotNull(RenderShell("http://localhost/settings/profile").Find("[data-block-kind='form.section'] .hl-card"));
+
+    [Fact]
+    public void Settings_blocks_emit_the_shared_card_wrapper_contract()
+    {
+        var shell = RenderShell("http://localhost/settings/profile");
+        foreach (var kind in new[] { "people.profile", "form.section" })
+        {
+            var card = shell.Find($"[data-block-kind='{kind}'] .hl-card");
+            Assert.Equal(["hl-card happ-setcard", "outlined", "md", "vertical", "false"],
+                new[] { "class", "data-hl-variant", "data-hl-padding", "data-hl-orientation", "data-hl-separators" }.Select(card.GetAttribute));
+        }
+    }
+
+    [Fact]
     public void Settings_is_never_listed_in_the_rail()
     {
         var shell = RenderShell();

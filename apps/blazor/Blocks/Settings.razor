@@ -1,6 +1,7 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
 @using System.Globalization
 @using Harborline.UIAdapters.Blazor.Components.Buttons
+@using Harborline.UIAdapters.Blazor.Components.Layout
 @using Microsoft.AspNetCore.Components.Web
 @inject IServiceProvider Services
 
@@ -88,19 +89,19 @@ else if (Part == "profile" && Model is not null)
                 @Tile("Here for", Tenure(profile.Started, now), $"since {DateWord(profile.Started)}, {profile.Started[..4]}")
             </dl>
         </header>
-        <div class="happ-setcard" role="group" aria-label="Out of office">
+        <HarborlineCard Class="happ-setcard" role="group" aria-label="Out of office">
             <div class="happ-sr">
                 <span class="happ-sr__t"><b id="sl-prof-ooo">Out of office</b><span>People who ask you see that you’re away, and who covers for you.</span></span>
                 <span class="happ-sr__c"><input type="checkbox" role="switch" class="happ-sw" aria-labelledby="sl-prof-ooo" checked="@away" @onchange="args => away = args.Value is true" /></span>
             </div>
-        </div>
+        </HarborlineCard>
     }
 }
 else if (Part == "form" && Block is not null)
 {
     <section class="happ-sg" aria-labelledby="@($"sg-{Block.Id}")">
         <h2 id="@($"sg-{Block.Id}")" class="happ-sg__h">@Block.Title</h2>
-        <div class="happ-setcard">
+        <HarborlineCard Class="happ-setcard">
             @foreach (var row in Rows)
             {
                 <div @key="row.Row" class="happ-sr">
@@ -117,7 +118,7 @@ else if (Part == "form" && Block is not null)
                     </span>
                 </div>
             }
-        </div>
+        </HarborlineCard>
     </section>
 }
 
