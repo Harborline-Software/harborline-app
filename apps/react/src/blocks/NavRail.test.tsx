@@ -169,8 +169,7 @@ it('restores Home from the address', async () => {
   expect(window.location.pathname).toBe('/')
 })
 
-// P2: .happ-rail__label is the only accessible name of the rail links and the account button (their icon or avatar is aria-hidden),
-// so the compact rail and the phone bar hide it visually (the visually-hidden pattern of settings.css), never with display: none.
+// P2: link labels and the account trigger name remain accessible when visually hidden.
 it('never removes the rail labels from the accessibility tree', () => {
   // Read from disk (Vitest runs in apps/react): it empties a stylesheet imported with ?raw.
   const railCss = readFileSync('../../shared/blocks/nav-rail.css', 'utf8')
@@ -179,5 +178,6 @@ it('never removes the rail labels from the accessibility tree', () => {
   expect(labelRules.filter(([, body]) => /display:\s*none/.test(body)).map(([selector]) => selector.trim())).toEqual([])
   const hidden = labelRules.filter(([, body]) => body.includes('clip-path: inset(50%)')).map(([selector]) => selector)
   expect(hidden.some(selector => selector.includes('[data-rail-labels="false"]'))).toBe(true)
-  expect(hidden.some(selector => selector.includes('[data-form="phone"]') && selector.includes('.happ-rail__me'))).toBe(true)
+  const names = rules.filter(([selector]) => selector.includes('.hl-user-menu__trigger-name') && selector.includes('[data-form="phone"]'))
+  expect(names.some(([, body]) => body.includes('clip-path: inset(50%)'))).toBe(true)
 })

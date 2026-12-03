@@ -33,7 +33,7 @@
 .happ-rail__item { display: flex; align-items: center; gap: 10px; block-size: 34px; padding: 0 10px; border-radius: 8px; color: var(--rail-muted); font-weight: 500; text-decoration: none; transition: background-color .12s ease-out, color .12s ease-out; }
 .happ-rail__item:hover { background: var(--rail-hover); color: var(--rail-ink); }
 .happ-rail__item[aria-current="page"] { background: var(--rail-raised); color: var(--rail-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 1px var(--rail-line); }
-.happ-rail__item:focus-visible, .happ-rail__me .hl-user-menu__trigger:focus-visible, .happ-rail__mi:focus-visible, .happ-rail__find:focus-visible { outline: 2px solid var(--rail-ink); outline-offset: -2px; }
+.happ-rail__item:focus-visible, .happ-rail__me .hl-user-menu__trigger:focus-visible, .happ-rail__find:focus-visible { outline: 2px solid var(--rail-ink); outline-offset: -2px; }
 .happ-rail__init { display: inline-grid; place-items: center; flex: none; inline-size: 18px; block-size: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--rail-line); font-weight: 600; font-size: 9px; line-height: 1; letter-spacing: .02em; }
 .happ-rail__init::before { content: attr(data-initials); }
 .happ-rail__label { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -49,13 +49,12 @@
 .happ-rail__mi span:nth-child(2) { flex: 1; }
 .happ-rail__side { display: inline-flex; color: var(--rail-muted); font-size: 12px; white-space: nowrap; }
 
-/* An open menu's scrim: a click outside the menu lands here and closes it (the account menu and the End panel's add menu). */
+/* The End panel's add menu closes when its scrim is clicked. */
 .happ-scrim { position: fixed; inset: 0; z-index: 49; }
-/* Labels off (the rail toggle): the compact rail keeps the marks, icons and avatar. A label is its link's or the account button's only
-   accessible name (the icon and avatar are aria-hidden), so it is hidden visually, as settings.css hides .happ-setbar__al, never removed. */
+/* Keep link labels and the account trigger name available to assistive technology when visually hidden. */
 [data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__tenant, .happ-rail__mark) { display: none; }
 [data-rail-labels="false"] .happ-rail:not([data-form="phone"]) .happ-rail__label,
-.happ-rail[data-form="phone"] :is(.happ-rail__find, .happ-rail__me) .happ-rail__label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.happ-rail[data-form="phone"] .happ-rail__find .happ-rail__label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-rail-labels="false"] .happ-rail:not([data-form="phone"]) .hl-user-menu__trigger-name,
 .happ-rail[data-form="phone"] .hl-user-menu__trigger-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__top, .happ-rail__search) { flex-direction: column; block-size: auto; padding: 8px; }

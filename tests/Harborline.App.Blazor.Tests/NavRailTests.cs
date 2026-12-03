@@ -211,8 +211,7 @@ public sealed class NavRailTests : BunitContext
         Assert.Equal("http://localhost/", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // P2: .happ-rail__label is the only accessible name of the rail links and the account button (their icon or avatar is aria-hidden),
-    // so the compact rail and the phone bar hide it visually (the visually-hidden pattern of settings.css), never with display: none.
+    // P2: link labels and the account trigger name remain accessible when visually hidden.
     [Fact]
     public void The_rail_labels_are_never_removed_from_the_accessibility_tree()
     {
@@ -221,6 +220,6 @@ public sealed class NavRailTests : BunitContext
         Assert.Empty(labelRules.Where(rule => System.Text.RegularExpressions.Regex.IsMatch(rule[1], @"display:\s*none")).Select(rule => rule[0].Trim()));
         var hidden = labelRules.Where(rule => rule[1].Contains("clip-path: inset(50%)", StringComparison.Ordinal)).Select(rule => rule[0]).ToArray();
         Assert.Contains(hidden, selector => selector.Contains("[data-rail-labels=\"false\"]", StringComparison.Ordinal));
-        Assert.Contains(hidden, selector => selector.Contains("[data-form=\"phone\"]", StringComparison.Ordinal) && selector.Contains(".happ-rail__me", StringComparison.Ordinal));
+        Assert.Contains(css.Split('}'), rule => rule.Contains("[data-form=\"phone\"]", StringComparison.Ordinal) && rule.Contains(".hl-user-menu__trigger-name", StringComparison.Ordinal) && rule.Contains("clip-path: inset(50%)", StringComparison.Ordinal));
     }
 }
