@@ -12,7 +12,7 @@ namespace Harborline.App.Blazor.Tests;
 
 /// <summary>
 /// One avatar for the person everywhere: the rail's account row, the Banner's account button while the rail is hidden, and the
-/// account menu's header. After the DES-0008 prototype's .v7-me (avIn: the photo or the initials) with its .v7-medot presence dot.
+/// account menu's trigger. After the DES-0008 prototype's .v7-me (avIn: the photo or the initials) with its .v7-medot presence dot.
 /// The photo and presence are the account fixture's. Mirrors apps/react/src/__tests__/avatar.test.tsx.
 /// </summary>
 public sealed class AvatarTests : BunitContext
@@ -55,6 +55,7 @@ public sealed class AvatarTests : BunitContext
         Assert.Contains("Morgan OrtizFacilities manager · Meridian Campus Group", shell.Find("[role='dialog'][aria-label='Account']").TextContent, StringComparison.Ordinal);
         var triggerAvatar = shell.Find("[data-pane='banner'] .hl-user-menu__trigger .hl-avatar");
         Assert.Equal(Photo, triggerAvatar.QuerySelector("img")!.GetAttribute("src"));
+        Assert.Equal(string.Empty, triggerAvatar.QuerySelector("img")!.GetAttribute("alt"));
         Assert.Equal("online", triggerAvatar.GetAttribute("data-presence"));
         Assert.NotNull(triggerAvatar.QuerySelector(".hl-avatar__presence"));
     }
