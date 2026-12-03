@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, expect, it, vi } from 'vitest'
 import { BlockRegistry, navigationPage } from './BlockRegistry'
 import { NavRailContext, type NavRailModel } from './NavRail'
-import snapshot from '../../../../tests/fixtures/nav-rail.html?raw'
 import { readFileSync } from 'node:fs'
+import snapshot from '../../../../tests/fixtures/nav-rail.html?raw'
 
 // The Navigation pane is one nav.rail block. The snapshot is shared with the Blazor lane (NavRailTests), so both hosts emit it.
 const account = {
@@ -18,26 +18,36 @@ const model = (overrides: Partial<NavRailModel> = {}): NavRailModel => ({
 const renderRail = (value: NavRailModel) => render(<NavRailContext.Provider value={value}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>)
 const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Morgan Ortiz/ }))
 // The account menu's children, top to bottom: the header, items by their first text, separators, and the Organization group.
-const menuOutline = (menu: Element) => [...menu.children].map(child =>
-  child.getAttribute('role') === 'separator' ? '—'
-    : child.getAttribute('role') === 'group' ? `${child.getAttribute('aria-label')}: ${[...child.querySelectorAll('[role=menuitemradio]')].map(option => `${option.firstElementChild!.textContent}${option.getAttribute('aria-current') === 'true' ? ' (current)' : ''}`).join(', ')}`
-    : child.getAttribute('role') === 'menuitem' ? child.firstElementChild!.textContent
-    : `who: ${child.textContent}`)
+const menuOutline = (menu: Element) => [
+  `who: ${menu.querySelector('header')!.textContent}`,
+  ...[...menu.querySelector('.hl-user-menu__items')!.children].map(child =>
+    child.tagName === 'HR' ? '—'
+      : child.querySelector('[role=radiogroup]') ? `Organization: ${[...child.querySelectorAll('label')].map(label => `${label.querySelector('span')!.textContent}${label.querySelector('input')!.checked ? ' (current)' : ''}`).join(', ')}`
+      : child.querySelector('button > span > span')!.textContent!),
+]
 
-it('emits the shared nav.rail snapshot with the account menu open', () => {
+it('emits the shared closed nav.rail markup', () => {
   const { container } = renderRail(model())
-  openMenu()
   const expected = document.createElement('template')
   expected.innerHTML = snapshot.trim()
-  const actual = container.firstElementChild!
-  expect(actual.isEqualNode(expected.content.firstElementChild), actual.outerHTML).toBe(true)
+  expect(container.firstElementChild!.isEqualNode(expected.content.firstElementChild), container.firstElementChild!.outerHTML).toBe(true)
+})
+
+it('emits the shared account menu contract', () => {
+  renderRail(model())
+  openMenu()
+  expect(menuOutline(screen.getByRole('dialog', { name: 'Account' }))).toEqual([
+    'who: Morgan OrtizFacilities manager · Meridian Campus Group', 'Online', '—',
+    'Organization: Meridian Campus Group (current), Lakeside Property Trust', '—',
+    'Your profile', 'Settings', 'Admin settings', 'Help and keyboard shortcuts', 'About', '—', 'Sign out',
+  ])
 })
 
 it('shows only the organization section when the user has two or more organizations', () => {
   const view = renderRail(model({ account: { ...account, organizations: [account.organizations[0]] } }))
   openMenu()
   expect(menuOutline(screen.getByRole('menu', { name: 'Account' }))).toEqual([
-    'who: MOMorgan OrtizFacilities manager · Meridian Campus Group', 'Online', '—',
+    'who: Morgan OrtizFacilities manager · Meridian Campus Group', 'Online', '—',
     'Your profile', 'Settings', 'Admin settings', 'Help and keyboard shortcuts', 'About', '—', 'Sign out',
   ])
   expect(view.container.querySelector('[role=group]')).toBeNull()
@@ -49,8 +59,8 @@ it('hides the rail from the rail switch and closes the menu with Escape', () => 
   fireEvent.click(screen.getByRole('button', { name: 'Navigation', pressed: true }))
   expect(onShownChange).toHaveBeenCalledWith(false)
   openMenu()
-  fireEvent.keyDown(screen.getByRole('menu', { name: 'Account' }), { key: 'Escape' })
-  expect(screen.queryByRole('menu')).toBeNull()
+  fireEvent.keyDown(screen.getByRole('dialog', { name: 'Account' }), { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByRole('button', { name: /Morgan Ortiz/ })).toHaveAttribute('aria-expanded', 'false')
 })
 
@@ -60,15 +70,15 @@ it('closes the account menu with Escape while focus is on its trigger', () => {
   openMenu()
   const trigger = screen.getByRole('button', { name: /Morgan Ortiz/ })
   fireEvent.keyDown(trigger, { key: 'Escape' })
-  expect(screen.queryByRole('menu')).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(trigger).toHaveAttribute('aria-expanded', 'false')
 })
 
 it('closes the account menu on a click outside it', () => {
-  const { container } = renderRail(model())
+  renderRail(model())
   openMenu()
-  fireEvent.click(container.querySelector('.happ-scrim')!)
-  expect(screen.queryByRole('menu')).toBeNull()
+  fireEvent.pointerDown(document.body)
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
 it('closes the account menu when the address changes', () => {
@@ -76,7 +86,7 @@ it('closes the account menu when the address changes', () => {
   openMenu()
   act(() => window.history.pushState(null, '', '/assets'))
   view.rerender(<NavRailContext.Provider value={model({ activeItemId: 'assets' })}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>)
-  expect(screen.queryByRole('menu')).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
 // P6: a modified click on a rail link is the browser's (a new tab or window); only a plain click follows the link in place.
@@ -108,7 +118,7 @@ it('draws the Navigation pane as one nav.rail block: tenant, search and create, 
   // The account fixture gives Morgan a photo in Meridian, so the avatar draws the photo, not the initials.
   expect(within(rail).getByRole('button', { name: 'Search' })).toHaveTextContent('SearchCtrl K')
   expect(within(rail).getByRole('button', { name: 'Create' })).toBeInTheDocument()
-  expect(within(rail).getByRole('button', { name: /Morgan Ortiz/ })).toHaveTextContent('Morgan OrtizFacilities manager')
+  expect(within(rail).getByRole('button', { name: /Morgan Ortiz/ })).toHaveTextContent('Morgan Ortiz')
 })
 
 it('has no workspace switcher, workspace names or rev5 zones anywhere in the rail', async () => {
@@ -118,13 +128,13 @@ it('has no workspace switcher, workspace names or rev5 zones anywhere in the rai
   for (const text of ['Portfolio', 'Workspaces', 'PINNED', 'Pinned', 'GROUPS', 'Groups']) expect(rail.textContent).not.toContain(text)
   // The fixture's workspaces are Portfolio and Campus; neither names anything in the rail ("Campus" appears only inside the organization's name).
   expect([...rail.querySelectorAll('*')].filter(node => node.textContent === 'Campus' || node.textContent === 'Portfolio')).toEqual([])
-  expect([...rail.querySelectorAll('button[aria-haspopup]')].map(button => button.textContent)).toEqual(['Morgan OrtizFacilities manager'])
+  expect([...rail.querySelectorAll('button[aria-haspopup]')].map(button => button.textContent)).toEqual(['Morgan Ortiz'])
 })
 
 it('opens the account menu in the prototype order with the Organization section', async () => {
   await renderApp()
   openMenu()
-  expect(menuOutline(screen.getByRole('menu', { name: 'Account' }))).toEqual([
+  expect(menuOutline(screen.getByRole('dialog', { name: 'Account' }))).toEqual([
     'who: Morgan OrtizFacilities manager · Meridian Campus Group', 'Online', '—',
     'Organization: Meridian Campus Group (current), Lakeside Property Trust', '—',
     'Your profile', 'Settings', 'Admin settings', 'Help and keyboard shortcuts', 'About', '—', 'Sign out',
@@ -135,16 +145,16 @@ it('switches organization from the account menu: tenant row, header line and des
   const { rail, links } = await renderApp()
   fireEvent.click(within(rail).getByRole('link', { name: 'Tasks' }))
   openMenu()
-  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Lakeside Property Trust' }))
-  expect(screen.queryByRole('menu')).toBeNull()
+  fireEvent.click(screen.getByRole('radio', { name: 'Lakeside Property Trust' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust')
   expect(rail.querySelector('.happ-rail__mark')).toHaveTextContent('LP')
   expect(links()).toEqual(['Home', 'Assets', 'Run report'])
   expect(within(rail).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
   openMenu()
-  expect(screen.getByRole('menu', { name: 'Account' })).toHaveTextContent('Facilities manager · Lakeside Property Trust')
-  expect(screen.getByRole('menuitemradio', { name: 'Lakeside Property Trust' })).toHaveAttribute('aria-current', 'true')
-  await waitFor(() => expect(screen.getByRole('menuitemradio', { name: 'Meridian Campus Group' })).not.toHaveAttribute('aria-current'))
+  expect(screen.getByRole('dialog', { name: 'Account' })).toHaveTextContent('Facilities manager · Lakeside Property Trust')
+  expect(screen.getByRole('radio', { name: 'Lakeside Property Trust' })).toBeChecked()
+  await waitFor(() => expect(screen.getByRole('radio', { name: 'Meridian Campus Group' })).not.toBeChecked())
 })
 
 it('restores Home from the address', async () => {

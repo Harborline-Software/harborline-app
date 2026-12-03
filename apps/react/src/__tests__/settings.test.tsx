@@ -48,7 +48,7 @@ it('never lists Settings in the rail', async () => {
 it.each(['Settings', 'Your profile'])('opens Your profile from the account menu item %s', async name => {
   await renderApp('/tasks')
   openMenu()
-  fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${name}`) }))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }))
   expect(window.location.pathname).toBe('/settings/profile')
 })
 

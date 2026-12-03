@@ -54,8 +54,8 @@ public sealed class SettingsTests : BunitContext
     public void The_account_menu_item_opens_Your_profile(string name)
     {
         var shell = RenderShell("http://localhost/tasks");
-        shell.Find("button.happ-rail__me").Click();
-        shell.FindAll("[role=menuitem]").First(item => item.FirstElementChild!.TextContent == name).Click();
+        shell.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        shell.FindAll(".hl-user-menu__item").First(item => item.TextContent.StartsWith(name, StringComparison.Ordinal)).Click();
         Assert.Equal("/settings/profile", Path());
     }
 

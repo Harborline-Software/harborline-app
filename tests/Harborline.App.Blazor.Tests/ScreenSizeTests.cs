@@ -27,7 +27,7 @@ public sealed class ScreenSizeTests : BunitContext
         Assert.NotNull(rail.QuerySelector("button[aria-label=Create]"));
         Assert.Equal(["Home", "Assets", "Run report", "Tasks"], rail.QuerySelectorAll(".happ-rail__items a").Select(tab => tab.TextContent));
         Assert.Equal("Tasks", rail.QuerySelector("a[aria-current='page']")!.TextContent);
-        Assert.NotNull(rail.LastElementChild!.QuerySelector("button[aria-haspopup='menu'] .happ-av"));
+        Assert.NotNull(rail.LastElementChild!.QuerySelector("button[aria-haspopup='dialog'] .hl-avatar"));
         // The prototype's phone Banner: the tenant's mark, the page title, and the End sidebar and End panel switches only.
         Assert.Equal("MC", shell.Find("[data-pane='banner'] .happ-crumbs__mark").TextContent);
         Assert.Equal("Tasks", shell.Find("[data-pane='banner'] [aria-current='page']").TextContent);
@@ -38,8 +38,8 @@ public sealed class ScreenSizeTests : BunitContext
     public void The_tab_bar_avatar_opens_the_account_menu()
     {
         var shell = RenderShell(390);
-        shell.Find("[data-pane='navigation'] button.happ-rail__me").Click();
-        Assert.NotNull(shell.Find("[role=menu][aria-label=Account]"));
+        shell.Find("[data-pane='navigation'] .happ-rail__me button.hl-user-menu__trigger").Click();
+        Assert.NotNull(shell.Find("[role=dialog][aria-label=Account]"));
     }
 
     [Fact]

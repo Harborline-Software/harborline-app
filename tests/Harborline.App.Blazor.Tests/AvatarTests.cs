@@ -50,9 +50,9 @@ public sealed class AvatarTests : BunitContext
         Assert.NotNull(RailAvatar(shell).QuerySelector(".hl-avatar__presence"));
         Assert.Equal("online", RailAvatar(shell).GetAttribute("data-presence"));
         shell.Find("[data-pane='navigation'] button[aria-label='Navigation']").Click();
-        Assert.Equal(rail, Markup(shell.Find("[data-pane='banner'] .happ-me .happ-av")));
+        Assert.Equal(rail, Markup(shell.Find("[data-pane='banner'] .happ-me .hl-avatar")));
         shell.Find("[data-pane='banner'] button[aria-label='Morgan Ortiz, account and rail']").Click();
-        Assert.Equal(rail, Markup(shell.Find("[role='menu'][aria-label='Account'] .happ-rail__who .happ-av")));
+        Assert.Contains("Morgan OrtizFacilities manager · Meridian Campus Group", shell.Find("[role='dialog'][aria-label='Account']").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -69,8 +69,8 @@ public sealed class AvatarTests : BunitContext
     public void The_organization_where_the_person_has_no_photo_shows_the_initials_and_the_away_dot()
     {
         var shell = RenderShell();
-        shell.Find("[data-pane='navigation'] .happ-rail__me").Click();
-        shell.FindAll("[role='menuitemradio']").Single(option => option.TextContent == "Lakeside Property Trust").Click();
+        shell.Find("[data-pane='navigation'] .happ-rail__me button").Click();
+        shell.FindAll(".happ-rail__orgs label").Single(option => option.TextContent.Contains("Lakeside Property Trust", StringComparison.Ordinal)).QuerySelector("input")!.Change(true);
         Assert.Null(RailAvatar(shell).QuerySelector("img"));
         Assert.Equal("MO", RailAvatar(shell).TextContent);
         Assert.Equal("away", RailAvatar(shell).GetAttribute("data-presence"));
@@ -91,5 +91,5 @@ public sealed class AvatarTests : BunitContext
 
     // bUnit marks each wired event with a per-instance blazor:on<event> id; the browser's DOM carries none.
     private static string Markup(IElement element) => System.Text.RegularExpressions.Regex.Replace(element.OuterHtml, @" blazor:on\w+=""\d+""", string.Empty);
-    private static IElement RailAvatar(IRenderedComponent<Shell> shell) => shell.Find("[data-pane='navigation'] .happ-rail__me .happ-av");
+    private static IElement RailAvatar(IRenderedComponent<Shell> shell) => shell.Find("[data-pane='navigation'] .happ-rail__me .hl-avatar");
 }

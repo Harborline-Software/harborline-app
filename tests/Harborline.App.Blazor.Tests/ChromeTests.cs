@@ -91,7 +91,7 @@ public sealed class ChromeTests : BunitContext
         Assert.Equal("false", Button(shell, "Morgan Ortiz, account and rail").GetAttribute("aria-expanded"));
         Button(shell, "Morgan Ortiz, account and rail").Click();
         Assert.Equal("true", Button(shell, "Morgan Ortiz, account and rail").GetAttribute("aria-expanded"));
-        Assert.Contains(shell.FindAll("[data-pane='banner'] [role='menu'][aria-label='Account'] [role='menuitem']"), item => item.TextContent.StartsWith("Admin settings", StringComparison.Ordinal));
+        Assert.Contains(shell.FindAll("[data-pane='banner'] [role='dialog'][aria-label='Account'] .hl-user-menu__item"), item => item.TextContent.StartsWith("Admin settings", StringComparison.Ordinal));
     }
 
     [Fact]

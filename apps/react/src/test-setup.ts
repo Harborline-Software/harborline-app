@@ -1,4 +1,7 @@
 import '@testing-library/jest-dom/vitest'
+
+// jsdom does not implement the top layer; expose an opened manual popover to accessibility queries.
+if (!HTMLElement.prototype.showPopover) HTMLElement.prototype.showPopover = function () { this.removeAttribute('popover') }
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 

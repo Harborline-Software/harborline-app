@@ -99,7 +99,7 @@ it('opens the account menu from the Banner avatar while the rail is hidden', asy
   expect(avatar).toHaveAttribute('aria-expanded', 'false')
   fireEvent.click(avatar)
   expect(avatar).toHaveAttribute('aria-expanded', 'true')
-  expect(within(screen.getByRole('menu', { name: 'Account' })).getByRole('menuitem', { name: 'Admin settings' })).toBeInTheDocument()
+  expect(within(screen.getByRole('dialog', { name: 'Account' })).getByRole('button', { name: 'Admin settings' })).toBeInTheDocument()
 })
 
 it('heads the End panel with a tab strip: add, one tab per open panel with its ×, and the panel close', async () => {

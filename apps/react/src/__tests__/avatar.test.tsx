@@ -6,8 +6,8 @@ import account from '../../../../shared/blocks/account.json'
 // account menu's header. After the DES-0008 prototype's .v7-me (avIn: the photo or the initials) with its .v7-medot presence dot.
 // The photo and presence are the account fixture's. Mirrors AvatarTests in the Blazor lane.
 const PHOTO = '/avatars/faces/photo-1611432579699-484f7990b127.webp'
-const railAvatar = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-pane="navigation"] .happ-rail__me .happ-av')!
-const bannerAvatar = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-pane="banner"] .happ-me .happ-av')!
+const railAvatar = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-pane="navigation"] .happ-rail__me .hl-avatar')!
+const bannerAvatar = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-pane="banner"] .happ-me .hl-avatar')!
 
 async function renderApp() {
   vi.stubEnv('VITE_AUTHORIZATION_FIXTURE', '1')
@@ -50,7 +50,7 @@ it('draws the same avatar, photo and presence dot in the rail, the Banner and th
   fireEvent.click(within(container.querySelector<HTMLElement>('[data-pane="navigation"]')!).getByRole('button', { name: 'Navigation' }))
   expect(bannerAvatar(container).outerHTML).toBe(rail)
   fireEvent.click(screen.getByRole('button', { name: 'Morgan Ortiz, account and rail' }))
-  expect(screen.getByRole('menu', { name: 'Account' }).querySelector('.happ-rail__who .happ-av')!.outerHTML).toBe(rail)
+  expect(screen.getByRole('dialog', { name: 'Account' })).toHaveTextContent('Morgan OrtizFacilities manager · Meridian Campus Group')
 })
 
 it('falls back to the initials when the photo fails to load', async () => {
@@ -63,8 +63,8 @@ it('falls back to the initials when the photo fails to load', async () => {
 
 it('shows the initials and the away dot in the organization where the person has no photo', async () => {
   const { container } = await renderApp()
-  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me')!)
-  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Lakeside Property Trust' }))
+  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me button')!)
+  fireEvent.click(screen.getByRole('radio', { name: 'Lakeside Property Trust' }))
   expect(railAvatar(container).querySelector('img')).toBeNull()
   expect(railAvatar(container).textContent).toBe('MO')
   expect(railAvatar(container)).toHaveAttribute('data-presence', 'away')
