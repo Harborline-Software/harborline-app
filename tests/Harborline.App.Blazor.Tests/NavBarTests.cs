@@ -40,6 +40,16 @@ public sealed class NavBarTests : BunitContext
     }
 
     [Fact]
+    public void Escape_from_the_add_menu_returns_focus_to_its_trigger()
+    {
+        var strip = Strip(Tabs());
+        Trigger(strip).Click();
+        strip.Find("[role=menu]").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+        var focus = Assert.Single(JSInterop.Invocations, call => call.Identifier == "Blazor._internal.domWrapper.focus");
+        Assert.NotEmpty(Assert.IsType<ElementReference>(focus.Arguments[0]).Id);
+    }
+
+    [Fact]
     public void A_click_outside_closes_the_add_menu()
     {
         var strip = Strip(Tabs());

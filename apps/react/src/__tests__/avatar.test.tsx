@@ -24,6 +24,11 @@ it('takes the photo and presence from the account fixture', () => {
   expect(account.organizations.map(org => [org.id, org.photo ?? null, org.presence])).toEqual([['meridian', PHOTO, 'online'], ['lakeside', null, 'away']])
 })
 
+it('renders the rail avatar through the platform component', async () => {
+  const { container } = await renderApp()
+  expect(container.querySelector('[data-pane="navigation"] .happ-rail__me .hl-avatar')).not.toBeNull()
+})
+
 it('draws the same avatar, photo and presence dot in the rail, the Banner and the account menu', async () => {
   const { container } = await renderApp()
   const rail = railAvatar(container).outerHTML
