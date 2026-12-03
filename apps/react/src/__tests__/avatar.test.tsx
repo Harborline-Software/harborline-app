@@ -156,3 +156,54 @@ it('keeps the organization and says why when the API never answers the switch', 
     'The organization was not switched: PUT /api/local-node/account/current-organization failed: The operation was aborted due to timeout.')
   expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
 })
+
+it('says the switch answered no body, naming the request, when the API answers with none', async () => {
+  await installFixtureBlockData({ answers: null })
+  const { container } = await renderApp()
+  choose(container, 'Lakeside Property Trust')
+  expect(await screen.findByText(/^The organization was not switched/)).toHaveTextContent(
+    'The organization was not switched: PUT /api/local-node/account/current-organization answered no body.')
+  expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
+})
+
+it('keeps the account the API answered with after a switch', async () => {
+  await installFixtureBlockData({ answers: { ...account, name: 'Morgan Ortiz-Lee', currentOrganizationId: 'lakeside' } })
+  const { container } = await renderApp()
+  choose(container, 'Lakeside Property Trust')
+  await waitFor(() => expect(tenant(container)).toHaveTextContent('Lakeside Property Trust'))
+  expect(container.querySelector('[data-pane="navigation"] .happ-rail__me')).toHaveTextContent('Morgan Ortiz-Lee')
+  expect((await import('../blocks/blockData')).account.name).toBe('Morgan Ortiz-Lee')
+})
+
+// The API always names the current organization (a fresh session gets the first); an account that names none opens in its first, as
+// Blazor's CurrentOf does: the same rail as when the account names its first organization.
+it('opens an account that names no current organization in its first organization', async () => {
+  const railWith = async (currentOrganizationId: string | undefined) => {
+    const blocks = await import('../blocks/blockData')
+    const client = blocks.createMockDataClient('', (await import('../test-fixture-api')).fixtureFetch)
+    const data = await client.read()
+    const organizations = data.account.organizations.map(org => org.id === 'meridian' ? { ...org, workspaces: ['portfolio'] } : org)
+    blocks.installBlockData({ ...data, account: { ...data.account, organizations, currentOrganizationId } }, client)
+    const view = await renderApp()
+    const links = [...view.container.querySelectorAll('[data-pane="navigation"] a')].map(link => link.getAttribute('href'))
+    view.unmount()
+    return links
+  }
+  const named = await railWith('meridian')
+  expect(await railWith(undefined)).toEqual(named)
+})
+
+it('aborts an earlier switch request when a later switch supersedes it', async () => {
+  await overlappingSwitches(undefined)
+  expect(fixtureRequests.map(request => request.signal?.aborted)).toEqual([true, false])
+})
+
+it('aborts a pending switch request when the app goes away', async () => {
+  await installFixtureBlockData({ hangs: true })
+  const { container, unmount } = await renderApp()
+  fixtureRequests.length = 0
+  choose(container, 'Lakeside Property Trust')
+  await waitFor(() => expect(fixtureRequests).toHaveLength(1))
+  unmount()
+  expect(fixtureRequests[0].signal?.aborted).toBe(true)
+})
