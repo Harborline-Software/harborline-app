@@ -1,6 +1,6 @@
 import { TooltipAnchor } from './TooltipAnchor'
 import { Avatar as PlatformAvatar, IconButton, Tooltip, UserMenu, type UserMenuItem, type AvatarPresence } from '@harborline-software/ui-react'
-import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { follow } from './BannerTitle'
 import '../../../../shared/blocks/nav-rail.css'
 
@@ -107,7 +107,7 @@ export function useMenu() {
 export function Account({ banner = false }: { readonly banner?: boolean }) {
   const rail = useContext(NavRailContext)
   const { open, setOpen } = useMenu()
-  const organizationGroup = useId()
+  const organizationGroup = banner ? 'happ-org-banner' : 'happ-org-rail'
   if (!rail) return <p role="note">The account has no rail source</p>
   const { account } = rail
   const organization = account.organizations.find(org => org.id === rail.organizationId) ?? account.organizations[0]
@@ -132,7 +132,7 @@ export function Account({ banner = false }: { readonly banner?: boolean }) {
     { kind: 'separator' },
     { kind: 'action', id: 'sign-out', label: 'Sign out', disabled: true, onActivate: () => {} },
   ]
-  return <UserMenu data-role={account.role} className={banner ? 'happ-me' : 'happ-rail__me'} identity={{ name: account.name, role: `${account.role} · ${organization.name}`, avatarUri: organization.photo, presence }}
+  return <UserMenu data-account={banner ? 'banner' : 'rail'} data-role={account.role} className={banner ? 'happ-me' : 'happ-rail__me'} identity={{ name: account.name, role: `${account.role} · ${organization.name}`, avatarUri: organization.photo, presence }}
     labels={{ trigger: name => banner ? `${name}, account and rail` : `${name}, ${account.role}`, panel: 'Account' }}
     placement={banner ? 'bottom' : 'top'} alignment="inline-start" canShowRail={!rail.phone} items={items} open={open} onOpenChange={setOpen}
     onKeyDown={event => { if (event.key === 'Escape' && open) { setOpen(false); event.currentTarget.querySelector('button')?.focus() } }} />

@@ -11,7 +11,7 @@
 }
 else
 {
-    <HarborlineUserMenu id="@rootId" data-role="@Rail.Account.Role" Class="@(Banner ? "happ-me" : "happ-rail__me")" Identity="@Identity" Items="@Items"
+    <HarborlineUserMenu data-account="@(Banner ? "banner" : "rail")" data-role="@Rail.Account.Role" Class="@(Banner ? "happ-me" : "happ-rail__me")" Identity="@Identity" Items="@Items"
                         Labels="@Labels" Placement="@(Banner ? UserMenuPlacement.Bottom : UserMenuPlacement.Top)" Alignment="UserMenuAlignment.InlineStart"
                         CanShowRail="@(!Rail.Phone)" Open="@MenuOpen" OpenChanged="@(open => MenuOpen = open)" @onkeydown="CloseOnEscapeAsync" />
 }
@@ -19,8 +19,7 @@ else
 @code {
     [CascadingParameter] public NavRailModel? Rail { get; set; }
     [Parameter] public bool Banner { get; set; }
-    private readonly string rootId = $"happ-account-{Guid.NewGuid():N}";
-    private readonly string organizationGroup = $"happ-org-{Guid.NewGuid():N}";
+    private string OrganizationGroup => Banner ? "happ-org-banner" : "happ-org-rail";
     private NavRailOrganization Organization => Rail!.Account.Organizations.FirstOrDefault(org => org.Id == Rail.OrganizationId) ?? Rail.Account.Organizations[0];
     private AvatarPresence Presence => Organization.Presence switch { "away" => AvatarPresence.Away, "busy" => AvatarPresence.Busy, "offline" => AvatarPresence.Offline, _ => AvatarPresence.Online };
     private UserIdentity Identity => new(Rail!.Account.Name, Role: $"{Rail.Account.Role} · {Organization.Name}", AvatarUri: Organization.Photo) { Presence = Presence };
@@ -33,7 +32,7 @@ else
         {
             var current = org.Id == Organization.Id;
             <label @key="org.Id" class="happ-rail__mi">
-                <input type="radio" name="@organizationGroup" checked="@current" @onchange="() => ChooseAsync(org.Id)" />
+                <input type="radio" name="@OrganizationGroup" checked="@current" @onchange="() => ChooseAsync(org.Id)" />
                 <span>@org.Name</span><span class="happ-rail__side">@if (current) {@Icon("m5 12 5 5 9-10")}</span>
             </label>
         }
@@ -71,7 +70,7 @@ else
         try
         {
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./block-focus.js");
-            await module.InvokeVoidAsync("focusWithin", rootId);
+            await module.InvokeVoidAsync("focusWithin", $"[data-account='{(Banner ? "banner" : "rail")}']");
         }
         catch (JSException) { }
     }

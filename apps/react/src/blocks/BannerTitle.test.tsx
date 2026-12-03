@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { BlockRegistry, bannerPage } from './BlockRegistry'
 import { BannerTitleContext, type BannerTitleModel } from './BannerTitle'
+import snapshot from '../../../../tests/fixtures/banner-title.html?raw'
 
 // The Banner's page title is a banner.title block, as in the prototype's crumbs(). Mirrors BannerTitleTests in the Blazor lane.
 const model = (overrides: Partial<BannerTitleModel> = {}): BannerTitleModel => ({
@@ -35,4 +36,11 @@ it('leads with the tenant mark and name, then "/", when the rail is compact', ()
   const nav = screen.getByRole('navigation', { name: 'You are here' })
   expect(nav.querySelector('.hl-breadcrumb__leading')?.textContent).toBe('MCMeridian Campus Group/')
   expect(nav.querySelector('[aria-current=page]')?.textContent).toBe('Home')
+})
+
+it('emits the shared banner.title markup', () => {
+  const { container } = draw(model())
+  const expected = document.createElement('template')
+  expected.innerHTML = snapshot.trim()
+  expect(container.firstElementChild!.isEqualNode(expected.content.firstElementChild)).toBe(true)
 })

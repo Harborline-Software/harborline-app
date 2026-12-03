@@ -101,7 +101,7 @@ function Tabs() {
   if (!model) return <p role="note">panel.tabs has no panel source</p>
   return <PlatformTabs className="happ-strip" label="Open tabs" items={model.tabs.map(tab => ({ id: tab.id, label: tab.label, icon: ic(tab.icon, 14), closable: true }))}
     value={model.current ?? undefined} onValueChange={model.onSelect} onClose={model.onClose}
-    leading={<span className="happ-strip__add" onKeyDown={onKeyDown}>
+    leading={<span className="happ-strip__add" data-panel-add="true" onKeyDown={onKeyDown}>
       <IB ref={trigger} label="Open a surface" tip="Open a surface" aria-haspopup="menu" aria-expanded={adding} disabled={model.addable.length === 0} onClick={() => setAdding(!adding)}>{ic('plus')}</IB>
       {scrim}
       {adding && <div className="happ-strip__menu" role="menu" aria-label="Open a surface">

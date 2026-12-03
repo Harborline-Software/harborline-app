@@ -83,12 +83,10 @@ public sealed class NavBarTests : BunitContext
     {
         var module = JSInterop.SetupModule("./block-focus.js");
         var strip = Strip(Tabs());
-        var id = Trigger(strip).Id;
-        Assert.False(string.IsNullOrEmpty(id));
         Trigger(strip).Click();
         strip.Find("[role=menu]").KeyDown(new KeyboardEventArgs { Key = "Escape" });
-        var focus = Assert.Single(module.Invocations, call => call.Identifier == "focus");
-        Assert.Equal(id, focus.Arguments[0]);
+        var focus = Assert.Single(module.Invocations, call => call.Identifier == "focusWithin");
+        Assert.Equal("[data-panel-add]", focus.Arguments[0]);
     }
 
     [Fact]

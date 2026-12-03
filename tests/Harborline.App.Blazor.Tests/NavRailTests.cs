@@ -40,11 +40,19 @@ public sealed class NavRailTests : BunitContext
     }
 
     [Fact]
+    public void Emits_the_shared_nav_bar_account_markup()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var bar = Render<CascadingValue<NavRailModel>>(p => p.Add(x => x.Value, Model())
+            .AddChildContent<NavBar>(b => b.Add(x => x.Bind, ["query", "banner.you"])));
+        bar.Find(".happ-topme").MarkupMatches(ParityFixture.Read("nav-bar.html"));
+    }
+
+    [Fact]
     public void Emits_the_shared_closed_nav_rail_markup()
     {
         var rail = RenderRail(Model());
         var block = rail.Find("[data-block-kind='nav.rail']");
-        block.QuerySelector(".hl-user-menu")!.RemoveAttribute("id");
         block.MarkupMatches(Fixture("nav-rail.html"));
     }
 
@@ -113,7 +121,7 @@ public sealed class NavRailTests : BunitContext
         Assert.Empty(rail.FindAll("[role=dialog]"));
         Assert.Equal("false", rail.Find(".happ-rail__me button.hl-user-menu__trigger").GetAttribute("aria-expanded"));
         var focus = Assert.Single(module.Invocations, call => call.Identifier == "focusWithin");
-        Assert.Equal(rail.Find(".hl-user-menu").Id, focus.Arguments[0]);
+        Assert.Equal("[data-account='rail']", focus.Arguments[0]);
     }
 
     [Fact]

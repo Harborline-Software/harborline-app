@@ -54,9 +54,9 @@
         break;
     case ["query", "panel.tabs"] when Tabs is not null:
         <HarborlineTabs Class="happ-strip" Label="Open tabs" Items="@Tabs.Tabs.Select(tab => new HarborlineTabItem(tab.Id, tab.Label, Ic(tab.Icon, 14), true)).ToArray()" Value="@Tabs.Current" ValueChanged="@Tabs.Select" OnClose="@Tabs.Close">
-            <Leading><span class="happ-strip__add" @onkeydown="CloseOnEscapeAsync">
+            <Leading><span class="happ-strip__add" data-panel-add="true" @onkeydown="CloseOnEscapeAsync">
                 <HarborlineTooltip Content="Open a surface" Side="TooltipSide.Bottom"><TooltipAnchor Context="tooltip">
-                    <HarborlineIconButton id="@triggerId" AccessibleName="Open a surface" aria-describedby="@(tooltip.Open ? tooltip.ContentId : null)" aria-haspopup="menu" aria-expanded="@(MenuOpen ? "true" : "false")" Class="happ-ib"
+                    <HarborlineIconButton AccessibleName="Open a surface" aria-describedby="@(tooltip.Open ? tooltip.ContentId : null)" aria-haspopup="menu" aria-expanded="@(MenuOpen ? "true" : "false")" Class="happ-ib"
                                           Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@(Tabs.Addable.Count == 0)" OnClick="@(() => MenuOpen = !MenuOpen)" Icon="@Ic("plus")" />
                 </TooltipAnchor></HarborlineTooltip>
                 @Scrim
@@ -84,14 +84,12 @@
 }
 
 @code {
-    private readonly string triggerId = $"happ-add-{Guid.NewGuid():N}";
-
     protected override async Task FocusTriggerAsync()
     {
         try
         {
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./block-focus.js");
-            await module.InvokeVoidAsync("focus", triggerId);
+            await module.InvokeVoidAsync("focusWithin", "[data-panel-add]");
         }
         catch (JSException) { }
     }

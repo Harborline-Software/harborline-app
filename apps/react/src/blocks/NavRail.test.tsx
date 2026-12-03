@@ -4,6 +4,8 @@ import { BlockRegistry, navigationPage } from './BlockRegistry'
 import { NavRailContext, type NavRailModel } from './NavRail'
 import { readFileSync } from 'node:fs'
 import snapshot from '../../../../tests/fixtures/nav-rail.html?raw'
+import navBarFixture from '../../../../tests/fixtures/nav-bar.html?raw'
+import { NavBar } from './NavBar'
 
 // The Navigation pane is one nav.rail block. The snapshot is shared with the Blazor lane (NavRailTests), so both hosts emit it.
 const account = {
@@ -193,4 +195,11 @@ it('keeps the platform pill shape for account triggers without competing overrid
         expect(body, `${file}: ${selector}`).not.toMatch(/(?:border-radius|padding|min-block-size)\s*:/)
     }
   }
+})
+
+it('emits the shared nav.bar account markup', () => {
+  const { container } = render(<NavRailContext.Provider value={model()}><NavBar bind={['query', 'banner.you']} /></NavRailContext.Provider>)
+  const expected = document.createElement('template')
+  expected.innerHTML = navBarFixture.trim()
+  expect(container.firstElementChild!.isEqualNode(expected.content.firstElementChild)).toBe(true)
 })

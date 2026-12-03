@@ -11,7 +11,7 @@
 else
 {
     var named = Model.Initials is not null || Model.Tile is not null;
-    <HarborlineBreadcrumb id="@id" Class="@(Model.Tile is null ? "happ-crumbs" : "happ-crumbs happ-crumbs--set")" Style="@(Model.Tile is { } tinted ? $"--sh: {tinted.Hue}" : null)"
+    <HarborlineBreadcrumb data-banner-title="true" Class="@(Model.Tile is null ? "happ-crumbs" : "happ-crumbs happ-crumbs--set")" Style="@(Model.Tile is { } tinted ? $"--sh: {tinted.Hue}" : null)"
                           AccessibleLabel="You are here" Items="@Model.Trail.Select((step, index) => new HarborlineBreadcrumbItem(index.ToString(), step.Label, step.Href)).ToArray()">
         <Leading>
             @if (Model.Tile is { } tile)
@@ -33,7 +33,7 @@ else
 
 @code {
     [CascadingParameter] public BannerTitleModel? Model { get; set; }
-    private readonly string id = $"happ-crumb-{Guid.NewGuid():N}";
+    private const string Selector = "[data-banner-title]";
     private IJSObjectReference? module;
     private DotNetObjectReference<BannerTitle>? reference;
     private bool disposed;
@@ -49,14 +49,14 @@ else
         {
             if (Model is null || Model.Trail.Count == 0)
             {
-                if (connected) { await module!.InvokeVoidAsync("disconnect", id); connected = false; }
+                if (connected) { await module!.InvokeVoidAsync("disconnect", Selector); connected = false; }
                 return;
             }
             if (connected) return;
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./breadcrumb-navigation.js");
             if (disposed) { await module.DisposeAsync(); module = null; return; }
             reference ??= DotNetObjectReference.Create(this);
-            await module.InvokeVoidAsync("connect", id, reference);
+            await module.InvokeVoidAsync("connect", Selector, reference);
             connected = true;
         }
         catch (JSDisconnectedException) { }
@@ -70,7 +70,7 @@ else
         disposed = true;
         if (module is not null)
         {
-            try { await module.InvokeVoidAsync("disconnect", id); await module.DisposeAsync(); }
+            try { await module.InvokeVoidAsync("disconnect", Selector); await module.DisposeAsync(); }
             catch (JSDisconnectedException) { }
         }
         reference?.Dispose();

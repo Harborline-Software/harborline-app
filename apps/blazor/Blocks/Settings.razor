@@ -108,7 +108,7 @@ else if (Part == "form" && Block is not null)
             @foreach (var row in Rows)
             {
                 <div @key="row.Row" class="happ-sr">
-                    <span class="happ-sr__t"><b id="@($"sl-{row.Row}")">@row.Label</b>@if (row.Says is not null) {<span>@row.Says.Replace("{pilotName}", Call)</span>}</span>
+                    <span class="happ-sr__t"><b id="@($"sl-{row.Row}")">@row.Label</b>@if (!string.IsNullOrEmpty(row.Says)) {<span>@row.Says.Replace("{pilotName}", Call)</span>}</span>
                     <span class="happ-sr__c">
                         @if (row.Control == "profCall")
                         {

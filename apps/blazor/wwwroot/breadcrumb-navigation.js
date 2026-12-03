@@ -1,8 +1,8 @@
 const listeners = new Map()
 
-export function connect(id, dotnet) {
-  disconnect(id)
-  const nav = document.getElementById(id)
+export function connect(selector, dotnet) {
+  disconnect(selector)
+  const nav = document.querySelector(selector)
   if (!nav) return
   const click = event => {
     const link = event.target?.closest?.('a')
@@ -11,12 +11,12 @@ export function connect(id, dotnet) {
     dotnet.invokeMethodAsync('Follow', link.getAttribute('href'))
   }
   nav.addEventListener('click', click)
-  listeners.set(id, { nav, click })
+  listeners.set(selector, { nav, click })
 }
 
-export function disconnect(id) {
-  const listener = listeners.get(id)
+export function disconnect(selector) {
+  const listener = listeners.get(selector)
   if (!listener) return
   listener.nav.removeEventListener('click', listener.click)
-  listeners.delete(id)
+  listeners.delete(selector)
 }

@@ -6,7 +6,7 @@ test('breadcrumb navigation handles only ordinary link clicks and disconnects', 
   let handler
   const link = { getAttribute: () => '/tasks' }
   const nav = { contains: node => node === link, addEventListener: (_, fn) => { handler = fn }, removeEventListener: (_, fn) => { if (handler === fn) handler = null } }
-  globalThis.document = { getElementById: () => nav }
+  globalThis.document = { querySelector: () => nav }
   const calls = []
   connect('crumb', { invokeMethodAsync: (...args) => calls.push(args) })
   let prevented = false

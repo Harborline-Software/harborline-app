@@ -9,6 +9,13 @@ namespace Harborline.App.Blazor.Tests;
 public sealed class BannerTitleTests : BunitContext
 {
     [Fact]
+    public void Emits_the_shared_banner_title_markup()
+    {
+        var banner = Draw(new([new("Tasks", "/tasks"), new("Replace filter")], "T", "MC", "Meridian Campus Group", default));
+        banner.Find("[data-block-kind='banner.title']").MarkupMatches(ParityFixture.Read("banner-title.html"));
+    }
+
+    [Fact]
     public void Breadcrumb_styles_are_scoped_to_the_banner()
     {
         var css = BlockData.BannerTitleCss;

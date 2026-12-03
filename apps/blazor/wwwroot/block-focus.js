@@ -1,7 +1,3 @@
-export function focus(id) {
-  document.getElementById(id)?.focus()
-}
-
-export function focusWithin(id) {
-  document.getElementById(id)?.querySelector('button')?.focus()
+export function focusWithin(selector) {
+  document.querySelector(selector)?.querySelector('button')?.focus()
 }

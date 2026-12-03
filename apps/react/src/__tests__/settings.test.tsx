@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { FormSection, ProfileCard, SettingsBar, SettingsNav, settingsIcon } from '../blocks/Settings'
+import formFixture from '../../../../tests/fixtures/form-section.html?raw'
 
 // Settings, after the DES-0008 prototype (app.js meMenu, setNav, setCrumbs, banner.settings, closeSettings, personHero). Settings
 // opens only from the account menu, Ctrl+, and its own address; it is never a rail destination. Expected text is the prototype's.
@@ -192,4 +193,14 @@ it('draws form.section without Settings open as its titled group', () => {
 it('falls back to the list icon for an icon settings.json does not name', () => {
   const { container } = render(settingsIcon('no-such-icon'))
   expect(container.querySelector('path')?.getAttribute('d')).toBe('M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01')
+})
+
+it('emits the shared form.section markup', () => {
+  const block = { id: 'pilot', kind: 'form.section', title: 'Pilot', options: { rows: [{ row: 'prof-call', label: 'What Pilot calls you', says: '“Morning, {pilotName}.”', control: 'profCall' }, { row: 'other', label: 'Other', says: '', control: 'other' }] } }
+  const { container } = render(<FormSection block={block} />)
+  const expected = document.createElement('template')
+  expected.innerHTML = formFixture.trim()
+  const actual = document.createElement('template')
+  actual.innerHTML = container.innerHTML
+  expect(actual.content.firstElementChild!.isEqualNode(expected.content.firstElementChild)).toBe(true)
 })

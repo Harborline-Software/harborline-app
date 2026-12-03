@@ -33,7 +33,7 @@ export function BannerTitle() {
     ? <span className="happ-crumbs__tile" aria-hidden="true"><svg className="happ-ic" viewBox="0 0 24 24" width={16} height={16}><path d={model.tile.icon} /></svg></span>
     : named ? <span className="happ-crumbs__icon" aria-hidden="true" data-initials={model.initials} />
     : <><b className="happ-crumbs__mark" aria-hidden="true">{model.tenant.mark}</b><span className="happ-crumbs__tenant">{model.tenant.name}</span><span className="happ-crumbs__sep" aria-hidden="true">/</span></>
-  return <Breadcrumb className={model.tile ? 'happ-crumbs happ-crumbs--set' : 'happ-crumbs'} accessibleLabel="You are here"
+  return <Breadcrumb data-banner-title="true" className={model.tile ? 'happ-crumbs happ-crumbs--set' : 'happ-crumbs'} accessibleLabel="You are here"
     style={model.tile ? { '--sh': model.tile.hue } as CSSProperties : undefined} leading={leading} separator="/"
     items={model.trail.map(step => ({ label: step.label, href: step.href }))}
     onClick={event => { const anchor = (event.target as Element).closest('a'); if (anchor) follow(model.go, anchor.getAttribute('href')!)(event) }} />
