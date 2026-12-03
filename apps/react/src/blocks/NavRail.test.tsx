@@ -17,6 +17,11 @@ const model = (overrides: Partial<NavRailModel> = {}): NavRailModel => ({
 })
 const renderRail = (value: NavRailModel) => render(<NavRailContext.Provider value={value}><BlockRegistry page={navigationPage} /></NavRailContext.Provider>)
 const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Morgan Ortiz/ }))
+
+it('renders the rail switch in a platform Tooltip', () => {
+  const { container } = renderRail(model())
+  expect(container.querySelector('.hl-tooltip__trigger button[aria-label="Navigation"]')).not.toBeNull()
+})
 // The account menu's children, top to bottom: the header, items by their first text, separators, and the Organization group.
 const menuOutline = (menu: Element) => [
   `who: ${menu.querySelector('header')!.textContent}`,

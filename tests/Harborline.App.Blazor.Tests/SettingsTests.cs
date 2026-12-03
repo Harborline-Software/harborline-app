@@ -19,6 +19,10 @@ namespace Harborline.App.Blazor.Tests;
 public sealed class SettingsTests : BunitContext
 {
     [Fact]
+    public void The_Settings_close_control_renders_in_a_platform_Tooltip() =>
+        Assert.NotNull(RenderShell("http://localhost/settings/profile").Find(".hl-tooltip__trigger button[aria-label='Close settings']"));
+
+    [Fact]
     public void Profile_and_form_sections_render_in_platform_cards()
     {
         var shell = RenderShell("http://localhost/settings/profile");

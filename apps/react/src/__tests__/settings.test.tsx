@@ -23,6 +23,11 @@ it('renders profile and form sections in platform cards', async () => {
   expect(container.querySelector('[data-block-kind="people.profile"] .hl-card')).not.toBeNull()
 })
 
+it('renders the Settings close control in a platform Tooltip', async () => {
+  const { container } = await renderApp('/settings/profile')
+  expect(container.querySelector('.hl-tooltip__trigger button[aria-label="Close settings"]')).not.toBeNull()
+})
+
 it('renders form sections in platform cards', async () => {
   const { container } = await renderApp('/settings/profile')
   expect(container.querySelector('[data-block-kind="form.section"] .hl-card')).not.toBeNull()

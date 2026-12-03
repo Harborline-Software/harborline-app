@@ -28,6 +28,10 @@ public sealed class NavRailTests : BunitContext
             .AddChildContent<BlockRegistry>(registry => registry.Add(x => x.Page, BlockData.Navigation)));
     }
 
+    [Fact]
+    public void The_rail_switch_renders_in_a_platform_Tooltip() =>
+        Assert.NotNull(RenderRail(Model()).Find(".hl-tooltip__trigger button[aria-label='Navigation']"));
+
     private static string Fixture(string name)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
