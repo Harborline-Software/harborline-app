@@ -243,6 +243,8 @@ function ConfiguredApp({ authorizationClient }: { readonly authorizationClient: 
   const [organizationId, setOrganizationId] = useState(ACCOUNT.currentOrganizationId)
   // Why the last organization switch failed; the organization stays the current one.
   const [organizationAlert, setOrganizationAlert] = useState<string | null>(null)
+  // Only the latest switch's answer or failure applies; a late answer to an earlier switch is dropped.
+  const organizationSwitch = useRef(0)
   const [initialLayout] = useState(readLayout)
   const [paneSizes, setPaneSizes] = useState(initialLayout.sizes)
   const [railLabels, setRailLabels] = useState(initialLayout.railLabels)
@@ -468,9 +470,15 @@ function ConfiguredApp({ authorizationClient }: { readonly authorizationClient: 
     // The switch goes through the API, which answers with the organization it set. A failed switch keeps the current organization and
     // says why; Shell.razor draws the same alert.
     onOrganizationChange: id => {
+      const mine = ++organizationSwitch.current
       void switchOrganization(id).then(
-        next => { setOrganizationAlert(null); setOrganizationId(next.currentOrganizationId); navigate('home') },
-        (error: unknown) => setOrganizationAlert(`The organization was not switched: ${error instanceof Error ? error.message : String(error)}.`),
+        next => {
+          if (mine !== organizationSwitch.current) return
+          setOrganizationAlert(null); setOrganizationId(next.currentOrganizationId); navigate('home')
+        },
+        (error: unknown) => {
+          if (mine === organizationSwitch.current) setOrganizationAlert(`The organization was not switched: ${error instanceof Error ? error.message : String(error)}.`)
+        },
       )
     },
   }

@@ -173,10 +173,16 @@ public static class BlockData
 
     /// <summary>
     /// Makes an organization current through the API and installs the account it answers with, so a circuit that starts later (a
-    /// reload) opens in it, as the API's session does.
+    /// reload) opens in it, as the API's session does. Only the latest switch's answer is installed; a late answer to an earlier one is not.
     /// </summary>
-    public static async Task<NavRailAccount> SwitchOrganizationAsync(string organizationId) =>
-        Account = await (client ?? throw new InvalidOperationException("No block data is installed.")).SwitchOrganizationAsync(organizationId);
+    public static async Task<NavRailAccount> SwitchOrganizationAsync(string organizationId)
+    {
+        var mine = Interlocked.Increment(ref switches);
+        var account = await (client ?? throw new InvalidOperationException("No block data is installed.")).SwitchOrganizationAsync(organizationId);
+        if (mine == Volatile.Read(ref switches)) Account = account;
+        return account;
+    }
+    private static int switches;
 
     public static BlockPage CampusTasks { get; private set; } = null!;
     /// <summary>A Campus task's record page: its title and its details, over the Campus tasks' records.</summary>

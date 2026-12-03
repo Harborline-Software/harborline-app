@@ -73,6 +73,34 @@ public sealed class CurrentOrganizationTests : BunitContext
             shell.Find("section[role='alert']").TextContent);
     }
 
+    [Fact]
+    public async Task A_late_answer_to_an_earlier_switch_does_not_undo_the_later_one()
+    {
+        var held = new TaskCompletionSource<HttpStatusCode?>();
+        using var install = new FixtureApi { HoldFirst = held }.Install();
+        var shell = RenderShell();
+        var first = ChooseAsync(shell, "Lakeside Property Trust");
+        await ChooseAsync(shell, "Meridian Campus Group");
+        held.SetResult(null);
+        await first;
+        Assert.Equal("Meridian Campus Group", Tenant(shell));
+        Assert.Equal("Meridian Campus Group", Tenant(Render<Shell>()));
+    }
+
+    [Fact]
+    public async Task A_late_failure_of_an_earlier_switch_draws_no_alert()
+    {
+        var held = new TaskCompletionSource<HttpStatusCode?>();
+        using var install = new FixtureApi { HoldFirst = held }.Install();
+        var shell = RenderShell();
+        var first = ChooseAsync(shell, "Lakeside Property Trust");
+        await ChooseAsync(shell, "Meridian Campus Group");
+        held.SetResult(HttpStatusCode.InternalServerError);
+        await first;
+        Assert.Equal("Meridian Campus Group", Tenant(shell));
+        Assert.Empty(shell.FindAll("section[role='alert']"));
+    }
+
     private IRenderedComponent<Shell> RenderShell()
     {
         Services.AddHarborlineUiAdapters();

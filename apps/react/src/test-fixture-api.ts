@@ -1,7 +1,8 @@
 // Test-only stand-in for the API mock node's block data routes (harborline-api apps/local-node-host/MockData), serving
 // tests/fixtures/blocks: pages/<id>.json, the settings catalogue as pages/settings.json, and account.json. The account answers with the
 // first organization current, as the node does for a fresh session; a switch answers with the one it set (sets: another one, whatever
-// was asked), or with switchStatus, or never arrives (unreachable). Every request is recorded. Mirrors FixtureApi in the Blazor lane's tests.
+// was asked), or with switchStatus, or never arrives (unreachable). holdFirst holds the first switch's answer until it settles: undefined
+// answers as usual, a status answers with that failure. Every request is recorded. Mirrors FixtureApi in the Blazor lane's tests.
 // Stryker disable next-line all: Vite resolves import.meta.glob's pattern at build time, so a mutated argument does not parse.
 const files = import.meta.glob<{ readonly default: unknown }>('../../../tests/fixtures/blocks/**/*.json', { eager: true })
 const fixture = (name: string) => files[`../../../tests/fixtures/blocks/${name}.json`]?.default
@@ -9,16 +10,20 @@ const fixture = (name: string) => files[`../../../tests/fixtures/blocks/${name}.
 export interface FixtureRequest { readonly method: string; readonly url: string; readonly body?: string }
 export const fixtureRequests: FixtureRequest[] = []
 
-export interface FixtureOptions { readonly sets?: string; readonly switchStatus?: number; readonly unreachable?: boolean }
+export interface FixtureOptions {
+  readonly sets?: string; readonly switchStatus?: number; readonly unreachable?: boolean; readonly holdFirst?: Promise<number | undefined>
+}
 
 export const fixtureFetch = fixtureApi()
 
 /** A fetch over the fixtures that answers a switch as the options say. */
 export function fixtureApi(options: FixtureOptions = {}) {
-  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => fixtureResponse(options, input, init)
+  let switches = 0
+  return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+    fixtureResponse(options, input, init, () => ++switches === 1)
 }
 
-async function fixtureResponse(options: FixtureOptions, input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+async function fixtureResponse(options: FixtureOptions, input: RequestInfo | URL, init: RequestInit | undefined, first: () => boolean): Promise<Response> {
   const url = String(input)
   const method = init?.method ?? 'GET'
   const body = typeof init?.body === 'string' ? init.body : undefined
@@ -28,6 +33,10 @@ async function fixtureResponse(options: FixtureOptions, input: RequestInfo | URL
   if (method === 'GET' && path === 'account') return Response.json({ ...account, currentOrganizationId: account.organizations[0].id })
   if (method === 'PUT' && path === 'account/current-organization') {
     if (options.unreachable) throw new TypeError('Failed to fetch')
+    if (options.holdFirst && first()) {
+      const held = await options.holdFirst
+      if (held) return Response.json({ code: 'mock-data.unavailable' }, { status: held })
+    }
     if (options.switchStatus) return Response.json({ code: 'mock-data.unavailable' }, { status: options.switchStatus })
     const id = options.sets ?? (JSON.parse(body ?? '{}') as { organizationId?: string }).organizationId
     return account.organizations.some(org => org.id === id)

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import account from '../../../../tests/fixtures/blocks/account.json'
 import { fixtureApi, fixtureRequests, installFixtureBlockData } from '../test-fixture-api'
@@ -118,4 +118,32 @@ it('keeps the organization and says why when the switch cannot reach the API', a
   expect(await screen.findByText(/^The organization was not switched/)).toHaveTextContent(
     'The organization was not switched: PUT /api/local-node/account/current-organization failed: Failed to fetch.')
   expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
+})
+
+async function overlappingSwitches(firstAnswer: number | undefined) {
+  let release!: (status: number | undefined) => void
+  await installFixtureBlockData({ holdFirst: new Promise(resolve => { release = resolve }) })
+  const { container } = await renderApp()
+  fireEvent.click(container.querySelector('[data-pane="navigation"] a[href="/tasks"]')!)
+  await waitFor(() => expect(window.location.pathname).toBe('/tasks'))
+  fixtureRequests.length = 0
+  choose(container, 'Lakeside Property Trust')
+  choose(container, 'Meridian Campus Group')
+  // The later switch lands home; then the earlier one answers.
+  await waitFor(() => expect(window.location.pathname).toBe('/'))
+  await act(async () => { release(firstAnswer); await new Promise(resolve => setTimeout(resolve, 50)) })
+  return container
+}
+
+it('keeps the later organization when an earlier switch answers after it', async () => {
+  const container = await overlappingSwitches(undefined)
+  expect(fixtureRequests.map(request => request.body))
+    .toEqual(['{"organizationId":"lakeside"}', '{"organizationId":"meridian"}'])
+  expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
+})
+
+it('draws no alert when an earlier switch fails after a later one', async () => {
+  const container = await overlappingSwitches(500)
+  expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
+  expect(screen.queryByText(/^The organization was not switched/)).toBeNull()
 })

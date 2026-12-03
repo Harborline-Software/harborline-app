@@ -504,15 +504,20 @@
     </text>;
     // The switch goes through the API, which answers with the organization it set. A failed switch keeps the current organization and
     // says why; apps/react/src/App.tsx draws the same alert.
+    // Only the latest switch's answer or failure applies; a late answer to an earlier switch is dropped.
+    private int organizationSwitch;
     private async Task ChooseOrganizationAsync(string id)
     {
+        var mine = ++organizationSwitch;
         try
         {
-            organizationId = CurrentOf(await BlockData.SwitchOrganizationAsync(id));
+            var account = await BlockData.SwitchOrganizationAsync(id);
+            if (mine != organizationSwitch) return;
+            organizationId = CurrentOf(account);
         }
         catch (Exception error) when (error is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
         {
-            organizationAlert = $"The organization was not switched: {error.Message}.";
+            if (mine == organizationSwitch) organizationAlert = $"The organization was not switched: {error.Message}.";
             return;
         }
         organizationAlert = null;

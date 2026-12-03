@@ -12,7 +12,8 @@ namespace Harborline.App.Blazor.Tests;
 /// Test-only stand-in for the API mock node's block data routes (harborline-api apps/local-node-host/MockData), serving
 /// tests/fixtures/blocks: pages/&lt;id&gt;.json, the settings catalogue as pages/settings.json, and account.json. The account answers
 /// with the first organization current, as the node does for a fresh session; a switch answers with the one it set (Sets: another one,
-/// whatever was asked), or with SwitchStatus, or never arrives (Unreachable). Every request is recorded. Mirrors
+/// whatever was asked), or with SwitchStatus, or never arrives (Unreachable). HoldFirst holds the first switch's answer until the test
+/// sets it: null answers as usual, a status answers with that failure. Every request is recorded. Mirrors
 /// apps/react/src/test-fixture-api.ts.
 /// </summary>
 public sealed class FixtureApi : HttpMessageHandler
@@ -22,6 +23,8 @@ public sealed class FixtureApi : HttpMessageHandler
     public string? Sets { get; init; }
     public HttpStatusCode? SwitchStatus { get; init; }
     public bool Unreachable { get; init; }
+    public TaskCompletionSource<HttpStatusCode?>? HoldFirst { get; init; }
+    private int switches;
 
     /// <summary>The client the tests' BlockData is installed from; its API records what the shell sends.</summary>
     public static FixtureApi Shared { get; } = new();
@@ -68,6 +71,8 @@ public sealed class FixtureApi : HttpMessageHandler
         if (request.Method == HttpMethod.Put && path == "account/current-organization")
         {
             if (Unreachable) throw new HttpRequestException("No connection could be made");
+            if (HoldFirst is not null && Interlocked.Increment(ref switches) == 1 && await HoldFirst.Task is { } held)
+                return Json(held, new JsonObject { ["code"] = "mock-data.unavailable" });
             if (SwitchStatus is { } status) return Json(status, new JsonObject { ["code"] = "mock-data.unavailable" });
             var id = Sets ?? (body is null ? null : (string?)JsonNode.Parse(body)?["organizationId"]);
             return organizations.Contains(id) ? Json(HttpStatusCode.OK, With(account, id!)) : Json(HttpStatusCode.NotFound, new JsonObject { ["code"] = "mock-data.organization.not_found" });
