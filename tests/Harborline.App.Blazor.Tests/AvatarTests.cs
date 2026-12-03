@@ -53,6 +53,10 @@ public sealed class AvatarTests : BunitContext
         Assert.Equal(rail, Markup(shell.Find("[data-pane='banner'] .happ-me .hl-avatar")));
         shell.Find("[data-pane='banner'] button[aria-label='Morgan Ortiz, account and rail']").Click();
         Assert.Contains("Morgan OrtizFacilities manager · Meridian Campus Group", shell.Find("[role='dialog'][aria-label='Account']").TextContent, StringComparison.Ordinal);
+        var triggerAvatar = shell.Find("[data-pane='banner'] .hl-user-menu__trigger .hl-avatar");
+        Assert.Equal(Photo, triggerAvatar.QuerySelector("img")!.GetAttribute("src"));
+        Assert.Equal("online", triggerAvatar.GetAttribute("data-presence"));
+        Assert.NotNull(triggerAvatar.QuerySelector(".hl-avatar__presence"));
     }
 
     [Fact]

@@ -51,6 +51,9 @@ it('draws the same avatar, photo and presence dot in the rail, the Banner and th
   expect(bannerAvatar(container).outerHTML).toBe(rail)
   fireEvent.click(screen.getByRole('button', { name: 'Morgan Ortiz, account and rail' }))
   expect(screen.getByRole('dialog', { name: 'Account' })).toHaveTextContent('Morgan OrtizFacilities manager · Meridian Campus Group')
+  expect(bannerAvatar(container).querySelector('img')).toHaveAttribute('src', PHOTO)
+  expect(bannerAvatar(container)).toHaveAttribute('data-presence', 'online')
+  expect(bannerAvatar(container).querySelector('.hl-avatar__presence')).not.toBeNull()
 })
 
 it('falls back to the initials when the photo fails to load', async () => {

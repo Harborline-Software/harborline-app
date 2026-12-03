@@ -1,12 +1,39 @@
 using Bunit;
 using Harborline.App.Blazor.ReferenceHost.Blocks;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Harborline.App.Blazor.Tests;
 
 /// <summary>The Banner's page title is a banner.title block, as in the prototype's crumbs(). Mirrors BannerTitle.test.tsx.</summary>
 public sealed class BannerTitleTests : BunitContext
 {
+    [Fact]
+    public async Task Disposing_during_import_releases_the_late_module_without_connecting()
+    {
+        var import = new DeferredImport(call => call.Identifier == "import" && Equals(call.Arguments[0], "./breadcrumb-navigation.js"));
+        JSInterop.AddInvocationHandler(import);
+        var module = new ModuleReference();
+        var banner = Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value,
+            new BannerTitleModel([new("Home")], "H", "MC", "Meridian", default)).AddChildContent<BannerTitle>());
+        var component = banner.FindComponent<BannerTitle>().Instance;
+        await banner.InvokeAsync(() => component.DisposeAsync().AsTask());
+        import.SetResult(module);
+        banner.WaitForAssertion(() => Assert.Equal(1, module.Disposals));
+        Assert.Empty(module.Interop.Invocations);
+    }
+
+    private sealed class DeferredImport(InvocationMatcher matcher) : JSRuntimeInvocationHandler<IJSObjectReference>(matcher, false);
+    private sealed class ModuleReference : IJSObjectReference
+    {
+        public BunitJSInterop Interop { get; } = new() { Mode = JSRuntimeMode.Loose };
+        public int Disposals { get; private set; }
+#pragma warning disable BL0016 // This fake forwards calls to bUnit's in-memory runtime.
+        public ValueTask<T> InvokeAsync<T>(string identifier, object?[]? args) => Interop.JSRuntime.InvokeAsync<T>(identifier, args);
+        public ValueTask<T> InvokeAsync<T>(string identifier, CancellationToken token, object?[]? args) => Interop.JSRuntime.InvokeAsync<T>(identifier, token, args);
+#pragma warning restore BL0016
+        public ValueTask DisposeAsync() { Disposals++; return ValueTask.CompletedTask; }
+    }
     [Fact]
     public void The_Banner_trail_uses_platform_Breadcrumb_and_its_leading_slot()
     {
