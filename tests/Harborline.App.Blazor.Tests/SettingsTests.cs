@@ -149,8 +149,8 @@ public sealed class SettingsTests : BunitContext
     {
         var avatar = RenderShell("http://localhost/settings/profile").Find("[data-block-kind='people.profile'] .happ-av");
         Assert.Contains("happ-av--ring", avatar.ClassList);
-        Assert.Contains("--av: 120px", avatar.GetAttribute("style"), StringComparison.Ordinal);
-        Assert.NotNull(avatar.QuerySelector(".happ-av__dot"));
+        Assert.Equal("xl", avatar.GetAttribute("data-size"));
+        Assert.NotNull(avatar.QuerySelector(".hl-avatar__presence"));
     }
 
     // P8: the account menu advertises Ctrl+/ for Help and keyboard shortcuts (the prototype's shortcut list: Ctrl / "This list").

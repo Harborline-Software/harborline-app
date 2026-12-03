@@ -1,5 +1,5 @@
-import { IconButton, Separator } from '@harborline-software/ui-react'
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { Avatar as PlatformAvatar, IconButton, Separator, type AvatarPresence } from '@harborline-software/ui-react'
+import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { follow } from './BannerTitle'
 import '../../../../shared/blocks/nav-rail.css'
 
@@ -11,17 +11,10 @@ export interface NavRailOrganization { readonly id: string; readonly name: strin
 /** Whom an avatar shows: initials, an optional photo, and presence (online, away, busy or offline). */
 export interface AvatarPerson { readonly initials: string; readonly photo?: string | null; readonly presence?: string }
 
-/**
- * The person's avatar, the one part behind the rail's account row, the Banner's account button and the account menu: the prototype's
- * .v7-me with its photo (avIn) or, without one or when it fails to load, the initials, and the .v7-medot presence dot. The platform
- * has no Avatar. Avatar.razor in apps/blazor/Blocks emits the same markup.
- */
-export function Avatar({ person, size = 32, ring = false }: { readonly person: AvatarPerson; readonly size?: number; readonly ring?: boolean }) {
-  const [failed, setFailed] = useState<string | null>(null)
-  const photo = person.photo && person.photo !== failed ? person.photo : null
-  return <span className={ring ? 'happ-av happ-av--ring' : 'happ-av'} data-presence={person.presence ?? 'online'} aria-hidden="true" style={size === 32 ? undefined : { '--av': `${size}px` } as CSSProperties}>
-    {photo ? <img className="happ-av__img" src={photo} alt="" onError={() => setFailed(photo)} /> : person.initials}<span className="happ-av__dot" />
-  </span>
+/** The shared account avatar in the rail, Banner, menu, and profile. */
+export function Avatar({ person, size = 32 }: { readonly person: AvatarPerson; readonly size?: number; readonly ring?: boolean }) {
+  const presence: AvatarPresence = person.presence === 'away' || person.presence === 'busy' || person.presence === 'offline' ? person.presence : 'online'
+  return <PlatformAvatar name={person.initials} src={person.photo ?? undefined} presence={presence} size={size === 120 ? 'xl' : 'md'} decorative className={size === 120 ? 'happ-av happ-av--ring' : 'happ-av'} />
 }
 /** The person's working profile (Settings, Your profile): team, site, start date, time zone, hours (HH:MM), working days (0 is Sunday), and what Pilot calls them. */
 export interface NavRailProfile { readonly team: string; readonly site: string; readonly started: string; readonly timeZone: string; readonly from: string; readonly to: string; readonly days: readonly number[]; readonly call: string; readonly hue: string }

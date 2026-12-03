@@ -29,12 +29,18 @@ it('renders the rail avatar through the platform component', async () => {
   expect(container.querySelector('[data-pane="navigation"] .happ-rail__me .hl-avatar')).not.toBeNull()
 })
 
+it('renders the hidden-rail Banner avatar through the platform component', async () => {
+  const { container } = await renderApp()
+  fireEvent.click(within(container.querySelector<HTMLElement>('[data-pane="navigation"]')!).getByRole('button', { name: 'Navigation' }))
+  expect(container.querySelector('[data-pane="banner"] .happ-me .hl-avatar')).not.toBeNull()
+})
+
 it('draws the same avatar, photo and presence dot in the rail, the Banner and the account menu', async () => {
   const { container } = await renderApp()
   const rail = railAvatar(container).outerHTML
   expect(railAvatar(container).querySelector('img')).toHaveAttribute('src', PHOTO)
   expect(railAvatar(container).querySelector('img')).toHaveAttribute('alt', '')
-  expect(railAvatar(container).querySelector('.happ-av__dot')).not.toBeNull()
+  expect(railAvatar(container).querySelector('.hl-avatar__presence')).not.toBeNull()
   expect(railAvatar(container)).toHaveAttribute('data-presence', 'online')
   fireEvent.click(within(container.querySelector<HTMLElement>('[data-pane="navigation"]')!).getByRole('button', { name: 'Navigation' }))
   expect(bannerAvatar(container).outerHTML).toBe(rail)
@@ -47,7 +53,7 @@ it('falls back to the initials when the photo fails to load', async () => {
   fireEvent.error(railAvatar(container).querySelector('img')!)
   expect(railAvatar(container).querySelector('img')).toBeNull()
   expect(railAvatar(container).textContent).toBe('MO')
-  expect(railAvatar(container).querySelector('.happ-av__dot')).not.toBeNull()
+  expect(railAvatar(container).querySelector('.hl-avatar__presence')).not.toBeNull()
 })
 
 it('shows the initials and the away dot in the organization where the person has no photo', async () => {
@@ -57,5 +63,5 @@ it('shows the initials and the away dot in the organization where the person has
   expect(railAvatar(container).querySelector('img')).toBeNull()
   expect(railAvatar(container).textContent).toBe('MO')
   expect(railAvatar(container)).toHaveAttribute('data-presence', 'away')
-  expect(railAvatar(container).querySelector('.happ-av__dot')).not.toBeNull()
+  expect(railAvatar(container).querySelector('.hl-avatar__presence')).not.toBeNull()
 })

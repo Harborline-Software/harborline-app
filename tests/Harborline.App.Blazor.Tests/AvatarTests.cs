@@ -24,6 +24,14 @@ public sealed class AvatarTests : BunitContext
         Assert.NotNull(RenderShell().Find("[data-pane='navigation'] .happ-rail__me .hl-avatar"));
 
     [Fact]
+    public void The_hidden_rail_Banner_avatar_renders_through_the_platform_component()
+    {
+        var shell = RenderShell();
+        shell.Find("[data-pane='navigation'] button[aria-label='Navigation']").Click();
+        Assert.NotNull(shell.Find("[data-pane='banner'] .happ-me .hl-avatar"));
+    }
+
+    [Fact]
     public void The_photo_and_presence_come_from_the_account_fixture() =>
         Assert.Equal([("meridian", Photo, "online"), ("lakeside", null, "away")],
             BlockData.Account.Organizations.Select(org => (org.Id, org.Photo, org.Presence)));
@@ -35,7 +43,7 @@ public sealed class AvatarTests : BunitContext
         var rail = Markup(RailAvatar(shell));
         Assert.Equal(Photo, RailAvatar(shell).QuerySelector("img")!.GetAttribute("src"));
         Assert.Equal(string.Empty, RailAvatar(shell).QuerySelector("img")!.GetAttribute("alt"));
-        Assert.NotNull(RailAvatar(shell).QuerySelector(".happ-av__dot"));
+        Assert.NotNull(RailAvatar(shell).QuerySelector(".hl-avatar__presence"));
         Assert.Equal("online", RailAvatar(shell).GetAttribute("data-presence"));
         shell.Find("[data-pane='navigation'] button[aria-label='Navigation']").Click();
         Assert.Equal(rail, Markup(shell.Find("[data-pane='banner'] .happ-me .happ-av")));
@@ -50,7 +58,7 @@ public sealed class AvatarTests : BunitContext
         RailAvatar(shell).QuerySelector("img")!.TriggerEvent("onerror", new Microsoft.AspNetCore.Components.Web.ErrorEventArgs());
         Assert.Null(RailAvatar(shell).QuerySelector("img"));
         Assert.Equal("MO", RailAvatar(shell).TextContent);
-        Assert.NotNull(RailAvatar(shell).QuerySelector(".happ-av__dot"));
+        Assert.NotNull(RailAvatar(shell).QuerySelector(".hl-avatar__presence"));
     }
 
     [Fact]
@@ -62,7 +70,7 @@ public sealed class AvatarTests : BunitContext
         Assert.Null(RailAvatar(shell).QuerySelector("img"));
         Assert.Equal("MO", RailAvatar(shell).TextContent);
         Assert.Equal("away", RailAvatar(shell).GetAttribute("data-presence"));
-        Assert.NotNull(RailAvatar(shell).QuerySelector(".happ-av__dot"));
+        Assert.NotNull(RailAvatar(shell).QuerySelector(".hl-avatar__presence"));
     }
 
     private IRenderedComponent<Shell> RenderShell()

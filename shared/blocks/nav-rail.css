@@ -47,10 +47,6 @@
 .happ-rail__me .happ-rail__label > span { font-size: 12px; line-height: 16px; }
 /* The person's avatar, one part for the rail's account row, the Banner's account button and the account menu: the prototype's
    .v7-me (its photo, .v7-av-img, or the initials) with its .v7-medot presence dot at the lower inline end, coloured by presence. */
-.happ-av { --av: 32px; position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: var(--av); block-size: var(--av); flex: none; border-radius: 50%; background: var(--rail-ink, var(--hl-foreground, #1d2330)); color: var(--rail-raised, var(--hl-surface, #fff)); font-weight: 600; font-size: calc(var(--av) * .375); line-height: 1; }
-.happ-av__img { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; border-radius: 50%; object-fit: cover; }
-.happ-av__dot { position: absolute; inset-inline-end: -1px; inset-block-end: -1px; inline-size: 9px; block-size: 9px; border-radius: 50%; background: #3fb37f; box-shadow: 0 0 0 2px var(--rail-raised, var(--hl-surface, #fff)); }
-.happ-av[data-presence="away"] .happ-av__dot { background: #c8871f; } .happ-av[data-presence="busy"] .happ-av__dot { background: #c2412d; } .happ-av[data-presence="offline"] .happ-av__dot { background: #7d8796; }
 
 /* An open menu's scrim: a click outside the menu lands here and closes it (the account menu and the End panel's add menu). */
 .happ-scrim { position: fixed; inset: 0; z-index: 49; }

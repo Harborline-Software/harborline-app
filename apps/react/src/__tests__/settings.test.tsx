@@ -130,8 +130,8 @@ it('draws the large avatar with the presence ring and dot', async () => {
   const { container } = await renderApp('/settings/profile')
   const avatar = container.querySelector('[data-block-kind="people.profile"] .happ-av')!
   expect(avatar).toHaveClass('happ-av--ring')
-  expect(avatar.getAttribute('style')).toContain('--av: 120px')
-  expect(avatar.querySelector('.happ-av__dot')).not.toBeNull()
+  expect(avatar).toHaveAttribute('data-size', 'xl')
+  expect(avatar.querySelector('.hl-avatar__presence')).not.toBeNull()
 })
 
 // P8: the account menu advertises Ctrl+/ for Help and keyboard shortcuts and Search settings advertises /; both keys do what they say
