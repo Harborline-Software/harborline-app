@@ -181,3 +181,16 @@ it('never removes the rail labels from the accessibility tree', () => {
   const names = rules.filter(([selector]) => selector.includes('.hl-user-menu__trigger-name') && selector.includes('[data-form="phone"]'))
   expect(names.some(([, body]) => body.includes('clip-path: inset(50%)'))).toBe(true)
 })
+
+it('keeps the platform pill shape for account triggers without competing overrides', () => {
+  const platform = readFileSync('.feed/ui-react/dist/style.css', 'utf8')
+  const trigger = platform.match(/\.hl-user-menu:not\([^)]*\) \.hl-user-menu__trigger\{([^}]*)\}/)?.[1]
+  expect(trigger).toMatch(/border-radius:999px/)
+  for (const file of ['nav-bar', 'nav-rail']) {
+    const css = readFileSync(`../../shared/blocks/${file}.css`, 'utf8')
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/\.hl-user-menu__trigger\s*$/.test(selector.trim()))
+        expect(body, `${file}: ${selector}`).not.toMatch(/(?:border-radius|padding|min-block-size)\s*:/)
+    }
+  }
+})

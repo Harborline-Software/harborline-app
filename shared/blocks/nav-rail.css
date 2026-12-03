@@ -15,8 +15,8 @@
 }
 [data-block-kind="nav.rail"] { display: contents; }
 .happ-rail svg { inline-size: 16px; block-size: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.happ-rail button { font: inherit; }
-.happ-rail button:disabled { cursor: default; }
+.happ-rail__find { font: inherit; }
+.happ-rail__find:disabled { cursor: default; }
 
 .happ-rail__top { flex: none; display: flex; align-items: center; gap: 10px; block-size: 48px; padding: 0 12px; min-inline-size: 0; }
 .happ-rail__top .hl-icon-button { color: var(--rail-muted); }
@@ -40,7 +40,7 @@
 
 .happ-rail__you { position: relative; flex: none; padding: 8px; border-block-start: 1px solid var(--rail-line); }
 .hl-user-menu.happ-rail__me { display: block; inline-size: 100%; }
-.hl-user-menu.happ-rail__me .hl-user-menu__trigger { inline-size: 100%; border-radius: 8px; }
+.hl-user-menu.happ-rail__me .hl-user-menu__trigger { inline-size: 100%; }
 .hl-user-menu.happ-rail__me::after { content: attr(data-role); display: block; margin-block: -15px 5px; margin-inline: 50px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rail-muted); font-size: 12px; line-height: 16px; pointer-events: none; }
 [data-rail-labels="false"] .hl-user-menu.happ-rail__me::after, .happ-rail[data-form="phone"] .hl-user-menu.happ-rail__me::after { display: none; }
 .happ-rail__orgs { display: flex; flex-direction: column; gap: 2px; }
