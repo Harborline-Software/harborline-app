@@ -9,6 +9,15 @@ namespace Harborline.App.Blazor.Tests;
 public sealed class BannerTitleTests : BunitContext
 {
     [Fact]
+    public void Breadcrumb_styles_are_scoped_to_the_banner()
+    {
+        var css = BlockData.BannerTitleCss;
+        Assert.DoesNotContain(", :is(.hl-breadcrumb", css, StringComparison.Ordinal);
+        Assert.DoesNotContain("\na.hl-breadcrumb", css, StringComparison.Ordinal);
+        Assert.DoesNotContain("\n:is(.hl-breadcrumb", css, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_navigation_bridge_connects_once_and_disconnects_when_the_model_disappears()
     {
         var module = JSInterop.SetupModule("./breadcrumb-navigation.js");

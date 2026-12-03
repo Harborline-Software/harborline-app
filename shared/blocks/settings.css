@@ -69,7 +69,6 @@
   .happ-hero .happ-av--ring { --hl-avatar-size: 92px; } .happ-hero__tiles { grid-template-columns: 1fr 1fr; }
 }
 /* The large avatar's ring: the prototype's .v7-hero-av::before halo and its larger presence dot. */
-@keyframes happ-halo { to { transform: rotate(360deg); } }
 
 /* form.section and the settings rows */
 .happ-sg { display: flex; flex-direction: column; gap: 8px; }
