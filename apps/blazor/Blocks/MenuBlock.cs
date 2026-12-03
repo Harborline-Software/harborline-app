@@ -38,7 +38,12 @@ public abstract class MenuBlock : ComponentBase, IDisposable
     {
         if (!MenuOpen || args.Key != "Escape") return;
         MenuOpen = false;
-        try { await MenuTrigger.FocusAsync(); } catch (InvalidOperationException) { } // a trigger not rendered yet has nothing to focus
+        await FocusTriggerAsync();
+    }
+
+    protected virtual async Task FocusTriggerAsync()
+    {
+        try { await MenuTrigger.FocusAsync(); } catch (InvalidOperationException) { }
     }
 
     protected RenderFragment Scrim => builder =>
