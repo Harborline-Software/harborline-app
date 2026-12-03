@@ -30,6 +30,10 @@
 {
     <section role="alert"><p>@navigationAlert</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
 }
+@if (organizationAlert is not null)
+{
+    <section role="alert"><p>@organizationAlert</p></section>
+}
 @* Style: the frame fills its container, which has no height of its own; hold it to the viewport so Main scrolls inside it
    and the Bottom panel sits on screen. apps/react/src/App.tsx passes the same. *@
 <HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@(endPanelOverlay == true)" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync" RailMode="@(SettingsOpen is null || phone ? AppShellRev7RailMode.Rail : AppShellRev7RailMode.Settings)"
@@ -171,7 +175,9 @@
     private const string NotFoundId = "not-found";
     private const string PendingId = "pending";
     private IReadOnlyList<string> openPanelIds = [];
-    private string organizationId = BlockData.Account.CurrentOrganizationId ?? BlockData.Account.Organizations[0].Id;
+    private string organizationId = CurrentOf(BlockData.Account);
+    // Why the last organization switch failed; the organization stays the current one.
+    private string? organizationAlert;
     private bool railLabels = true;
     // The rail switch hides the rail entirely (the prototype's rail-toggle); the handle's drag fold keeps the compact rail.
     private bool railShown = true;
@@ -496,12 +502,25 @@
             </section>
         }
     </text>;
-    // The switch goes through the API, which answers with the organization it set.
+    // The switch goes through the API, which answers with the organization it set. A failed switch keeps the current organization and
+    // says why; apps/react/src/App.tsx draws the same alert.
     private async Task ChooseOrganizationAsync(string id)
     {
-        organizationId = (await BlockData.SwitchOrganizationAsync(id)).CurrentOrganizationId ?? id;
+        try
+        {
+            organizationId = CurrentOf(await BlockData.SwitchOrganizationAsync(id));
+        }
+        catch (Exception error) when (error is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            organizationAlert = $"The organization was not switched: {error.Message}.";
+            return;
+        }
+        organizationAlert = null;
         await NavigateAsync("home");
     }
+
+    // The organization the API names as current; an account that names none opens in its first.
+    private static string CurrentOf(NavRailAccount account) => account.CurrentOrganizationId ?? account.Organizations[0].Id;
 
     private Task NavigateAsync(string id) => GoAsync(NavRail.DestinationHref(id));
 

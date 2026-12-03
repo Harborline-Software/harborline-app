@@ -213,7 +213,22 @@ function settingsFromHistory(): string | null {
   return window.location.pathname.startsWith('/settings') && typeof state === 'object' && state !== null && typeof (state as { settingsFrom?: unknown }).settingsFrom === 'string' ? (state as { settingsFrom: string }).settingsFrom : null
 }
 
+/** Whether the authorization admin client is configured; unconfigured, the app draws only the configuration error (main.tsx then reads no page). */
+export const authorizationAdminConfigured = authorizationAdminClient !== null
+
 export function App() {
+  if (authorizationAdminClient === null) {
+    return (
+      <main className="happ-page" role="alert">
+        <h1>Authorization admin is not configured</h1>
+        <p>{authorizationAdminConfigError?.message ?? 'The authorization admin client failed to initialize.'}</p>
+      </main>
+    )
+  }
+  return <ConfiguredApp authorizationClient={authorizationAdminClient} />
+}
+
+function ConfiguredApp({ authorizationClient }: { readonly authorizationClient: AuthorizationAdminClient }) {
   const [initialAddress] = useState(readChromeAddress)
   const [route, setRoute] = useState(initialAddress.route)
   const [navigationSettled, setNavigationSettled] = useState(false)
@@ -226,6 +241,8 @@ export function App() {
   const [navigationAttempt, setNavigationAttempt] = useState(0)
   const [roleVocabulary, setRoleVocabulary] = useState(EMPTY_ROLE_VOCABULARY)
   const [organizationId, setOrganizationId] = useState(ACCOUNT.currentOrganizationId)
+  // Why the last organization switch failed; the organization stays the current one.
+  const [organizationAlert, setOrganizationAlert] = useState<string | null>(null)
   const [initialLayout] = useState(readLayout)
   const [paneSizes, setPaneSizes] = useState(initialLayout.sizes)
   const [railLabels, setRailLabels] = useState(initialLayout.railLabels)
@@ -448,23 +465,20 @@ export function App() {
   const rail: NavRailModel = {
     account: ACCOUNT, organizationId, destinations, activeItemId, shown: railShown, phone, admin: adminOffered,
     onNavigate: navigate, onShownChange: setRailShown, onSettings: id => go(`/settings/${id}`),
-    // The switch goes through the API, which answers with the organization it set.
-    onOrganizationChange: id => { void switchOrganization(id).then(next => { setOrganizationId(next.currentOrganizationId); navigate('home') }) },
-  }
-
-  const authorizationClient = authorizationAdminClient
-  if (authorizationClient === null) {
-    return (
-      <main className="happ-page" role="alert">
-        <h1>Authorization admin is not configured</h1>
-        <p>{authorizationAdminConfigError?.message ?? 'The authorization admin client failed to initialize.'}</p>
-      </main>
-    )
+    // The switch goes through the API, which answers with the organization it set. A failed switch keeps the current organization and
+    // says why; Shell.razor draws the same alert.
+    onOrganizationChange: id => {
+      void switchOrganization(id).then(
+        next => { setOrganizationAlert(null); setOrganizationId(next.currentOrganizationId); navigate('home') },
+        (error: unknown) => setOrganizationAlert(`The organization was not switched: ${error instanceof Error ? error.message : String(error)}.`),
+      )
+    },
   }
 
   return (
     <AuthorizationAdminClientProvider client={authorizationClient}>
       {(navigationError ?? navigationRefusal) && <section role="alert"><p>{navigationError ?? `Application navigation was refused: ${navigationRefusal}.`}</p><button type="button" onClick={() => setNavigationAttempt(value => value + 1)}>Retry navigation</button></section>}
+      {organizationAlert && <section role="alert"><p>{organizationAlert}</p></section>}
       <AppShellRev7
         shellId="harborline-app"
         // The frame fills its container, and #root has no height of its own: hold the shell to the viewport so Main scrolls

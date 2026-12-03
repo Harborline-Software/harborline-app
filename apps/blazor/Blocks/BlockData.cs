@@ -113,12 +113,18 @@ public sealed class HttpMockDataClient(HttpClient http) : IMockDataClient
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
     {
+        var name = $"{method.Method} /api/local-node/{path}";
         using var request = new HttpRequestMessage(method, $"api/local-node/{path}") { Content = content };
-        using var response = await http.SendAsync(request, cancellationToken);
-        if (!response.IsSuccessStatusCode)
-            throw new HttpRequestException($"{method.Method} /api/local-node/{path} answered {(int)response.StatusCode}", null, response.StatusCode);
-        return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
-            ?? throw new InvalidOperationException($"{method.Method} /api/local-node/{path} answered no body");
+        HttpResponseMessage response;
+        try { response = await http.SendAsync(request, cancellationToken); }
+        catch (HttpRequestException error) { throw new HttpRequestException($"{name} failed: {error.Message}", error); }
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException($"{name} answered {(int)response.StatusCode}", null, response.StatusCode);
+            return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
+                ?? throw new InvalidOperationException($"{name} answered no body");
+        }
     }
 }
 
@@ -165,9 +171,12 @@ public static class BlockData
         client = from;
     }
 
-    /// <summary>Makes an organization current through the API; answers with the account it set.</summary>
-    public static Task<NavRailAccount> SwitchOrganizationAsync(string organizationId) =>
-        (client ?? throw new InvalidOperationException("No block data is installed.")).SwitchOrganizationAsync(organizationId);
+    /// <summary>
+    /// Makes an organization current through the API and installs the account it answers with, so a circuit that starts later (a
+    /// reload) opens in it, as the API's session does.
+    /// </summary>
+    public static async Task<NavRailAccount> SwitchOrganizationAsync(string organizationId) =>
+        Account = await (client ?? throw new InvalidOperationException("No block data is installed.")).SwitchOrganizationAsync(organizationId);
 
     public static BlockPage CampusTasks { get; private set; } = null!;
     /// <summary>A Campus task's record page: its title and its details, over the Campus tasks' records.</summary>

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createMockDataClient } from './blockData'
-import { fixtureFetch } from '../test-fixture-api'
+import { fixtureApi, fixtureFetch } from '../test-fixture-api'
 
 // The app reads its pages, the settings catalogue and the account from the API mock node (harborline-api #538's routes), and switches
 // organization there. Expected values are literals from the routes and tests/fixtures/blocks. Mirrors MockDataClientTests in the Blazor lane.
@@ -45,4 +45,9 @@ it('refuses a page the API does not serve, naming it', async () => {
   const missing = (input: RequestInfo | URL, init?: RequestInit) =>
     String(input).endsWith('/pages/end-sidebar') ? Promise.resolve(Response.json({ code: 'mock-data.page.not_found' }, { status: 404 })) : fixtureFetch(input, init)
   await expect(createMockDataClient('', missing).read()).rejects.toThrow('GET /api/local-node/pages/end-sidebar answered 404')
+})
+
+it('names the request when the API cannot be reached', async () => {
+  await expect(createMockDataClient('', fixtureApi({ unreachable: true })).switchOrganization('lakeside'))
+    .rejects.toThrow('PUT /api/local-node/account/current-organization failed: Failed to fetch')
 })

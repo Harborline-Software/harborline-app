@@ -11,13 +11,17 @@ namespace Harborline.App.Blazor.Tests;
 /// <summary>
 /// Test-only stand-in for the API mock node's block data routes (harborline-api apps/local-node-host/MockData), serving
 /// tests/fixtures/blocks: pages/&lt;id&gt;.json, the settings catalogue as pages/settings.json, and account.json. The account answers
-/// with the first organization current, as the node does for a fresh session; a switch answers with the one it set. Every request is
-/// recorded. Mirrors apps/react/src/test-fixture-api.ts.
+/// with the first organization current, as the node does for a fresh session; a switch answers with the one it set (Sets: another one,
+/// whatever was asked), or with SwitchStatus, or never arrives (Unreachable). Every request is recorded. Mirrors
+/// apps/react/src/test-fixture-api.ts.
 /// </summary>
 public sealed class FixtureApi : HttpMessageHandler
 {
     public sealed record Request(string Method, string Url, string? Body);
     public ConcurrentQueue<Request> Requests { get; } = new();
+    public string? Sets { get; init; }
+    public HttpStatusCode? SwitchStatus { get; init; }
+    public bool Unreachable { get; init; }
 
     /// <summary>The client the tests' BlockData is installed from; its API records what the shell sends.</summary>
     public static FixtureApi Shared { get; } = new();
@@ -34,6 +38,23 @@ public sealed class FixtureApi : HttpMessageHandler
         BlockData.Install(client.ReadAsync().GetAwaiter().GetResult(), client);
     }
 
+    /// <summary>
+    /// Installs BlockData from this API for one test; disposing puts the shared install back. A switch changes the process-wide
+    /// account, so a test that switches uses this and its class joins the BlockDataInstall collection.
+    /// </summary>
+    public IDisposable Install(Func<BlockDataSet, BlockDataSet>? change = null)
+    {
+        var client = Client();
+        var data = client.ReadAsync().GetAwaiter().GetResult();
+        BlockData.Install(change is null ? data : change(data), client);
+        return new Restore();
+    }
+
+    private sealed class Restore : IDisposable
+    {
+        public void Dispose() => InstallBlockData();
+    }
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
@@ -46,7 +67,9 @@ public sealed class FixtureApi : HttpMessageHandler
             return Json(HttpStatusCode.OK, With(account, organizations[0]));
         if (request.Method == HttpMethod.Put && path == "account/current-organization")
         {
-            var id = body is null ? null : (string?)JsonNode.Parse(body)?["organizationId"];
+            if (Unreachable) throw new HttpRequestException("No connection could be made");
+            if (SwitchStatus is { } status) return Json(status, new JsonObject { ["code"] = "mock-data.unavailable" });
+            var id = Sets ?? (body is null ? null : (string?)JsonNode.Parse(body)?["organizationId"]);
             return organizations.Contains(id) ? Json(HttpStatusCode.OK, With(account, id!)) : Json(HttpStatusCode.NotFound, new JsonObject { ["code"] = "mock-data.organization.not_found" });
         }
         var page = request.Method == HttpMethod.Get && path.StartsWith("pages/", StringComparison.Ordinal) ? Fixture($"pages/{Uri.UnescapeDataString(path["pages/".Length..])}") : null;

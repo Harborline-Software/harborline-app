@@ -17,8 +17,11 @@ export interface MockDataClient { read(): Promise<BlockData>; switchOrganization
 
 export function createMockDataClient(baseUrl: string, fetcher: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> = fetch): MockDataClient {
   const send = async <T>(path: string, init?: RequestInit): Promise<T> => {
-    const response = await fetcher(`${baseUrl}/api/local-node/${path}`, init)
-    if (!response.ok) throw new Error(`${init?.method ?? 'GET'} /api/local-node/${path} answered ${response.status}`)
+    const name = `${init?.method ?? 'GET'} /api/local-node/${path}`
+    const response = await fetcher(`${baseUrl}/api/local-node/${path}`, init).catch((error: unknown) => {
+      throw new Error(`${name} failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
+    })
+    if (!response.ok) throw new Error(`${name} answered ${response.status}`)
     return await response.json() as T
   }
   return {

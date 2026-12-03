@@ -1,9 +1,11 @@
+using System.Net;
 using Bunit;
 using Harborline.App.Blazor.ReferenceHost;
 using Harborline.App.Blazor.ReferenceHost.Admin.Authorization;
 using Harborline.App.Blazor.ReferenceHost.Blocks;
 using Harborline.App.Blazor.ReferenceHost.Navigation;
 using Harborline.UIAdapters.Blazor;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Harborline.App.Blazor.Tests;
@@ -12,29 +14,80 @@ namespace Harborline.App.Blazor.Tests;
 [CollectionDefinition(nameof(BlockDataInstall), DisableParallelization = true)]
 public sealed class BlockDataInstall;
 
-/// <summary>The shell opens in the organization the API names as current. Mirrors apps/react/src/__tests__/avatar.test.tsx.</summary>
+/// <summary>
+/// The shell opens in the organization the API names as current; a switch draws the one the API set, or keeps the current one and says
+/// why. Mirrors apps/react/src/__tests__/avatar.test.tsx.
+/// </summary>
 [Collection(nameof(BlockDataInstall))]
 public sealed class CurrentOrganizationTests : BunitContext
 {
     [Fact]
-    public async Task The_shell_opens_in_the_organization_the_API_names_as_current()
+    public void The_shell_opens_in_the_organization_the_API_names_as_current()
     {
-        var client = FixtureApi.Shared.Client();
-        var data = await client.ReadAsync();
-        BlockData.Install(data with { Account = data.Account with { CurrentOrganizationId = "lakeside" } }, client);
-        try
-        {
-            Services.AddHarborlineUiAdapters();
-            Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
-            Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
-            JSInterop.Mode = JSRuntimeMode.Loose;
-            JSInterop.SetupViewport(1400);
-            var shell = Render<Shell>();
-            Assert.Equal("Lakeside Property Trust", shell.Find("[data-pane='navigation'] .happ-rail__tenant").TextContent.Trim());
-        }
-        finally
-        {
-            BlockData.Install(data, client);
-        }
+        using var install = new FixtureApi().Install(data => data with { Account = data.Account with { CurrentOrganizationId = "lakeside" } });
+        Assert.Equal("Lakeside Property Trust", Tenant(RenderShell()));
     }
+
+    [Fact]
+    public async Task A_switch_draws_the_organization_the_API_set_and_a_reload_opens_in_it()
+    {
+        var api = new FixtureApi { Sets = "meridian" };
+        using var install = api.Install(data => data with { Account = data.Account with { CurrentOrganizationId = "lakeside" } });
+        var shell = RenderShell();
+        await ChooseAsync(shell, "Meridian Campus Group");
+        Assert.Equal("Meridian Campus Group", Tenant(shell));
+        api.Requests.Clear();
+        await ChooseAsync(shell, "Lakeside Property Trust");
+        Assert.Equal("""{"organizationId":"lakeside"}""", Assert.Single(api.Requests).Body);
+        Assert.Equal("Meridian Campus Group", Tenant(shell));
+        Assert.Equal("Meridian Campus Group", Tenant(Render<Shell>()));
+    }
+
+    [Fact]
+    public async Task A_reload_after_a_switch_opens_in_the_organization_the_API_set()
+    {
+        using var install = new FixtureApi().Install();
+        await ChooseAsync(RenderShell(), "Lakeside Property Trust");
+        Assert.Equal("Lakeside Property Trust", Tenant(Render<Shell>()));
+    }
+
+    [Fact]
+    public async Task A_switch_the_API_refuses_keeps_the_organization_and_says_why()
+    {
+        using var install = new FixtureApi { SwitchStatus = HttpStatusCode.InternalServerError }.Install();
+        var shell = RenderShell();
+        await ChooseAsync(shell, "Lakeside Property Trust");
+        Assert.Equal("Meridian Campus Group", Tenant(shell));
+        Assert.Equal("""<section role="alert"><p>The organization was not switched: PUT /api/local-node/account/current-organization answered 500.</p></section>""",
+            shell.Find("section[role='alert']").OuterHtml);
+    }
+
+    [Fact]
+    public async Task A_switch_that_cannot_reach_the_API_keeps_the_organization_and_says_why()
+    {
+        using var install = new FixtureApi { Unreachable = true }.Install();
+        var shell = RenderShell();
+        await ChooseAsync(shell, "Lakeside Property Trust");
+        Assert.Equal("Meridian Campus Group", Tenant(shell));
+        Assert.Equal("The organization was not switched: PUT /api/local-node/account/current-organization failed: No connection could be made.",
+            shell.Find("section[role='alert']").TextContent);
+    }
+
+    private IRenderedComponent<Shell> RenderShell()
+    {
+        Services.AddHarborlineUiAdapters();
+        Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
+        Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupViewport(1400);
+        return Render<Shell>();
+    }
+
+    private static async Task ChooseAsync(IRenderedComponent<Shell> shell, string organization)
+    {
+        shell.Find("[data-pane='navigation'] .happ-rail__me").Click();
+        await shell.FindAll("[role='menuitemradio']").Single(option => option.TextContent == organization).ClickAsync(new MouseEventArgs());
+    }
+
+    private static string Tenant(IRenderedComponent<Shell> shell) => shell.Find("[data-pane='navigation'] .happ-rail__tenant").TextContent.Trim();
 }

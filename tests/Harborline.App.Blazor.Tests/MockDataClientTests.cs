@@ -57,6 +57,13 @@ public sealed class MockDataClientTests
         Assert.Equal("GET /api/local-node/pages/end-sidebar answered 404", error.Message);
     }
 
+    [Fact]
+    public async Task Names_the_request_when_the_API_cannot_be_reached()
+    {
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() => new FixtureApi { Unreachable = true }.Client().SwitchOrganizationAsync("lakeside"));
+        Assert.Equal("PUT /api/local-node/account/current-organization failed: No connection could be made", error.Message);
+    }
+
     private sealed class MissingEndSidebar : DelegatingHandler
     {
         public MissingEndSidebar() : base(new FixtureApi()) { }

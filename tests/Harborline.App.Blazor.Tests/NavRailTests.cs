@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Harborline.App.Blazor.Tests;
 
 /// <summary>The Navigation pane is one nav.rail block. The snapshot is shared with the React lane (NavRail.test.tsx).</summary>
+[Collection(nameof(BlockDataInstall))]
 public sealed class NavRailTests : BunitContext
 {
     private static readonly NavRailAccount Account = new("Morgan Ortiz", "Facilities manager", "MO", "0.1.0-preview.1",
@@ -160,6 +161,7 @@ public sealed class NavRailTests : BunitContext
     [Fact]
     public void Switching_organization_changes_the_tenant_row_header_line_and_destinations()
     {
+        using var install = new FixtureApi().Install();
         var shell = RenderShell();
         shell.Find("[data-pane='navigation'] a[href='/tasks']").Click();
         shell.Find("button.happ-rail__me").Click();

@@ -22,4 +22,4 @@ if (window.matchMedia === undefined) {
 
 // The shell's pages, settings catalogue and account come from the API mock node; tests install them from tests/fixtures/blocks through
 // the production client before each test. A test that resets modules gets a fresh blockData module, installed here too.
-beforeEach(installFixtureBlockData)
+beforeEach(() => installFixtureBlockData())

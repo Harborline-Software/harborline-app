@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import account from '../../../../tests/fixtures/blocks/account.json'
-import { fixtureRequests } from '../test-fixture-api'
+import { fixtureApi, fixtureRequests, installFixtureBlockData } from '../test-fixture-api'
 
 // One avatar for the person everywhere: the rail's account row, the Banner's account button while the rail is hidden, and the
 // account menu's header. After the DES-0008 prototype's .v7-me (avIn: the photo or the initials) with its .v7-medot presence dot.
@@ -75,4 +75,47 @@ it('opens in the organization the API names as current', async () => {
   blocks.installBlockData({ ...data, account: { ...data.account, currentOrganizationId: 'lakeside' } }, client)
   const { container } = await renderApp()
   expect(container.querySelector('[data-pane="navigation"] .happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust')
+})
+
+const tenant = (container: HTMLElement) => container.querySelector('[data-pane="navigation"] .happ-rail__tenant')
+function choose(container: HTMLElement, organization: string) {
+  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me')!)
+  fireEvent.click(screen.getByRole('menuitemradio', { name: organization }))
+}
+
+it('draws the organization the API set, not the one asked for', async () => {
+  const blocks = await import('../blocks/blockData')
+  const client = blocks.createMockDataClient('', fixtureApi({ sets: 'meridian' }))
+  const data = await client.read()
+  blocks.installBlockData({ ...data, account: { ...data.account, currentOrganizationId: 'lakeside' } }, client)
+  const { container } = await renderApp()
+  choose(container, 'Meridian Campus Group')
+  await waitFor(() => expect(tenant(container)).toHaveTextContent('Meridian Campus Group'))
+  fireEvent.click(container.querySelector('[data-pane="navigation"] a[href="/tasks"]')!)
+  await waitFor(() => expect(window.location.pathname).toBe('/tasks'))
+  fixtureRequests.length = 0
+  choose(container, 'Lakeside Property Trust')
+  // The switch lands home; the API answered with Meridian, so Meridian stays.
+  await waitFor(() => expect(window.location.pathname).toBe('/'))
+  expect(fixtureRequests.map(request => request.body)).toEqual(['{"organizationId":"lakeside"}'])
+  expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
+})
+
+it('keeps the organization and says why when the API refuses the switch', async () => {
+  await installFixtureBlockData({ switchStatus: 500 })
+  const { container } = await renderApp()
+  choose(container, 'Lakeside Property Trust')
+  const message = await screen.findByText(/^The organization was not switched/)
+  expect(message.parentElement!.outerHTML).toBe(
+    '<section role="alert"><p>The organization was not switched: PUT /api/local-node/account/current-organization answered 500.</p></section>')
+  expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
+})
+
+it('keeps the organization and says why when the switch cannot reach the API', async () => {
+  await installFixtureBlockData({ unreachable: true })
+  const { container } = await renderApp()
+  choose(container, 'Lakeside Property Trust')
+  expect(await screen.findByText(/^The organization was not switched/)).toHaveTextContent(
+    'The organization was not switched: PUT /api/local-node/account/current-organization failed: Failed to fetch.')
+  expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
 })

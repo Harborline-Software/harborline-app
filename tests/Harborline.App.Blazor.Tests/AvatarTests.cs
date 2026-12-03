@@ -16,6 +16,7 @@ namespace Harborline.App.Blazor.Tests;
 /// The photo and presence are the account's, as the API mock node serves it (tests/fixtures/blocks/account.json). Mirrors
 /// apps/react/src/__tests__/avatar.test.tsx.
 /// </summary>
+[Collection(nameof(BlockDataInstall))]
 public sealed class AvatarTests : BunitContext
 {
     private const string Photo = "/avatars/faces/photo-1611432579699-484f7990b127.webp";
@@ -53,6 +54,7 @@ public sealed class AvatarTests : BunitContext
     [Fact]
     public void The_organization_where_the_person_has_no_photo_shows_the_initials_and_the_away_dot()
     {
+        using var install = new FixtureApi().Install();
         var shell = RenderShell();
         shell.Find("[data-pane='navigation'] .happ-rail__me").Click();
         shell.FindAll("[role='menuitemradio']").Single(option => option.TextContent == "Lakeside Property Trust").Click();
@@ -65,13 +67,17 @@ public sealed class AvatarTests : BunitContext
     [Fact]
     public void Switching_organization_goes_through_the_API_and_draws_the_organization_it_set()
     {
+        var api = new FixtureApi();
+        using var install = api.Install();
         var shell = RenderShell();
         Choose(shell, "Lakeside Property Trust");
         shell.WaitForAssertion(() => Assert.Equal("Lakeside Property Trust", shell.Find("[data-pane='navigation'] .happ-rail__tenant").TextContent.Trim()));
         Choose(shell, "Meridian Campus Group");
         shell.WaitForAssertion(() => Assert.Equal("Meridian Campus Group", shell.Find("[data-pane='navigation'] .happ-rail__tenant").TextContent.Trim()));
-        // Only this test switches back to Meridian, so its request is this test's.
-        Assert.Contains(new FixtureApi.Request("PUT", "http://node.test/api/local-node/account/current-organization", """{"organizationId":"meridian"}"""), FixtureApi.Shared.Requests);
+        Assert.Equal([
+            new FixtureApi.Request("PUT", "http://node.test/api/local-node/account/current-organization", """{"organizationId":"lakeside"}"""),
+            new FixtureApi.Request("PUT", "http://node.test/api/local-node/account/current-organization", """{"organizationId":"meridian"}"""),
+        ], api.Requests.Where(request => request.Method == "PUT"));
     }
 
     private static void Choose(IRenderedComponent<Shell> shell, string organization)
