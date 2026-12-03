@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import fixture from '../../../../tests/fixtures/nav-bar-tabs.html?raw'
+import { canonicalizeIds } from './parityIds'
 import { NavBar, PanelTabsContext, type PanelTabs } from './NavBar'
 
 // P4: the End panel's "Open a surface" menu closes on Escape from its trigger and on a click outside it, and never stays open
@@ -77,4 +79,29 @@ it.each([
 ])('draws %s without its source as a note naming it', (binding, note) => {
   render(<NavBar bind={['query', binding]} />)
   expect(screen.getByRole('note').textContent).toBe(note)
+})
+
+// Compare the platform tablist and panel against the shared markup fixture.
+it('matches the shared tab ID fixture', () => {
+  const { container } = render(strip({ ...tabs(), content: <span>Panel body</span> }))
+  const rendered = container.firstElementChild!.cloneNode(true)
+  if (!(rendered instanceof Element)) throw new Error("Expected a rendered nav.bar")
+  canonicalizeIds(rendered)
+  const actual = document.createElement('div')
+  actual.append(rendered.querySelector('[role="tablist"]')!, rendered.querySelector('[role="tabpanel"]')!)
+  const expected = document.createElement('template')
+  expected.innerHTML = fixture.trim()
+  expect(actual.isEqualNode(expected.content.firstElementChild)).toBe(true)
+})
+
+it('canonicalizes generated ids and references while retaining app ids and rejecting broken links', () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<button role="tab" id="hl-tabs-x-tab-a" aria-controls="hl-tabs-x-panel" aria-describedby="app" aria-owns="hl-tabs-x-panel app"></button><div role="tabpanel" id="hl-tabs-x-panel" aria-labelledby="hl-tabs-x-tab-a"></div><label for="app"></label><a href="#hl-tabs-x-panel"></a><p id="app"></p>'
+  canonicalizeIds(root)
+  expect(root.innerHTML).toContain('id="id-1"')
+  expect(root.innerHTML).toContain('aria-owns="id-2 app"')
+  expect(root.querySelector('a')!.getAttribute('href')).toBe('#id-2')
+  expect(root.querySelector('label')!.getAttribute('for')).toBe('app')
+  root.querySelector('label')!.setAttribute('for', 'missing')
+  expect(() => canonicalizeIds(root)).toThrow(/missing/)
 })

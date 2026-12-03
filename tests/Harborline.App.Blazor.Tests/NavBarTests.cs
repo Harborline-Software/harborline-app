@@ -124,4 +124,29 @@ public sealed class NavBarTests : BunitContext
         var bar = Render<NavBar>(p => p.Add(x => x.Bind, ["query", binding]));
         Assert.Equal(note, bar.Find("[role=note]").TextContent);
     }
+    [Fact]
+    public void Tab_ids_match_the_shared_fixture()
+    {
+        var strip = Strip(Tabs() with { Content = builder => { builder.OpenElement(0, "span"); builder.AddContent(1, "Panel body"); builder.CloseElement(); } });
+        var parser = new AngleSharp.Html.Parser.HtmlParser();
+        var document = parser.ParseDocument(strip.Find(".hl-tabs").OuterHtml);
+        var rendered = document.QuerySelector(".hl-tabs")!;
+        ParityFixture.CanonicalizeIds(rendered);
+        var actualDocument = parser.ParseDocument("<div>" + rendered.QuerySelector("[role=tablist]")!.OuterHtml + rendered.QuerySelector("[role=tabpanel]")!.OuterHtml + "</div>");
+        var actual = actualDocument.QuerySelector("body > div")!;
+        actual.MarkupMatches(ParityFixture.Read("nav-bar-tabs.html"));
+    }
+
+    [Fact]
+    public void Canonicalization_preserves_app_ids_and_rejects_missing_references()
+    {
+        var parser = new AngleSharp.Html.Parser.HtmlParser();
+        var root = parser.ParseDocument("<div><button role='tab' id='hl-tabs-x-tab-a' aria-controls='hl-tabs-x-panel' aria-describedby='app' aria-owns='hl-tabs-x-panel app'></button><div role='tabpanel' id='hl-tabs-x-panel' aria-labelledby='hl-tabs-x-tab-a'></div><label for='app'></label><a href='#hl-tabs-x-panel'></a><p id='app'></p></div>").QuerySelector("body > div")!;
+        ParityFixture.CanonicalizeIds(root);
+        Assert.Equal("id-2 app", root.QuerySelector("button")!.GetAttribute("aria-owns"));
+        Assert.Equal("#id-2", root.QuerySelector("a")!.GetAttribute("href"));
+        Assert.Equal("app", root.QuerySelector("label")!.GetAttribute("for"));
+        root.QuerySelector("label")!.SetAttribute("for", "missing");
+        Assert.ThrowsAny<Exception>(() => ParityFixture.CanonicalizeIds(root));
+    }
 }
