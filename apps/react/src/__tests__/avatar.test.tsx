@@ -35,6 +35,11 @@ it('renders the hidden-rail Banner avatar through the platform component', async
   expect(container.querySelector('[data-pane="banner"] .happ-me .hl-avatar')).not.toBeNull()
 })
 
+it('renders the account menu through the platform component', async () => {
+  const { container } = await renderApp()
+  expect(container.querySelector('[data-pane="navigation"] .hl-user-menu .hl-avatar')).not.toBeNull()
+})
+
 it('draws the same avatar, photo and presence dot in the rail, the Banner and the account menu', async () => {
   const { container } = await renderApp()
   const rail = railAvatar(container).outerHTML
