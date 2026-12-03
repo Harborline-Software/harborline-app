@@ -10,14 +10,19 @@ const model = (overrides: Partial<BannerTitleModel> = {}): BannerTitleModel => (
 })
 const draw = (value: BannerTitleModel) => render(<BannerTitleContext.Provider value={value}><BlockRegistry page={{ ...bannerPage, blocks: bannerPage.blocks.filter(block => block.kind === 'banner.title') }} /></BannerTitleContext.Provider>)
 
+it('renders the Banner trail with platform Breadcrumb and its leading slot', () => {
+  const { container } = draw(model())
+  expect(container.querySelector('.hl-breadcrumb .hl-breadcrumb__leading .happ-crumbs__icon')).not.toBeNull()
+  expect([...container.querySelectorAll('.hl-breadcrumb__item')].map(item => [item.querySelector('a, [aria-current]')?.tagName, item.textContent]))
+    .toEqual([['A', 'Tasks'], ['SPAN', '/Replace filter']])
+})
+
 it('draws a record trail: the list as a link, a "/" and the record as the bold current page', () => {
   const go = vi.fn()
   const { container } = draw(model({ go }))
   const nav = screen.getByRole('navigation', { name: 'You are here' })
   expect(nav.querySelector('.happ-crumbs__icon')).toHaveAttribute('data-initials', 'T')
-  expect([...nav.children].map(child => [child.className, child.textContent])).toEqual([
-    ['happ-crumbs__icon', ''], ['happ-crumbs__step', 'Tasks'], ['happ-crumbs__sep', '/'], ['happ-crumbs__step', 'Replace filter'],
-  ])
+  expect([...nav.querySelectorAll('.hl-breadcrumb__item')].map(item => item.textContent)).toEqual(['Tasks', '/Replace filter'])
   expect(screen.getByRole('link', { name: 'Tasks' })).toHaveAttribute('href', '/tasks')
   expect(screen.getByText('Replace filter')).toHaveAttribute('aria-current', 'page')
   fireEvent.click(screen.getByRole('link', { name: 'Tasks' }))
@@ -27,7 +32,7 @@ it('draws a record trail: the list as a link, a "/" and the record as the bold c
 
 it('leads with the tenant mark and name, then "/", when the rail is compact', () => {
   draw(model({ trail: [{ label: 'Home' }], initials: null }))
-  expect([...screen.getByRole('navigation', { name: 'You are here' }).children].map(child => [child.className, child.textContent])).toEqual([
-    ['happ-crumbs__mark', 'MC'], ['happ-crumbs__tenant', 'Meridian Campus Group'], ['happ-crumbs__sep', '/'], ['happ-crumbs__step', 'Home'],
-  ])
+  const nav = screen.getByRole('navigation', { name: 'You are here' })
+  expect(nav.querySelector('.hl-breadcrumb__leading')?.textContent).toBe('MCMeridian Campus Group/')
+  expect(nav.querySelector('[aria-current=page]')?.textContent).toBe('Home')
 })

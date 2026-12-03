@@ -6,7 +6,7 @@ import { FormSection, ProfileCard, SettingsBar, SettingsNav, settingsIcon } from
 // opens only from the account menu, Ctrl+, and its own address; it is never a rail destination. Expected text is the prototype's.
 // Mirrors SettingsTests in the Blazor lane.
 const pane = (container: HTMLElement, name: string) => container.querySelector<HTMLElement>(`[data-pane="${name}"]`)
-const crumbs = (container: HTMLElement) => [...pane(container, 'banner')!.querySelectorAll('.happ-crumbs__step')].map(step => step.textContent)
+const crumbs = (container: HTMLElement) => [...pane(container, 'banner')!.querySelectorAll(':is(.hl-breadcrumb__link,.hl-breadcrumb__text)')].map(step => step.textContent)
 
 async function renderApp(path = '/', state: unknown = {}) {
   window.history.replaceState(state, '', path)

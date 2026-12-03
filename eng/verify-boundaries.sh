@@ -33,6 +33,7 @@ fi
 
 echo "Harborline App consumer-neutral boundary: PASS"
 node --test eng/tests/block-map.test.mjs
+node --test eng/tests/breadcrumb-navigation.test.mjs
 node --test eng/tests/coverage.test.mjs
 node --test eng/tests/local-build-overrides.test.mjs
 node --test eng/tests/stryker.test.mjs

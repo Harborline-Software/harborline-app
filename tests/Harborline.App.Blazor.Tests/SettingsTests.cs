@@ -95,7 +95,7 @@ public sealed class SettingsTests : BunitContext
     {
         var shell = RenderShell("http://localhost/settings/profile");
         Assert.Equal(["Settings", "Your profile"], Crumbs(shell));
-        Assert.Equal("/settings/profile", shell.Find("[data-pane='banner'] a.happ-crumbs__step").GetAttribute("href"));
+        Assert.Equal("/settings/profile", shell.Find("[data-pane='banner'] a.hl-breadcrumb__link").GetAttribute("href"));
         Assert.NotNull(shell.Find("[data-pane='banner'] .happ-crumbs__tile"));
         Assert.Equal(["See how others see you", "Close settings"], shell.FindAll("[data-pane='banner'] button").Select(button => button.GetAttribute("aria-label") ?? button.TextContent));
         Assert.Empty(shell.FindAll("[data-pane='end-panel']"));
@@ -242,7 +242,7 @@ public sealed class SettingsTests : BunitContext
     }
 
     private string Path() => new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath;
-    private static string[] Crumbs(IRenderedComponent<Shell> shell) => shell.FindAll("[data-pane='banner'] .happ-crumbs__step").Select(step => step.TextContent).ToArray();
+    private static string[] Crumbs(IRenderedComponent<Shell> shell) => shell.FindAll("[data-pane='banner'] :is(.hl-breadcrumb__link,.hl-breadcrumb__text)").Select(step => step.TextContent).ToArray();
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
