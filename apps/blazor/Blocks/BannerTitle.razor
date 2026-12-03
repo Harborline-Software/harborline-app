@@ -52,10 +52,13 @@ else
     protected override Task OnAfterRenderAsync(bool firstRender) => wiring = WireAfterAsync(wiring);
     private async Task WireAfterAsync(Task previous)
     {
-        await previous;
-        if (disposed) return;
         try
         {
+            try { await previous; }
+            catch (JSException) { }
+            catch (JSDisconnectedException) { }
+            catch (TaskCanceledException) { }
+            if (disposed) return;
             if (Model is null || Model.Trail.Count == 0)
             {
                 if (connected) { await module!.InvokeVoidAsync("disconnect", Selector); connected = false; }
@@ -68,9 +71,12 @@ else
             var generation = breadcrumbGeneration;
             await module.InvokeVoidAsync("connect", Selector, reference);
             connected = true;
+            if (disposed) return;
             connectedGeneration = generation;
         }
+        catch (JSException) { }
         catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
     }
 
     [JSInvokable] public Task Follow(string href) => Model?.Go.InvokeAsync(href) ?? Task.CompletedTask;
@@ -79,10 +85,21 @@ else
     {
         if (disposed) return;
         disposed = true;
+        try { await wiring; }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
         if (module is not null)
         {
-            try { await module.InvokeVoidAsync("disconnect", Selector); await module.DisposeAsync(); }
+            try { if (connected) await module.InvokeVoidAsync("disconnect", Selector); }
+            catch (JSException) { }
             catch (JSDisconnectedException) { }
+            catch (TaskCanceledException) { }
+            try { await module.DisposeAsync(); }
+            catch (JSException) { }
+            catch (JSDisconnectedException) { }
+            catch (TaskCanceledException) { }
+            module = null;
         }
         reference?.Dispose();
     }

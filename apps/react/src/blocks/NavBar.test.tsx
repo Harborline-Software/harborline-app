@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import fixture from '../../../../tests/fixtures/nav-bar-tabs.html?raw'
-import { canonicalizeIds } from './parityIds'
+import { canonicalizeIds } from '../__tests__/parityIds'
 import { NavBar, PanelTabsContext, type PanelTabs } from './NavBar'
 
 // P4: the End panel's "Open a surface" menu closes on Escape from its trigger and on a click outside it, and never stays open

@@ -90,6 +90,17 @@ public sealed class NavBarTests : BunitContext
     }
 
     [Fact]
+    public async Task Escape_tolerates_a_disconnected_focus_bridge()
+    {
+        var module = JSInterop.SetupModule("./block-focus.js");
+        module.SetupVoid("focusWithin", _ => true).SetException(new Microsoft.JSInterop.JSDisconnectedException("disconnected"));
+        var strip = Strip(Tabs());
+        Trigger(strip).Click();
+        await strip.Find("[role=menu]").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(strip.FindAll("[role=menu]"));
+    }
+
+    [Fact]
     public void A_click_outside_closes_the_add_menu()
     {
         var strip = Strip(Tabs());

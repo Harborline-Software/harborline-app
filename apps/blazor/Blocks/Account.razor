@@ -73,5 +73,6 @@ else
             await module.InvokeVoidAsync("focusWithin", $"[data-account='{(Banner ? "banner" : "rail")}']");
         }
         catch (JSException) { }
+        catch (JSDisconnectedException) { }
     }
 }

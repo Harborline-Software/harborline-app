@@ -66,10 +66,42 @@ public sealed class BannerTitleTests : BunitContext
         var banner = Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value,
             new BannerTitleModel([new("Home")], "H", "MC", "Meridian", default)).AddChildContent<BannerTitle>());
         var component = banner.FindComponent<BannerTitle>().Instance;
-        await banner.InvokeAsync(() => component.DisposeAsync().AsTask());
+        var disposing = banner.InvokeAsync(() => component.DisposeAsync().AsTask());
         import.SetResult(module);
+        await disposing;
         banner.WaitForAssertion(() => Assert.Equal(1, module.Disposals));
         Assert.Empty(module.Interop.Invocations);
+    }
+
+    [Fact]
+    public async Task A_failed_connect_does_not_prevent_a_later_render_from_connecting()
+    {
+        var module = JSInterop.SetupModule("./breadcrumb-navigation.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var first = module.SetupVoid("connect", _ => true);
+        var model = new BannerTitleModel([new("Home")], "H", "MC", "Meridian", default);
+        var banner = Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value, model).AddChildContent<BannerTitle>());
+        first.SetException(new JSException("connect failed"));
+        var next = module.SetupVoid("connect", _ => true);
+        next.SetVoidResult();
+        banner.Render(p => p.Add(x => x.Value, model with { TenantName = "Updated" }).AddChildContent<BannerTitle>());
+        banner.WaitForAssertion(() => Assert.Equal(2, module.Invocations.Count(call => call.Identifier == "connect")));
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Disposing_during_connect_waits_and_disconnects()
+    {
+        var module = JSInterop.SetupModule("./breadcrumb-navigation.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var connect = module.SetupVoid("connect", _ => true);
+        var banner = Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value,
+            new BannerTitleModel([new("Home")], "H", "MC", "Meridian", default)).AddChildContent<BannerTitle>());
+        var disposing = banner.InvokeAsync(() => banner.FindComponent<BannerTitle>().Instance.DisposeAsync().AsTask());
+        Assert.False(disposing.IsCompleted);
+        connect.SetVoidResult();
+        await disposing.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Single(module.Invocations, call => call.Identifier == "disconnect");
     }
 
     private sealed class DeferredImport(InvocationMatcher matcher) : JSRuntimeInvocationHandler<IJSObjectReference>(matcher, false);

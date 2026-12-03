@@ -111,6 +111,17 @@ public sealed class NavRailTests : BunitContext
 
     // P4: the account menu closes on Escape from its trigger, on a click outside it, and when the address changes, as in React.
     [Fact]
+    public async Task Escape_tolerates_a_disconnected_account_focus_bridge()
+    {
+        var module = JSInterop.SetupModule("./block-focus.js");
+        module.SetupVoid("focusWithin", _ => true).SetException(new Microsoft.JSInterop.JSDisconnectedException("disconnected"));
+        var rail = RenderRail(Model());
+        rail.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        await rail.Find("[role=dialog]").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(rail.FindAll("[role=dialog]"));
+    }
+
+    [Fact]
     public void Escape_on_the_trigger_closes_the_account_menu()
     {
         var module = JSInterop.SetupModule("./block-focus.js");

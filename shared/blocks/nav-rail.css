@@ -58,7 +58,7 @@
 [data-rail-labels="false"] .happ-rail:not([data-form="phone"]) .hl-user-menu__trigger-name,
 .happ-rail[data-form="phone"] .hl-user-menu__trigger-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 [data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__top, .happ-rail__search) { flex-direction: column; block-size: auto; padding: 8px; }
-[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__item, .happ-rail__find, .happ-rail__me) { justify-content: center; padding: 0; }
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__item, .happ-rail__find) { justify-content: center; padding: 0; }
 
 /* A phone (640px or narrower): the prototype's bottom tab bar (v7.css phone rules for .v7-rail, .v7-rsearch, .v7-rmid, .v7-ri, .v7-rbot).
    Search and Create as icon buttons, a divider, the destinations as icon-over-label tabs scrolling sideways with an edge fade, and
@@ -74,4 +74,6 @@
 .happ-rail[data-form="phone"] .happ-rail__item { flex-direction: column; justify-content: center; gap: 2px; inline-size: 60px; block-size: 52px; padding: 0 2px; font-size: 11px; line-height: 14px; }
 .happ-rail[data-form="phone"] .happ-rail__item .happ-rail__label { flex: none; max-inline-size: 100%; text-align: center; }
 .happ-rail[data-form="phone"] .happ-rail__you { display: flex; align-items: center; padding: 4px; border-block-start: 0; border-inline-start: 1px solid var(--rail-line); }
-.happ-rail[data-form="phone"] .happ-rail__me { inline-size: 48px; block-size: 100%; justify-content: center; padding: 0; }
+.happ-rail[data-form="phone"] .happ-rail__me { inline-size: 48px; block-size: 100%; }
+
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) .happ-rail__me .hl-user-menu__trigger, .happ-rail[data-form="phone"] .happ-rail__me .hl-user-menu__trigger { justify-content: center; }

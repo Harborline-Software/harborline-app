@@ -10,12 +10,15 @@ const banner = (container: HTMLElement) => container.querySelector<HTMLElement>(
 const tip = async (name: string) => {
   const wrapper = screen.getAllByRole('button', { name })[0].closest('.hl-tooltip__trigger')!
   vi.useFakeTimers()
-  fireEvent.mouseEnter(wrapper)
-  await act(async () => { await vi.advanceTimersByTimeAsync(700) })
-  const content = within(wrapper as HTMLElement).getByRole('tooltip').textContent
-  fireEvent.mouseLeave(wrapper)
-  vi.useRealTimers()
-  return content
+  try {
+    fireEvent.mouseEnter(wrapper)
+    await act(async () => { await vi.advanceTimersByTimeAsync(700) })
+    const content = within(wrapper as HTMLElement).getByRole('tooltip').textContent
+    fireEvent.mouseLeave(wrapper)
+    return content
+  } finally {
+    vi.useRealTimers()
+  }
 }
 // The Banner's controls in document order: each button by its accessible name, and the tenant's name in the trail.
 const controls = (container: HTMLElement) => [...banner(container).querySelectorAll('button, .happ-crumbs__tenant')]
@@ -44,6 +47,13 @@ it('words each tooltip as the prototype does, with its shortcut', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
   expect([await tip('Bottom panel'), await tip('End panel')]).toEqual(['Hide the bottom panel (Ctrl+J)', 'Hide the end panel (Ctrl+Alt+B)'])
   expect(await tip('Navigation')).toBe('Hide the rail')
+})
+
+it('restores real timers when opening a tooltip fails', async () => {
+  await renderApp()
+  fireEvent.click(screen.getByRole('button', { name: 'Navigation' }))
+  await expect(tip('Morgan Ortiz, account and rail')).rejects.toThrow()
+  expect(vi.isFakeTimers()).toBe(false)
 })
 
 it('keeps the pane switches in the prototype order with their pressed state', async () => {

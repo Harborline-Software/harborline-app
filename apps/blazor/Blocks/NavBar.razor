@@ -92,6 +92,7 @@
             await module.InvokeVoidAsync("focusWithin", "[data-panel-add]");
         }
         catch (JSException) { }
+        catch (JSDisconnectedException) { }
     }
 
     [Parameter] public string[]? Bind { get; set; }
