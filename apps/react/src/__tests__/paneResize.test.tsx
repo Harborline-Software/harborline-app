@@ -92,7 +92,7 @@ it('stores a resize, passes it back to the frame and saves it for this browser',
   expect(handle(container, 'end-panel')).toHaveAttribute('aria-valuenow', '480')
 })
 
-it('folds the rail to compact from its handle and unfolds it at 180, keeping the rail shown', async () => {
+it('folds the rail to compact from its handle and unfolds it at 360, keeping the rail shown', async () => {
   const { container } = await renderApp()
   const shell = () => container.querySelector('[data-revision="7"]')!
   fireEvent.keyDown(handle(container, 'rail'), { key: 'Home' })
@@ -101,7 +101,7 @@ it('folds the rail to compact from its handle and unfolds it at 180, keeping the
   expect(JSON.parse(window.localStorage.getItem(KEY)!).railLabels).toBe(false)
   await act(async () => fireEvent.keyDown(handle(container, 'rail'), { key: 'End' }))
   expect(shell()).toHaveAttribute('data-rail-labels', 'true')
-  expect(handle(container, 'rail')).toHaveAttribute('aria-valuenow', '180')
+  expect(handle(container, 'rail')).toHaveAttribute('aria-valuenow', '360')
   expect(JSON.parse(window.localStorage.getItem(KEY)!).railLabels).toBe(true)
 })
 

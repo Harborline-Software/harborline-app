@@ -95,7 +95,7 @@ public sealed class ShellResizeTests : BunitContext
     }
 
     [Fact]
-    public void The_rail_handle_folds_the_rail_to_compact_and_unfolds_it_at_180_keeping_the_rail_shown()
+    public void The_rail_handle_folds_the_rail_to_compact_and_unfolds_it_at_360_keeping_the_rail_shown()
     {
         var shell = RenderShell();
         Handle(shell, "rail").KeyDown(new KeyboardEventArgs { Key = "Home" });
@@ -104,7 +104,7 @@ public sealed class ShellResizeTests : BunitContext
         Assert.False(JsonDocument.Parse(Saved()).RootElement.GetProperty("railLabels").GetBoolean());
         Handle(shell, "rail").KeyDown(new KeyboardEventArgs { Key = "End" });
         Assert.Equal("true", shell.Find("[data-revision='7']").GetAttribute("data-rail-labels"));
-        Assert.Equal("180", Handle(shell, "rail").GetAttribute("aria-valuenow"));
+        Assert.Equal("360", Handle(shell, "rail").GetAttribute("aria-valuenow"));
         Assert.True(JsonDocument.Parse(Saved()).RootElement.GetProperty("railLabels").GetBoolean());
     }
 
