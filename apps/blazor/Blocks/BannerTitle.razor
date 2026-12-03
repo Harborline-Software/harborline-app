@@ -37,19 +37,27 @@ else
     private IJSObjectReference? module;
     private DotNetObjectReference<BannerTitle>? reference;
     private bool disposed;
+    private bool connected;
 
     private Task wiring = Task.CompletedTask;
     protected override Task OnAfterRenderAsync(bool firstRender) => wiring = WireAfterAsync(wiring);
     private async Task WireAfterAsync(Task previous)
     {
         await previous;
-        if (disposed || Model is null || Model.Trail.Count == 0) return;
+        if (disposed) return;
         try
         {
+            if (Model is null || Model.Trail.Count == 0)
+            {
+                if (connected) { await module!.InvokeVoidAsync("disconnect", id); connected = false; }
+                return;
+            }
+            if (connected) return;
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./breadcrumb-navigation.js");
             if (disposed) { await module.DisposeAsync(); module = null; return; }
             reference ??= DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("connect", id, reference);
+            connected = true;
         }
         catch (JSDisconnectedException) { }
     }

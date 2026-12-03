@@ -9,6 +9,19 @@ namespace Harborline.App.Blazor.Tests;
 public sealed class BannerTitleTests : BunitContext
 {
     [Fact]
+    public void The_navigation_bridge_connects_once_and_disconnects_when_the_model_disappears()
+    {
+        var module = JSInterop.SetupModule("./breadcrumb-navigation.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var model = new BannerTitleModel([new("Home")], "H", "MC", "Meridian", default);
+        var banner = Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value, model).AddChildContent<BannerTitle>());
+        banner.Render(p => p.Add(x => x.Value, model with { TenantName = "Updated" }).AddChildContent<BannerTitle>());
+        Assert.Single(module.Invocations.Where(call => call.Identifier == "connect"));
+        banner.Render(p => p.Add(x => x.Value, null!).AddChildContent<BannerTitle>());
+        Assert.Single(module.Invocations.Where(call => call.Identifier == "disconnect"));
+    }
+
+    [Fact]
     public async Task Disposing_during_import_releases_the_late_module_without_connecting()
     {
         var import = new DeferredImport(call => call.Identifier == "import" && Equals(call.Arguments[0], "./breadcrumb-navigation.js"));

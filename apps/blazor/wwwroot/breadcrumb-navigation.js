@@ -5,7 +5,7 @@ export function connect(id, dotnet) {
   const nav = document.getElementById(id)
   if (!nav) return
   const click = event => {
-    const link = event.target.closest('a')
+    const link = event.target?.closest?.('a')
     if (!link || !nav.contains(link) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     dotnet.invokeMethodAsync('Follow', link.getAttribute('href'))
