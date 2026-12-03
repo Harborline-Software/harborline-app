@@ -176,6 +176,7 @@ public sealed class SettingsTests : BunitContext
     {
         var avatar = RenderShell("http://localhost/settings/profile").Find("[data-block-kind='people.profile'] .happ-av");
         Assert.Contains("happ-av--ring", avatar.ClassList);
+        Assert.Contains(".happ-av--ring { box-shadow: 0 0 0 4px", BlockData.SettingsCss, StringComparison.Ordinal);
         Assert.Equal("xl", avatar.GetAttribute("data-size"));
         Assert.NotNull(avatar.QuerySelector(".hl-avatar__presence"));
     }

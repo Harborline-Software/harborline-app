@@ -68,7 +68,7 @@
   .happ-hero { padding: 22px 18px 18px; } .happ-hero__id { flex-direction: column; align-items: flex-start; gap: 16px; }
   .happ-hero .happ-av--ring { --hl-avatar-size: 92px; } .happ-hero__tiles { grid-template-columns: 1fr 1fr; }
 }
-/* The large avatar's ring: the prototype's .v7-hero-av::before halo and its larger presence dot. */
+.happ-av--ring { box-shadow: 0 0 0 4px color-mix(in srgb, var(--sh) 60%, var(--happ-raised)); }
 
 /* form.section and the settings rows */
 .happ-sg { display: flex; flex-direction: column; gap: 8px; }
