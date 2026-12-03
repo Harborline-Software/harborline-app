@@ -179,12 +179,20 @@ public static class BlockData
     /// </summary>
     public static async Task<NavRailAccount> SwitchOrganizationAsync(string organizationId)
     {
-        var mine = Interlocked.Increment(ref switches);
+        int mine;
+        lock (switchGate) mine = ++switches;
         var account = await (client ?? throw new InvalidOperationException("No block data is installed.")).SwitchOrganizationAsync(organizationId);
-        if (mine == Volatile.Read(ref switches)) Account = account;
+        // The check and the install are one step, so a newer switch cannot start or install between them.
+        lock (switchGate)
+        {
+            if (mine == switches) { BeforeInstall?.Invoke(); Account = account; }
+        }
         return account;
     }
+    private static readonly Lock switchGate = new();
     private static int switches;
+    /// <summary>Test seam: runs after a switch passes the latest-switch check and before its account is installed.</summary>
+    internal static Action? BeforeInstall { get; set; }
 
     public static BlockPage CampusTasks { get; private set; } = null!;
     /// <summary>A Campus task's record page: its title and its details, over the Campus tasks' records.</summary>

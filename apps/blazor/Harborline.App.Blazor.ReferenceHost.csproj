@@ -7,6 +7,10 @@
     <PackageReference Include="Harborline.UIAdapters.Blazor" />
   </ItemGroup>
   <ItemGroup>
+    <!-- BlockData.BeforeInstall: the tests' seam for interleaving concurrent organization switches. -->
+    <InternalsVisibleTo Include="Harborline.App.Blazor.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="../../shared/blocks/kinds.json" LogicalName="Harborline.App.Blocks.kinds.json" />
     <!-- The nav.rail block's layout CSS, one file for both hosts; App.razor inlines it (a linked wwwroot file serves empty in development). -->
     <EmbeddedResource Include="../../shared/blocks/nav-rail.css" LogicalName="Harborline.App.Blocks.nav-rail.css" />
