@@ -1,4 +1,5 @@
-import { Card, IconButton } from '@harborline-software/ui-react'
+import { TooltipAnchor } from './TooltipAnchor'
+import { Card, IconButton, Tooltip } from '@harborline-software/ui-react'
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import settings from '../../../../shared/blocks/settings.json'
 import { Avatar, type NavRailAccount, type NavRailOrganization } from './NavRail'
@@ -69,8 +70,8 @@ export function SettingsBar() {
   const model = useContext(SettingsContext)
   if (!model) return <p role="note">banner.settings has no settings source</p>
   return <span className="happ-setbar">
-    {model.section === 'profile' && <><button type="button" className="happ-btn" aria-label="See how others see you" data-tip="See how others see you" disabled>{settingsIcon('user', 14)}<span className="happ-setbar__al">See how others see you</span></button><span className="happ-setbar__div" aria-hidden="true" /></>}
-    <IconButton aria-label="Close settings" aria-keyshortcuts="Escape" data-tip="Close settings (Esc)" variant="ghost" size="sm" className="happ-ib" onClick={model.close}>{settingsIcon('x')}</IconButton>
+    {model.section === 'profile' && <><Tooltip content="See how others see you" side="bottom"><TooltipAnchor><button type="button" className="happ-btn" aria-label="See how others see you" disabled>{settingsIcon('user', 14)}<span className="happ-setbar__al">See how others see you</span></button></TooltipAnchor></Tooltip><span className="happ-setbar__div" aria-hidden="true" /></>}
+    <Tooltip content="Close settings (Esc)" side="bottom"><TooltipAnchor><IconButton aria-label="Close settings" aria-keyshortcuts="Escape" variant="ghost" size="sm" className="happ-ib" onClick={model.close}>{settingsIcon('x')}</IconButton></TooltipAnchor></Tooltip>
   </span>
 }
 

@@ -2,6 +2,7 @@
 @using System.Globalization
 @using Harborline.UIAdapters.Blazor.Components.Buttons
 @using Harborline.UIAdapters.Blazor.Components.Layout
+@using Harborline.UIAdapters.Blazor.Components.Feedback
 @using Microsoft.AspNetCore.Components.Web
 @inject IServiceProvider Services
 
@@ -38,10 +39,12 @@ else if (Part == "bar" && Model is not null)
     <span class="happ-setbar">
         @if (Model.Section == "profile")
         {
-            <button type="button" class="happ-btn" aria-label="See how others see you" data-tip="See how others see you" disabled>@Ic("user", 14)<span class="happ-setbar__al">See how others see you</span></button><span class="happ-setbar__div" aria-hidden="true"></span>
+            <HarborlineTooltip Content="See how others see you" Side="TooltipSide.Bottom"><TooltipAnchor Context="tooltip"><button type="button" class="happ-btn" aria-label="See how others see you" aria-describedby="@(tooltip.Open ? tooltip.ContentId : null)" disabled>@Ic("user", 14)<span class="happ-setbar__al">See how others see you</span></button></TooltipAnchor></HarborlineTooltip><span class="happ-setbar__div" aria-hidden="true"></span>
         }
-        <HarborlineIconButton AccessibleName="Close settings" aria-keyshortcuts="Escape" data-tip="Close settings (Esc)" Class="happ-ib" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
-                              OnClick="@(() => Model.Close.InvokeAsync())" Icon="@Ic("x")" />
+        <HarborlineTooltip Content="Close settings (Esc)" Side="TooltipSide.Bottom"><TooltipAnchor Context="tooltip">
+            <HarborlineIconButton AccessibleName="Close settings" aria-describedby="@(tooltip.Open ? tooltip.ContentId : null)" aria-keyshortcuts="Escape" Class="happ-ib" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
+                                  OnClick="@(() => Model.Close.InvokeAsync())" Icon="@Ic("x")" />
+        </TooltipAnchor></HarborlineTooltip>
     </span>
 }
 else if (Part == "profile" && Model is not null)

@@ -1,4 +1,5 @@
-import { Avatar as PlatformAvatar, IconButton, Separator, type AvatarPresence } from '@harborline-software/ui-react'
+import { TooltipAnchor } from './TooltipAnchor'
+import { Avatar as PlatformAvatar, IconButton, Tooltip, Separator, type AvatarPresence } from '@harborline-software/ui-react'
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { follow } from './BannerTitle'
 import '../../../../shared/blocks/nav-rail.css'
@@ -59,7 +60,7 @@ export function NavRail() {
   // On a phone the rail is the prototype's bottom tab bar: Search and Create, the destinations as tabs, and the account at the end.
   return <nav className="happ-rail" aria-label="Navigation" data-form={rail.phone ? 'phone' : undefined}>
     {!rail.phone && <div className="happ-rail__top">
-      <IconButton aria-label="Navigation" aria-pressed={rail.shown} data-tip="Hide the rail" variant="ghost" size="sm" onClick={() => rail.onShownChange(false)}>{icon(SIDEBAR)}</IconButton>
+      <Tooltip content="Hide the rail" side="right"><TooltipAnchor><IconButton aria-label="Navigation" aria-pressed={rail.shown} variant="ghost" size="sm" onClick={() => rail.onShownChange(false)}>{icon(SIDEBAR)}</IconButton></TooltipAnchor></Tooltip>
       <b className="happ-rail__mark" aria-hidden="true">{organization.mark}</b>
       <span className="happ-rail__tenant">{organization.name}</span>
     </div>}

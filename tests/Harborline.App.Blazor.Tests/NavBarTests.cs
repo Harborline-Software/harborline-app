@@ -33,6 +33,21 @@ public sealed class NavBarTests : BunitContext
         Assert.NotNull(Strip(Tabs()).Find(".hl-tabs [role='tablist'][aria-label='Open tabs']"));
 
     [Fact]
+    public void The_add_control_renders_inside_a_platform_Tooltip() =>
+        Assert.NotNull(Strip(Tabs()).Find(".hl-tooltip__trigger button[aria-label='Open a surface']"));
+
+    [Fact]
+    public async Task The_open_tooltip_describes_the_add_control()
+    {
+        var strip = Strip(Tabs());
+        await strip.Find(".hl-tooltip__trigger > span").FocusInAsync(new FocusEventArgs());
+        strip.WaitForAssertion(() => Assert.NotEmpty(strip.FindAll("[role=tooltip]")), TimeSpan.FromSeconds(2));
+        var tooltip = strip.Find("[role=tooltip]");
+        Assert.Equal("Open a surface", tooltip.TextContent);
+        Assert.Equal(tooltip.Id, Trigger(strip).GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
     public void The_tab_and_panel_emit_the_shared_accessibility_contract()
     {
         var strip = Strip(Tabs() with { Content = builder => builder.AddContent(0, "Panel body") });

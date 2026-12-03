@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 import { NavBar, PanelTabsContext, type PanelTabs } from './NavBar'
 
 // P4: the End panel's "Open a surface" menu closes on Escape from its trigger and on a click outside it, and never stays open
@@ -14,6 +14,24 @@ const strip = (value: PanelTabs) => <PanelTabsContext.Provider value={value}><Na
 it('renders the End panel strip with platform Tabs', () => {
   const { container } = render(strip(tabs()))
   expect(container.querySelector('.hl-tabs [role="tablist"][aria-label="Open tabs"]')).not.toBeNull()
+})
+
+it('renders the add control inside a platform Tooltip', () => {
+  const { container } = render(strip(tabs()))
+  expect(container.querySelector('.hl-tooltip__trigger button[aria-label="Open a surface"]')).not.toBeNull()
+})
+
+it('connects the open tooltip to the add control', async () => {
+  vi.useFakeTimers()
+  try {
+    const { container } = render(strip(tabs()))
+    const button = screen.getByRole('button', { name: 'Open a surface' })
+    fireEvent.focus(button)
+    await act(async () => { await vi.advanceTimersByTimeAsync(700) })
+    const tooltip = container.querySelector<HTMLElement>('[role="tooltip"]')!
+    expect(tooltip.textContent).toBe('Open a surface')
+    expect(button.getAttribute('aria-describedby')).toBe(tooltip.id)
+  } finally { vi.useRealTimers() }
 })
 
 it('emits the shared tab and panel accessibility contract', () => {

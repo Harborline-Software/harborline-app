@@ -1,5 +1,6 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
 @using Harborline.UIAdapters.Blazor.Components.Buttons
+@using Harborline.UIAdapters.Blazor.Components.Feedback
 @using Harborline.UIAdapters.Blazor.Components.Layout
 @using Microsoft.AspNetCore.Components.Web
 
@@ -18,8 +19,8 @@ else
         {
         <div class="happ-rail__top">
             @* The rail switch hides the rail, as the prototype's rail-toggle does; the Banner then carries it (NavBar's banner.lead). *@
-            <HarborlineIconButton AccessibleName="Navigation" aria-pressed="@(Rail.Shown ? "true" : "false")" data-tip="Hide the rail" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
-                                  OnClick="@(() => Rail.ShownChanged.InvokeAsync(false))" Icon="@Icon(Sidebar)" />
+            <HarborlineTooltip Content="Hide the rail" Side="TooltipSide.Right"><TooltipAnchor Context="tooltip"><HarborlineIconButton AccessibleName="Navigation" aria-describedby="@(tooltip.Open ? tooltip.ContentId : null)" aria-pressed="@(Rail.Shown ? "true" : "false")" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
+                                  OnClick="@(() => Rail.ShownChanged.InvokeAsync(false))" Icon="@Icon(Sidebar)" /></TooltipAnchor></HarborlineTooltip>
             <b class="happ-rail__mark" aria-hidden="true">@Organization.Mark</b>
             <span class="happ-rail__tenant">@Organization.Name</span>
         </div>

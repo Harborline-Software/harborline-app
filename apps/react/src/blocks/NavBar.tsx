@@ -1,4 +1,5 @@
-import { IconButton, Tabs as PlatformTabs } from '@harborline-software/ui-react'
+import { TooltipAnchor } from './TooltipAnchor'
+import { IconButton, Tooltip, Tabs as PlatformTabs } from '@harborline-software/ui-react'
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
 import { Account, NavRailContext, useMenu } from './NavRail'
 import { SettingsBar } from './Settings'
@@ -12,8 +13,7 @@ import '../../../../shared/blocks/nav-bar.css'
 //   panel.tabs    the End panel's tab strip: add, one tab per open panel, and the panel's close
 //   panel.back    on a phone, a push sheet's Back row naming the page it goes back to
 //   banner.settings  while Settings is open: See how others see you and Close settings
-// Tooltips are the prototype's data-tip bubbles, drawn by shared/blocks/nav-bar.css: the platform Tooltip's content collapses to
-// its trigger's width and restyles the button it wraps (see the T-1311 report). apps/blazor/Blocks/NavBar.razor draws the same.
+// The platform Tooltip supplies the prototype's control hints. apps/blazor/Blocks/NavBar.razor draws the same.
 export type BannerPane = 'end-sidebar' | 'bottom-panel' | 'end-panel'
 /** The pane switches' source; phone drops the Bottom panel switch, as the prototype does at 640px and below. */
 export interface BannerPanes { readonly open: Readonly<Record<BannerPane, boolean>>; readonly phone?: boolean; onToggle(pane: BannerPane): void }
@@ -48,7 +48,8 @@ const PANES: readonly (readonly [BannerPane, string, (on: boolean) => string, st
 ]
 
 const IB = ({ label, tip, children, ...rest }: { readonly label: string; readonly tip?: string; readonly children: ReactNode } & Omit<ComponentProps<typeof IconButton>, 'aria-label' | 'children'>) =>
-  <IconButton aria-label={label} data-tip={tip} variant="ghost" size="sm" className="happ-ib" {...rest}>{children}</IconButton>
+  tip ? <Tooltip content={tip} side="bottom"><TooltipAnchor><IconButton aria-label={label} variant="ghost" size="sm" className="happ-ib" {...rest}>{children}</IconButton></TooltipAnchor></Tooltip>
+    : <IconButton aria-label={label} variant="ghost" size="sm" className="happ-ib" {...rest}>{children}</IconButton>
 
 export function NavBar({ bind }: { readonly bind?: readonly string[] }) {
   switch (bind?.join('.')) {
