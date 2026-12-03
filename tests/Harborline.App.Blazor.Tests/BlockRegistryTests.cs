@@ -89,7 +89,7 @@ public sealed class BlockRegistryTests : BunitContext
         shell.Find("[data-pane=navigation] a[href='/tasks']").Click();
         Assert.Equal(new[] { "page.header", "layout.views" }, shell.FindAll("main .happ-page > [data-block-kind]").Select(x => x.GetAttribute("data-block-kind")));
         Assert.NotNull(shell.Find("[data-block-view=list] > [data-block-kind='layout.list']"));
-        shell.Find("[data-block-id=places]").MarkupMatches("""<div data-block-id="places" data-block-kind="layout.list"><div class="hl-card" style="" data-hl-variant="outlined" data-hl-padding="md" data-hl-orientation="vertical" data-hl-separators="false"><h2 class="hl-card__title" style="">By place</h2><div class="hl-card__content" style="" data-hl-flex="false" data-hl-padding="md"><p><a href="/tasks/place/loc/North%20Campus">North Campus | 4</a></p><p><a href="/tasks/place/loc/South%20Campus">South Campus | 1</a></p></div></div></div>""");
+        shell.Find("[data-block-id=places]").MarkupMatches("""<div data-block-id="places" data-block-kind="layout.list"><div class="hl-card" data-hl-variant="outlined" data-hl-padding="md" data-hl-orientation="vertical" data-hl-separators="false"><h2 class="hl-card__title">By place</h2><div class="hl-card__content" data-hl-flex="false" data-hl-padding="md"><p><a href="/tasks/place/loc/North%20Campus">North Campus | 4</a></p><p><a href="/tasks/place/loc/South%20Campus">South Campus | 1</a></p></div></div></div>""");
         Assert.Equal("Tasks", shell.Find("[data-pane=navigation] a[aria-current=page]").TextContent);
     }
 }
