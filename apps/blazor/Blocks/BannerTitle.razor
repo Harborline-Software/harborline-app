@@ -38,6 +38,15 @@ else
     private DotNetObjectReference<BannerTitle>? reference;
     private bool disposed;
     private bool connected;
+    private bool hasBreadcrumb;
+    private int breadcrumbGeneration;
+    private int connectedGeneration;
+
+    protected override void OnParametersSet()
+    {
+        var present = Model is not null;
+        if (present != hasBreadcrumb) { hasBreadcrumb = present; breadcrumbGeneration++; }
+    }
 
     private Task wiring = Task.CompletedTask;
     protected override Task OnAfterRenderAsync(bool firstRender) => wiring = WireAfterAsync(wiring);
@@ -52,12 +61,14 @@ else
                 if (connected) { await module!.InvokeVoidAsync("disconnect", Selector); connected = false; }
                 return;
             }
-            if (connected) return;
+            if (connected && connectedGeneration == breadcrumbGeneration) return;
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./breadcrumb-navigation.js");
             if (disposed) { await module.DisposeAsync(); module = null; return; }
             reference ??= DotNetObjectReference.Create(this);
+            var generation = breadcrumbGeneration;
             await module.InvokeVoidAsync("connect", Selector, reference);
             connected = true;
+            connectedGeneration = generation;
         }
         catch (JSDisconnectedException) { }
     }

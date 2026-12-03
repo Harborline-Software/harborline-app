@@ -38,6 +38,26 @@ public sealed class BannerTitleTests : BunitContext
     }
 
     [Fact]
+    public async Task Replacing_the_breadcrumb_during_connect_rebinds_the_navigation_bridge()
+    {
+        var module = JSInterop.SetupModule("./breadcrumb-navigation.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var rebound = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var connect = module.SetupVoid("connect", _ => { if (Interlocked.Increment(ref calls) == 2) rebound.TrySetResult(); return true; });
+        var model = new BannerTitleModel([new("Home")], "H", "MC", "Meridian", default);
+        var banner = Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value, model).AddChildContent<BannerTitle>());
+        var original = banner.Find("[data-banner-title]");
+        banner.Render(p => p.Add(x => x.Value, null!).AddChildContent<BannerTitle>());
+        banner.Render(p => p.Add(x => x.Value, model).AddChildContent<BannerTitle>());
+        Assert.NotSame(original, banner.Find("[data-banner-title]"));
+        Assert.Single(module.Invocations, call => call.Identifier == "connect");
+        connect.SetVoidResult();
+        await rebound.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal("[data-banner-title]", module.Invocations.Last(call => call.Identifier == "connect").Arguments[0]);
+    }
+
+    [Fact]
     public async Task Disposing_during_import_releases_the_late_module_without_connecting()
     {
         var import = new DeferredImport(call => call.Identifier == "import" && Equals(call.Arguments[0], "./breadcrumb-navigation.js"));
