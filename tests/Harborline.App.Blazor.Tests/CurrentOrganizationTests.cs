@@ -74,6 +74,17 @@ public sealed class CurrentOrganizationTests : BunitContext
     }
 
     [Fact]
+    public async Task A_switch_the_API_never_answers_keeps_the_organization_and_says_why()
+    {
+        using var install = new FixtureApi { Hangs = true, Timeout = TimeSpan.FromMilliseconds(50) }.Install();
+        var shell = RenderShell();
+        await ChooseAsync(shell, "Lakeside Property Trust");
+        Assert.Equal("Meridian Campus Group", Tenant(shell));
+        Assert.StartsWith("The organization was not switched: PUT /api/local-node/account/current-organization failed: The request was canceled due to the configured HttpClient.Timeout",
+            shell.Find("section[role='alert']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_late_answer_to_an_earlier_switch_does_not_undo_the_later_one()
     {
         var held = new TaskCompletionSource<HttpStatusCode?>();

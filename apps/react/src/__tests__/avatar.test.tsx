@@ -147,3 +147,12 @@ it('draws no alert when an earlier switch fails after a later one', async () => 
   expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
   expect(screen.queryByText(/^The organization was not switched/)).toBeNull()
 })
+
+it('keeps the organization and says why when the API never answers the switch', async () => {
+  await installFixtureBlockData({ hangs: true, timeout: 50 })
+  const { container } = await renderApp()
+  choose(container, 'Lakeside Property Trust')
+  expect(await screen.findByText(/^The organization was not switched/)).toHaveTextContent(
+    'The organization was not switched: PUT /api/local-node/account/current-organization failed: The operation was aborted due to timeout.')
+  expect(tenant(container)).toHaveTextContent('Meridian Campus Group')
+})

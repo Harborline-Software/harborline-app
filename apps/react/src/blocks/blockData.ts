@@ -15,10 +15,12 @@ export type PageId = typeof PAGE_IDS[number]
 export interface BlockData { readonly pages: Readonly<Record<PageId, BlockPage>>; readonly settings: SettingsCatalogue; readonly account: Account }
 export interface MockDataClient { read(): Promise<BlockData>; switchOrganization(organizationId: string): Promise<Account> }
 
-export function createMockDataClient(baseUrl: string, fetcher: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> = fetch): MockDataClient {
+// timeoutMs: how long a request may take before it fails, by default HttpClient's 100 seconds, as the Blazor lane's client waits.
+export function createMockDataClient(baseUrl: string, fetcher: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> = fetch,
+  timeoutMs = 100_000): MockDataClient {
   const send = async <T>(path: string, init?: RequestInit): Promise<T> => {
     const name = `${init?.method ?? 'GET'} /api/local-node/${path}`
-    const response = await fetcher(`${baseUrl}/api/local-node/${path}`, init).catch((error: unknown) => {
+    const response = await fetcher(`${baseUrl}/api/local-node/${path}`, { ...init, signal: AbortSignal.timeout(timeoutMs) }).catch((error: unknown) => {
       throw new Error(`${name} failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
     })
     if (!response.ok) throw new Error(`${name} answered ${response.status}`)

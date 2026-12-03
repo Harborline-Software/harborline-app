@@ -2,7 +2,8 @@
 // tests/fixtures/blocks: pages/<id>.json, the settings catalogue as pages/settings.json, and account.json. The account answers with the
 // first organization current, as the node does for a fresh session; a switch answers with the one it set (sets: another one, whatever
 // was asked), or with switchStatus, or never arrives (unreachable). holdFirst holds the first switch's answer until it settles: undefined
-// answers as usual, a status answers with that failure. Every request is recorded. Mirrors FixtureApi in the Blazor lane's tests.
+// answers as usual, a status answers with that failure. hangs: a switch never answers (until its signal aborts). timeout: the installed
+// client's timeout. Every request is recorded. Mirrors FixtureApi in the Blazor lane's tests.
 // Stryker disable next-line all: Vite resolves import.meta.glob's pattern at build time, so a mutated argument does not parse.
 const files = import.meta.glob<{ readonly default: unknown }>('../../../tests/fixtures/blocks/**/*.json', { eager: true })
 const fixture = (name: string) => files[`../../../tests/fixtures/blocks/${name}.json`]?.default
@@ -12,6 +13,7 @@ export const fixtureRequests: FixtureRequest[] = []
 
 export interface FixtureOptions {
   readonly sets?: string; readonly switchStatus?: number; readonly unreachable?: boolean; readonly holdFirst?: Promise<number | undefined>
+  readonly hangs?: boolean; readonly timeout?: number
 }
 
 export const fixtureFetch = fixtureApi()
@@ -33,6 +35,10 @@ async function fixtureResponse(options: FixtureOptions, input: RequestInfo | URL
   if (method === 'GET' && path === 'account') return Response.json({ ...account, currentOrganizationId: account.organizations[0].id })
   if (method === 'PUT' && path === 'account/current-organization') {
     if (options.unreachable) throw new TypeError('Failed to fetch')
+    if (options.hangs) {
+      const signal = init?.signal
+      await new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason as Error)))
+    }
     if (options.holdFirst && first()) {
       const held = await options.holdFirst
       if (held) return Response.json({ code: 'mock-data.unavailable' }, { status: held })
@@ -50,6 +56,6 @@ async function fixtureResponse(options: FixtureOptions, input: RequestInfo | URL
 /** Installs the fixtures through the production client into the blockData module now loaded (a fresh one after vi.resetModules). */
 export async function installFixtureBlockData(options: FixtureOptions = {}) {
   const { createMockDataClient, installBlockData } = await import('./blocks/blockData')
-  const client = createMockDataClient('', fixtureApi(options))
+  const client = createMockDataClient('', fixtureApi(options), options.timeout)
   installBlockData(await client.read(), client)
 }

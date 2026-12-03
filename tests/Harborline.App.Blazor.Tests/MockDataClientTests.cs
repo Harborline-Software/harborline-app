@@ -64,6 +64,21 @@ public sealed class MockDataClientTests
         Assert.Equal("PUT /api/local-node/account/current-organization failed: No connection could be made", error.Message);
     }
 
+    [Fact]
+    public async Task Names_the_request_when_the_API_does_not_answer_in_time()
+    {
+        var client = new FixtureApi { Hangs = true, Timeout = TimeSpan.FromMilliseconds(50) }.Client();
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() => client.SwitchOrganizationAsync("lakeside"));
+        Assert.StartsWith("PUT /api/local-node/account/current-organization failed: The request was canceled due to the configured HttpClient.Timeout", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_cancelled_request_stays_a_cancellation()
+    {
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new FixtureApi { Hangs = true }.Client().SwitchOrganizationAsync("lakeside", cancel.Token));
+    }
+
     private sealed class MissingEndSidebar : DelegatingHandler
     {
         public MissingEndSidebar() : base(new FixtureApi()) { }

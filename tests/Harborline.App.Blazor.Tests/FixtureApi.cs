@@ -13,7 +13,8 @@ namespace Harborline.App.Blazor.Tests;
 /// tests/fixtures/blocks: pages/&lt;id&gt;.json, the settings catalogue as pages/settings.json, and account.json. The account answers
 /// with the first organization current, as the node does for a fresh session; a switch answers with the one it set (Sets: another one,
 /// whatever was asked), or with SwitchStatus, or never arrives (Unreachable). HoldFirst holds the first switch's answer until the test
-/// sets it: null answers as usual, a status answers with that failure. Every request is recorded. Mirrors
+/// sets it: null answers as usual, a status answers with that failure. Hangs: a switch never answers. Timeout: the client's timeout. Every
+/// request is recorded. Mirrors
 /// apps/react/src/test-fixture-api.ts.
 /// </summary>
 public sealed class FixtureApi : HttpMessageHandler
@@ -24,13 +25,20 @@ public sealed class FixtureApi : HttpMessageHandler
     public HttpStatusCode? SwitchStatus { get; init; }
     public bool Unreachable { get; init; }
     public TaskCompletionSource<HttpStatusCode?>? HoldFirst { get; init; }
+    public bool Hangs { get; init; }
+    public TimeSpan? Timeout { get; init; }
     private int switches;
 
     /// <summary>The client the tests' BlockData is installed from; its API records what the shell sends.</summary>
     public static FixtureApi Shared { get; } = new();
 
     /// <summary>The production client over this API.</summary>
-    public HttpMockDataClient Client() => new(new HttpClient(this, disposeHandler: false) { BaseAddress = new Uri("http://node.test/") });
+    public HttpMockDataClient Client()
+    {
+        var http = new HttpClient(this, disposeHandler: false) { BaseAddress = new Uri("http://node.test/") };
+        if (Timeout is { } timeout) http.Timeout = timeout;
+        return new(http);
+    }
 
     // The shell's pages, settings catalogue and account come from the API mock node; the tests install them from the fixtures through
     // the production client before any test runs.
@@ -71,6 +79,7 @@ public sealed class FixtureApi : HttpMessageHandler
         if (request.Method == HttpMethod.Put && path == "account/current-organization")
         {
             if (Unreachable) throw new HttpRequestException("No connection could be made");
+            if (Hangs) await Task.Delay(System.Threading.Timeout.Infinite, cancellationToken);
             if (HoldFirst is not null && Interlocked.Increment(ref switches) == 1 && await HoldFirst.Task is { } held)
                 return Json(held, new JsonObject { ["code"] = "mock-data.unavailable" });
             if (SwitchStatus is { } status) return Json(status, new JsonObject { ["code"] = "mock-data.unavailable" });

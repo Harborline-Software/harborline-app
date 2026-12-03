@@ -118,6 +118,8 @@ public sealed class HttpMockDataClient(HttpClient http) : IMockDataClient
         HttpResponseMessage response;
         try { response = await http.SendAsync(request, cancellationToken); }
         catch (HttpRequestException error) { throw new HttpRequestException($"{name} failed: {error.Message}", error); }
+        // HttpClient's timeout surfaces as a cancellation; only a cancellation the caller asked for (a disposed circuit) stays one.
+        catch (TaskCanceledException error) when (!cancellationToken.IsCancellationRequested) { throw new HttpRequestException($"{name} failed: {error.Message}", error); }
         using (response)
         {
             if (!response.IsSuccessStatusCode)

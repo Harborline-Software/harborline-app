@@ -51,3 +51,8 @@ it('names the request when the API cannot be reached', async () => {
   await expect(createMockDataClient('', fixtureApi({ unreachable: true })).switchOrganization('lakeside'))
     .rejects.toThrow('PUT /api/local-node/account/current-organization failed: Failed to fetch')
 })
+
+it('names the request when the API does not answer in time', async () => {
+  await expect(createMockDataClient('', fixtureApi({ hangs: true }), 50).switchOrganization('lakeside'))
+    .rejects.toThrow('PUT /api/local-node/account/current-organization failed: The operation was aborted due to timeout')
+})
