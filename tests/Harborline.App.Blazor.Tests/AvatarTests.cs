@@ -20,6 +20,10 @@ public sealed class AvatarTests : BunitContext
     private const string Photo = "/avatars/faces/photo-1611432579699-484f7990b127.webp";
 
     [Fact]
+    public void The_rail_avatar_renders_through_the_platform_component() =>
+        Assert.NotNull(RenderShell().Find("[data-pane='navigation'] .happ-rail__me .hl-avatar"));
+
+    [Fact]
     public void The_photo_and_presence_come_from_the_account_fixture() =>
         Assert.Equal([("meridian", Photo, "online"), ("lakeside", null, "away")],
             BlockData.Account.Organizations.Select(org => (org.Id, org.Photo, org.Presence)));
