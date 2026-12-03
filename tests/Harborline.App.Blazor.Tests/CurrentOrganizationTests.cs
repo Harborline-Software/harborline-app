@@ -122,6 +122,95 @@ public sealed class CurrentOrganizationTests : BunitContext
         Assert.Equal("meridian", BlockData.Account.CurrentOrganizationId);
     }
 
+    [Fact]
+    public async Task A_switch_the_API_answers_with_no_body_keeps_the_organization_and_names_the_request()
+    {
+        using var install = new FixtureApi { Answers = "null" }.Install();
+        var shell = RenderShell();
+        await ChooseAsync(shell, "Lakeside Property Trust");
+        Assert.Equal("Meridian Campus Group", Tenant(shell));
+        Assert.Equal("The organization was not switched: PUT /api/local-node/account/current-organization answered no body.",
+            shell.Find("section[role='alert']").TextContent);
+    }
+
+    [Fact]
+    public async Task A_switch_keeps_the_account_the_API_answered_with()
+    {
+        var account = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(FixturesRoot(), "account.json")))!.AsObject();
+        account["name"] = "Morgan Ortiz-Lee";
+        account["currentOrganizationId"] = "lakeside";
+        using var install = new FixtureApi { Answers = account.ToJsonString() }.Install();
+        var shell = RenderShell();
+        await ChooseAsync(shell, "Lakeside Property Trust");
+        Assert.Equal("Lakeside Property Trust", Tenant(shell));
+        Assert.Contains("Morgan Ortiz-Lee", shell.Find("[data-pane='navigation'] .happ-rail__me").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Morgan Ortiz-Lee", BlockData.Account.Name);
+    }
+
+    // The API always names the current organization (a fresh session gets the first); an account that names none opens in its first, as
+    // apps/react/src/blocks/blockData.ts's currentOf does: the same rail as when the account names its first organization.
+    [Fact]
+    public void An_account_that_names_no_current_organization_opens_in_its_first()
+    {
+        string[] RailWith(string? current)
+        {
+            using var install = new FixtureApi().Install(data => data with { Account = data.Account with
+            {
+                CurrentOrganizationId = current,
+                Organizations = data.Account.Organizations.Select(org => org.Id == "meridian" ? org with { Workspaces = ["portfolio"] } : org).ToArray(),
+            } });
+            using var context = new BunitContext();
+            context.Services.AddHarborlineUiAdapters();
+            context.Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
+            context.Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
+            context.JSInterop.Mode = JSRuntimeMode.Loose;
+            context.JSInterop.SetupViewport(1400);
+            return context.Render<Shell>().FindAll("[data-pane='navigation'] a").Select(link => link.GetAttribute("href") ?? "").ToArray();
+        }
+        Assert.Equal(RailWith("meridian"), RailWith(null));
+    }
+
+    [Fact]
+    public async Task A_later_switch_cancels_the_earlier_switch_request()
+    {
+        var held = new TaskCompletionSource<HttpStatusCode?>();
+        var api = new FixtureApi { HoldFirst = held };
+        using var install = api.Install();
+        var shell = RenderShell();
+        api.Requests.Clear();
+        var first = ChooseAsync(shell, "Lakeside Property Trust");
+        await ChooseAsync(shell, "Meridian Campus Group");
+        held.SetResult(null);
+        await first;
+        Assert.Equal([true, false], api.Requests.Select(request => request.Cancellation.IsCancellationRequested));
+        Assert.Equal("Meridian Campus Group", Tenant(shell));
+        Assert.Empty(shell.FindAll("section[role='alert']"));
+    }
+
+    [Fact]
+    public async Task Disposing_the_shell_cancels_a_pending_switch_and_it_navigates_nowhere()
+    {
+        var api = new FixtureApi { Hangs = true };
+        using var install = api.Install();
+        var shell = RenderShell();
+        var navigation = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
+        var before = navigation.Uri;
+        api.Requests.Clear();
+        var pending = ChooseAsync(shell, "Lakeside Property Trust");
+        await shell.Instance.DisposeAsync();
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(Assert.Single(api.Requests).Cancellation.IsCancellationRequested);
+        Assert.Equal(before, navigation.Uri);
+        Assert.Equal("meridian", BlockData.Account.CurrentOrganizationId);
+    }
+
+    private static string FixturesRoot()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Harborline.App.slnx"))) root = root.Parent;
+        return Path.Combine(root!.FullName, "tests", "fixtures", "blocks");
+    }
+
     /// <summary>
     /// When the earlier switch (Lakeside) has passed the latest-switch check, a newer switch (Meridian) from another circuit starts and
     /// gets up to 300 ms to install before the earlier one does. Unguarded, it installs first and the earlier one overwrites it.

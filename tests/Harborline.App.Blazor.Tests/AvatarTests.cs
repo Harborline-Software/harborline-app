@@ -77,7 +77,7 @@ public sealed class AvatarTests : BunitContext
         Assert.Equal([
             new FixtureApi.Request("PUT", "http://node.test/api/local-node/account/current-organization", """{"organizationId":"lakeside"}"""),
             new FixtureApi.Request("PUT", "http://node.test/api/local-node/account/current-organization", """{"organizationId":"meridian"}"""),
-        ], api.Requests.Where(request => request.Method == "PUT"));
+        ], api.Requests.Where(request => request.Method == "PUT").Select(request => request with { Cancellation = default }));
     }
 
     private static void Choose(IRenderedComponent<Shell> shell, string organization)

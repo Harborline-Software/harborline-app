@@ -154,11 +154,11 @@ public sealed class OrganizationSwitcher(IMockDataClient client, IAccountInstall
     private readonly Lock gate = new();
     private int switches;
 
-    public async Task<NavRailAccount> SwitchAsync(string organizationId)
+    public async Task<NavRailAccount> SwitchAsync(string organizationId, CancellationToken cancellationToken = default)
     {
         int mine;
         lock (gate) mine = ++switches;
-        var account = await client.SwitchOrganizationAsync(organizationId);
+        var account = await client.SwitchOrganizationAsync(organizationId, cancellationToken);
         lock (gate)
         {
             if (mine == switches)
@@ -217,8 +217,8 @@ public static class BlockData
     internal static void InstallAccount(NavRailAccount account) => Account = account;
 
     /// <summary>Makes an organization current through the API (OrganizationSwitcher); answers with the account it set.</summary>
-    public static Task<NavRailAccount> SwitchOrganizationAsync(string organizationId) =>
-        (switcher ?? throw new InvalidOperationException("No block data is installed.")).SwitchAsync(organizationId);
+    public static Task<NavRailAccount> SwitchOrganizationAsync(string organizationId, CancellationToken cancellationToken = default) =>
+        (switcher ?? throw new InvalidOperationException("No block data is installed.")).SwitchAsync(organizationId, cancellationToken);
 
     public static BlockPage CampusTasks { get; private set; } = null!;
     /// <summary>A Campus task's record page: its title and its details, over the Campus tasks' records.</summary>
