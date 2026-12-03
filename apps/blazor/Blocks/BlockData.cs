@@ -191,8 +191,11 @@ public static class BlockData
     }
     private static readonly Lock switchGate = new();
     private static int switches;
-    /// <summary>Test seam: runs after a switch passes the latest-switch check and before its account is installed.</summary>
-    internal static Action? BeforeInstall { get; set; }
+    /// <summary>
+    /// Runs after a switch passes the latest-switch check and before its account is installed, under the same lock. Null in the host; a
+    /// test sets it to interleave concurrent switches.
+    /// </summary>
+    public static Action? BeforeInstall { get; set; }
 
     public static BlockPage CampusTasks { get; private set; } = null!;
     /// <summary>A Campus task's record page: its title and its details, over the Campus tasks' records.</summary>
