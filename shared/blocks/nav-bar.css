@@ -34,21 +34,18 @@
 .happ-topme svg { inline-size: 16px; block-size: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 
 /* panel.tabs: the prototype's .hx-tabstrip with .v7-strip, its .hx-tab tabs and .v7-pclose. */
-.happ-strip { display: flex; align-items: center; gap: 2px; flex: none; padding: 6px 6px 0; border-block-end: 1px solid var(--hl-border, #e3e6ec); background: var(--hl-background, #f4f5f7); min-inline-size: 0; }
+.happ-strip .hl-tabs__strip { display: flex; align-items: center; gap: 2px; flex: none; padding: 6px 6px 0; border-block-end: 1px solid var(--hl-border, #e3e6ec); background: var(--hl-background, #f4f5f7); min-inline-size: 0; }
 .happ-strip__add { position: relative; display: inline-flex; align-items: center; padding: 0 2px; }
 .happ-strip__menu { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 0; z-index: 50; display: flex; flex-direction: column; min-inline-size: 200px; padding: 6px; border: 1px solid var(--hl-border, #e3e6ec); border-radius: 12px; background: var(--hl-surface, #fff); box-shadow: 0 12px 32px rgba(0, 0, 0, .14); }
 .happ-strip__menu button { display: flex; align-items: center; gap: 10px; min-block-size: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--hl-foreground, #1d2330); font: inherit; text-align: start; cursor: pointer; }
 .happ-strip__menu button:hover { background: var(--happ-hover); }
-.happ-tabs { display: flex; flex: 1; gap: 2px; min-inline-size: 0; overflow-x: auto; scrollbar-width: thin; }
-.happ-tab { display: flex; align-items: center; flex: 0 0 auto; min-inline-size: 112px; max-inline-size: 168px; block-size: 34px; border-radius: 8px 8px 0 0; color: var(--hl-muted-foreground, #5b6577); }
-.happ-tab.is-on { background: var(--hl-surface, #fff); color: var(--hl-foreground, #1d2330); box-shadow: 0 0 0 1px var(--hl-border, #e3e6ec); }
-.happ-tab__btn { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 6px; block-size: 100%; padding: 0 4px 0 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
-.happ-tab__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.happ-tab__x { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 24px; block-size: 24px; margin-inline-end: 4px; border: 0; border-radius: 6px; background: none; color: var(--hl-muted-foreground, #5b6577); cursor: pointer; }
-.happ-tab__x:hover { background: var(--happ-hover); }
 .hl-icon-button.happ-strip__close { margin: 0 4px 4px; }
+.hl-tabs.happ-strip { display: flex; flex-direction: column; flex: 1; min-block-size: 0; }
+[data-pane="end-panel"] [data-block-kind="nav.bar"]:has(> .hl-tabs) { display: flex; flex: 1; min-block-size: 0; }
+.happ-strip .hl-tabs__list { flex: 1; min-inline-size: 0; }
+.happ-strip .hl-tabs__panel { flex: 1; min-block-size: 0; overflow: auto; }
 /* The open panel's body under the strip. */
-[data-pane="end-panel"] > [data-panel-id] { flex: 1; min-block-size: 0; overflow: auto; padding: 12px 16px; }
+[data-pane="end-panel"] [data-panel-id] { flex: 1; min-block-size: 0; overflow: auto; padding: 12px 16px; }
 
 /* A pane the app has nothing for yet: its surfaces block (nav.shortcuts, pane.surfaces) draws the platform empty state, centred in
    the pane; the block's element lays out as the pane's own child. */

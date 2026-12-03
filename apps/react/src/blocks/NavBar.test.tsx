@@ -10,6 +10,20 @@ const tabs = (overrides: Partial<PanelTabs> = {}): PanelTabs => ({
   tabs: [pilot], current: 'pilot', addable: [inspector], onSelect: () => {}, onAdd: () => {}, onClose: () => {}, onClosePanel: () => {}, ...overrides,
 })
 const strip = (value: PanelTabs) => <PanelTabsContext.Provider value={value}><NavBar bind={['query', 'panel.tabs']} /></PanelTabsContext.Provider>
+
+it('renders the End panel strip with platform Tabs', () => {
+  const { container } = render(strip(tabs()))
+  expect(container.querySelector('.hl-tabs [role="tablist"][aria-label="Open tabs"]')).not.toBeNull()
+})
+
+it('emits the shared tab and panel accessibility contract', () => {
+  const { container } = render(strip({ ...tabs(), content: <span>Panel body</span> }))
+  const tab = container.querySelector<HTMLElement>('[role="tab"]')!
+  const panel = container.querySelector<HTMLElement>('[role="tabpanel"]')!
+  expect([tab.textContent, tab.getAttribute('aria-selected'), panel.textContent]).toEqual(['Pilot', 'true', 'Panel body'])
+  expect(tab.getAttribute('aria-controls')).toBe(panel.id)
+  expect(panel.getAttribute('aria-labelledby')).toBe(tab.id)
+})
 const trigger = () => screen.getByRole('button', { name: 'Open a surface' })
 
 it('closes the add menu with Escape while focus is on its trigger', () => {

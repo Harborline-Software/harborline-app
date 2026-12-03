@@ -1,4 +1,4 @@
-import { IconButton } from '@harborline-software/ui-react'
+import { IconButton, Tabs as PlatformTabs } from '@harborline-software/ui-react'
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
 import { Account, NavRailContext, useMenu } from './NavRail'
 import { SettingsBar } from './Settings'
@@ -21,7 +21,7 @@ export const BannerPanesContext = createContext<BannerPanes | null>(null)
 
 export interface PanelTab { readonly id: string; readonly label: string; readonly icon: string }
 export interface PanelTabs {
-  readonly tabs: readonly PanelTab[]; readonly current: string | null; readonly addable: readonly PanelTab[]
+  readonly content?: ReactNode; readonly tabs: readonly PanelTab[]; readonly current: string | null; readonly addable: readonly PanelTab[]
   onSelect(id: string): void; onAdd(id: string): void; onClose(id: string): void; onClosePanel(): void
 }
 export const PanelTabsContext = createContext<PanelTabs | null>(null)
@@ -98,20 +98,16 @@ function Tabs() {
   // Nothing left to add closes the menu, whose trigger is then disabled; it stays closed when something returns.
   if (adding && model?.addable.length === 0) setAdding(false)
   if (!model) return <p role="note">panel.tabs has no panel source</p>
-  return <div className="happ-strip">
-    <span className="happ-strip__add" onKeyDown={onKeyDown}>
+  return <PlatformTabs className="happ-strip" label="Open tabs" items={model.tabs.map(tab => ({ id: tab.id, label: tab.label, icon: ic(tab.icon, 14), closable: true }))}
+    value={model.current ?? undefined} onValueChange={model.onSelect} onClose={model.onClose}
+    leading={<span className="happ-strip__add" onKeyDown={onKeyDown}>
       <IB ref={trigger} label="Open a surface" tip="Open a surface" aria-haspopup="menu" aria-expanded={adding} disabled={model.addable.length === 0} onClick={() => setAdding(!adding)}>{ic('plus')}</IB>
       {scrim}
       {adding && <div className="happ-strip__menu" role="menu" aria-label="Open a surface">
         {model.addable.map(tab => <button key={tab.id} type="button" role="menuitem" onClick={() => { setAdding(false); model.onAdd(tab.id) }}>{ic(tab.icon)}<span>{tab.label}</span></button>)}
       </div>}
-    </span>
-    <div className="happ-tabs" role="tablist" aria-label="Open tabs">
-      {model.tabs.map(tab => <div key={tab.id} className={`happ-tab${tab.id === model.current ? ' is-on' : ''}`}>
-        <button type="button" className="happ-tab__btn" role="tab" aria-selected={tab.id === model.current} onClick={() => model.onSelect(tab.id)}>{ic(tab.icon, 14)}<span className="happ-tab__label">{tab.label}</span></button>
-        <button type="button" className="happ-tab__x" aria-label={`Close ${tab.label}`} onClick={() => model.onClose(tab.id)}>{ic('x', 12)}</button>
-      </div>)}
-    </div>
-    <IB label="Close the end panel" className="happ-ib happ-strip__close" onClick={model.onClosePanel}>{ic('x', 14)}</IB>
-  </div>
+    </span>}
+    trailing={<IB label="Close the end panel" className="happ-ib happ-strip__close" onClick={model.onClosePanel}>{ic('x', 14)}</IB>}>
+    {model.content}
+  </PlatformTabs>
 }

@@ -100,8 +100,8 @@ it('heads the End panel with a tab strip: add, one tab per open panel with its Ã
   fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
   const panel = () => container.querySelector<HTMLElement>('[data-pane="end-panel"]')!
   const tabs = () => within(panel()).getAllByRole('tab').map(tab => [tab.textContent, tab.getAttribute('aria-selected')])
-  expect([...panel().querySelectorAll('[data-block-kind="nav.bar"] .happ-strip > *')].map(node => node.getAttribute('aria-label') ?? node.className))
-    .toEqual(['happ-strip__add', 'Open tabs', 'Close the end panel'])
+  expect([...panel().querySelectorAll('[data-block-kind="nav.bar"] .hl-tabs__strip > *')].map(node => node.getAttribute('aria-label') ?? node.className))
+    .toEqual(['hl-tabs__leading', 'Open tabs', 'hl-tabs__close-selected', 'hl-tabs__trailing'])
   expect(tabs()).toEqual([['Access details', 'true']])
   expect(panel().querySelector('h2')).toBeNull()
 
@@ -112,6 +112,7 @@ it('heads the End panel with a tab strip: add, one tab per open panel with its Ã
   fireEvent.click(within(panel()).getByRole('tab', { name: 'Access details' }))
   expect(panel().querySelector('[data-panel-id]')).toHaveAttribute('data-panel-id', 'access-details')
 
+  fireEvent.click(within(panel()).getByRole('tab', { name: 'panels.notes' }))
   fireEvent.click(within(panel()).getByRole('button', { name: 'Close panels.notes' }))
   expect(tabs()).toEqual([['Access details', 'true']])
   fireEvent.click(within(panel()).getByRole('button', { name: 'Close the end panel' }))

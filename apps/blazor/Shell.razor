@@ -428,7 +428,7 @@
         EventCallback.Factory.Create<string>(this, id => currentPanelId = id),
         EventCallback.Factory.Create<string>(this, id => { openPanelIds = [.. openPanelIds, id]; currentPanelId = id; endPanelEmpty = false; ReplaceAddress(); }),
         EventCallback.Factory.Create<string>(this, id => { openPanelIds = openPanelIds.Where(open => open != id).ToArray(); ReplaceAddress(); }),
-        EventCallback.Factory.Create(this, () => { openPanelIds = []; endPanelEmpty = false; ReplaceAddress(); }));
+        EventCallback.Factory.Create(this, () => { openPanelIds = []; endPanelEmpty = false; ReplaceAddress(); }), EndPanelContent);
 
     private Task SetRailLabelsAsync(bool labels)
     {
@@ -467,6 +467,9 @@
         .OfType<PackPanelDeclaration>().ToArray();
     private RenderFragment EndPanelFragment => @<text>
         <CascadingValue Value="@Tabs"><CascadingValue Value="@(new PanelBack(PageName, Tabs.ClosePanel))"><BlockRegistry Page="@BlockData.ForChrome(BlockData.EndPanel, Chrome)" /></CascadingValue></CascadingValue>
+        @if (phone || CurrentPanel is null) { @EndPanelContent }
+    </text>;
+    private RenderFragment EndPanelContent => @<text>
         @if (CurrentPanel is null)
         {
             <BlockRegistry Page="@BlockData.EmptyPane" />

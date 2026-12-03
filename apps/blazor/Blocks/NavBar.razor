@@ -1,5 +1,6 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
 @using Harborline.UIAdapters.Blazor.Components.Buttons
+@using Harborline.UIAdapters.Blazor.Components.Navigation
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
 @inherits MenuBlock
@@ -52,8 +53,8 @@
         <Settings Part="bar" />
         break;
     case ["query", "panel.tabs"] when Tabs is not null:
-        <div class="happ-strip">
-            <span class="happ-strip__add" @onkeydown="CloseOnEscapeAsync">
+        <HarborlineTabs Class="happ-strip" Label="Open tabs" Items="@Tabs.Tabs.Select(tab => new HarborlineTabItem(tab.Id, tab.Label, Ic(tab.Icon, 14), true)).ToArray()" Value="@Tabs.Current" ValueChanged="@Tabs.Select" OnClose="@Tabs.Close">
+            <Leading><span class="happ-strip__add" @onkeydown="CloseOnEscapeAsync">
                 <HarborlineIconButton id="@triggerId" AccessibleName="Open a surface" data-tip="Open a surface" aria-haspopup="menu" aria-expanded="@(MenuOpen ? "true" : "false")" Class="happ-ib"
                                       Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@(Tabs.Addable.Count == 0)" OnClick="@(() => MenuOpen = !MenuOpen)" Icon="@Ic("plus")" />
                 @Scrim
@@ -66,20 +67,11 @@
                         }
                     </div>
                 }
-            </span>
-            <div class="happ-tabs" role="tablist" aria-label="Open tabs">
-                @foreach (var tab in Tabs.Tabs)
-                {
-                    var on = tab.Id == Tabs.Current;
-                    <div @key="tab.Id" class="@(on ? "happ-tab is-on" : "happ-tab")">
-                        <button type="button" class="happ-tab__btn" role="tab" aria-selected="@(on ? "true" : "false")" @onclick="() => Tabs.Select.InvokeAsync(tab.Id)">@Ic(tab.Icon, 14)<span class="happ-tab__label">@tab.Label</span></button>
-                        <button type="button" class="happ-tab__x" aria-label="@($"Close {tab.Label}")" @onclick="() => Tabs.Close.InvokeAsync(tab.Id)">@Ic("x", 12)</button>
-                    </div>
-                }
-            </div>
-            <HarborlineIconButton AccessibleName="Close the end panel" Class="happ-ib happ-strip__close" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
-                                  OnClick="@(() => Tabs.ClosePanel.InvokeAsync())" Icon="@Ic("x", 14)" />
-        </div>
+            </span></Leading>
+            <Trailing><HarborlineIconButton AccessibleName="Close the end panel" Class="happ-ib happ-strip__close" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
+                                  OnClick="@(() => Tabs.ClosePanel.InvokeAsync())" Icon="@Ic("x", 14)" /></Trailing>
+            <ChildContent>@Tabs.Content</ChildContent>
+        </HarborlineTabs>
         break;
     case ["query", "panel.tabs"]:
         <p role="note">panel.tabs has no panel source</p>

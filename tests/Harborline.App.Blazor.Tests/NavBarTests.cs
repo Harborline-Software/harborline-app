@@ -29,6 +29,23 @@ public sealed class NavBarTests : BunitContext
     private static AngleSharp.Dom.IElement Trigger(IRenderedComponent<CascadingValue<PanelTabs>> strip) => strip.Find("button[aria-label='Open a surface']");
 
     [Fact]
+    public void The_End_panel_strip_renders_with_platform_Tabs() =>
+        Assert.NotNull(Strip(Tabs()).Find(".hl-tabs [role='tablist'][aria-label='Open tabs']"));
+
+    [Fact]
+    public void The_tab_and_panel_emit_the_shared_accessibility_contract()
+    {
+        var strip = Strip(Tabs() with { Content = builder => builder.AddContent(0, "Panel body") });
+        var tab = strip.Find("[role='tab']");
+        var panel = strip.Find("[role='tabpanel']");
+        Assert.Equal("Pilot", tab.TextContent);
+        Assert.Equal("true", tab.GetAttribute("aria-selected"));
+        Assert.Equal("Panel body", panel.TextContent);
+        Assert.Equal(panel.Id, tab.GetAttribute("aria-controls"));
+        Assert.Equal(tab.Id, panel.GetAttribute("aria-labelledby"));
+    }
+
+    [Fact]
     public void Escape_on_the_trigger_closes_the_add_menu()
     {
         var strip = Strip(Tabs());
