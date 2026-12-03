@@ -1,6 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import account from '../../../../shared/blocks/account.json'
+import { Avatar } from '../blocks/NavRail'
+
+it('applies the ring only when requested, independently of size', () => {
+  const { container, rerender } = render(<Avatar person={{ initials: 'MO' }} ring />)
+  expect(container.querySelector('.hl-avatar')).toHaveClass('happ-av--ring')
+  rerender(<Avatar person={{ initials: 'MO' }} size={120} />)
+  expect(container.querySelector('.hl-avatar')).not.toHaveClass('happ-av--ring')
+})
 
 // One avatar for the person everywhere: the rail's account row, the Banner's account button while the rail is hidden, and the
 // account menu's header. After the DES-0008 prototype's .v7-me (avIn: the photo or the initials) with its .v7-medot presence dot.

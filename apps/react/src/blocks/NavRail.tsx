@@ -13,9 +13,9 @@ export interface NavRailOrganization { readonly id: string; readonly name: strin
 export interface AvatarPerson { readonly initials: string; readonly photo?: string | null; readonly presence?: string }
 
 /** The shared account avatar in the rail, Banner, menu, and profile. */
-export function Avatar({ person, size = 32 }: { readonly person: AvatarPerson; readonly size?: number; readonly ring?: boolean }) {
+export function Avatar({ person, size = 32, ring = false }: { readonly person: AvatarPerson; readonly size?: number; readonly ring?: boolean }) {
   const presence: AvatarPresence = person.presence === 'away' || person.presence === 'busy' || person.presence === 'offline' ? person.presence : 'online'
-  return <PlatformAvatar name={person.initials} src={person.photo ?? undefined} presence={presence} size={size === 120 ? 'xl' : 'md'} decorative className={size === 120 ? 'happ-av happ-av--ring' : 'happ-av'} />
+  return <PlatformAvatar name={person.initials} src={person.photo ?? undefined} presence={presence} size={size === 120 ? 'xl' : 'md'} decorative className={ring ? 'happ-av happ-av--ring' : 'happ-av'} />
 }
 /** The person's working profile (Settings, Your profile): team, site, start date, time zone, hours (HH:MM), working days (0 is Sunday), and what Pilot calls them. */
 export interface NavRailProfile { readonly team: string; readonly site: string; readonly started: string; readonly timeZone: string; readonly from: string; readonly to: string; readonly days: readonly number[]; readonly call: string; readonly hue: string }
