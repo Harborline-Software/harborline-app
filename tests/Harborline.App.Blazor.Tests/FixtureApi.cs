@@ -46,18 +46,18 @@ public sealed class FixtureApi : HttpMessageHandler
     internal static void InstallBlockData()
     {
         var client = Shared.Client();
-        BlockData.Install(client.ReadAsync().GetAwaiter().GetResult(), client);
+        BlockData.Install(client.ReadAsync().GetAwaiter().GetResult(), new OrganizationSwitcher(client, new NoAccountInstallObserver()));
     }
 
     /// <summary>
     /// Installs BlockData from this API for one test; disposing puts the shared install back. A switch changes the process-wide
     /// account, so a test that switches uses this and its class joins the BlockDataInstall collection.
     /// </summary>
-    public IDisposable Install(Func<BlockDataSet, BlockDataSet>? change = null)
+    public IDisposable Install(Func<BlockDataSet, BlockDataSet>? change = null, IAccountInstallObserver? observer = null)
     {
         var client = Client();
         var data = client.ReadAsync().GetAwaiter().GetResult();
-        BlockData.Install(change is null ? data : change(data), client);
+        BlockData.Install(change is null ? data : change(data), new OrganizationSwitcher(client, observer ?? new NoAccountInstallObserver()));
         return new Restore();
     }
 

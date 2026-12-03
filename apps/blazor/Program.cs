@@ -71,6 +71,9 @@ else
         + "the serverless fixture client.");
 }
 
+// T-1317. Told when an organization switch is about to install its account; the host has nothing to do there.
+builder.Services.AddSingleton<IAccountInstallObserver, NoAccountInstallObserver>();
+
 var app = builder.Build();
 
 // T-1317. The shell's pages, settings catalogue and account come from the API mock node, read once here before any circuit renders.
@@ -78,7 +81,7 @@ var app = builder.Build();
 var mockDataHttp = new HttpClient();
 ConfigureNodeClient(mockDataHttp, workshopBaseUrl);
 var mockData = new HttpMockDataClient(mockDataHttp);
-BlockData.Install(await mockData.ReadAsync(), mockData);
+BlockData.Install(await mockData.ReadAsync(), new OrganizationSwitcher(mockData, app.Services.GetRequiredService<IAccountInstallObserver>()));
 
 app.UseAntiforgery();
 app.MapStaticAssets();

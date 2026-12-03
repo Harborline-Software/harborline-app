@@ -131,6 +131,47 @@ public sealed class HttpMockDataClient(HttpClient http) : IMockDataClient
 }
 
 /// <summary>
+/// Told when an organization switch has passed the latest-switch check, just before its account is installed, under the same lock. The
+/// host registers NoAccountInstallObserver; a test registers its own to interleave concurrent switches at that point.
+/// </summary>
+public interface IAccountInstallObserver
+{
+    void Installing(NavRailAccount account);
+}
+
+public sealed class NoAccountInstallObserver : IAccountInstallObserver
+{
+    public void Installing(NavRailAccount account) { }
+}
+
+/// <summary>
+/// Makes an organization current through the API and installs the account it answers with, so a circuit that starts later (a reload)
+/// opens in it, as the API's session does. Only the latest switch's answer is installed: the switch number, the latest-switch check and
+/// the install share one lock, so a newer switch from another circuit cannot start or install between the check and the install.
+/// </summary>
+public sealed class OrganizationSwitcher(IMockDataClient client, IAccountInstallObserver observer)
+{
+    private readonly Lock gate = new();
+    private int switches;
+
+    public async Task<NavRailAccount> SwitchAsync(string organizationId)
+    {
+        int mine;
+        lock (gate) mine = ++switches;
+        var account = await client.SwitchOrganizationAsync(organizationId);
+        lock (gate)
+        {
+            if (mine == switches)
+            {
+                observer.Installing(account);
+                BlockData.InstallAccount(account);
+            }
+        }
+        return account;
+    }
+}
+
+/// <summary>
 /// The block kinds and stylesheets the host ships, and the pages, settings catalogue and account the API mock node serves, installed
 /// once at startup (Program.cs) before any circuit renders. Mirrors apps/react/src/blocks/blockData.ts.
 /// </summary>
@@ -152,10 +193,10 @@ public static class BlockData
     /// <summary>The Settings CSS (shared/blocks/settings.css), the same file React imports.</summary>
     public static string SettingsCss { get; } = ReadText("settings.css");
 
-    private static IMockDataClient? client;
+    private static OrganizationSwitcher? switcher;
 
-    /// <summary>Installs what the API served; the host calls it once at startup.</summary>
-    public static void Install(BlockDataSet data, IMockDataClient from)
+    /// <summary>Installs what the API served, and the switcher organization switches go through; the host calls it once at startup.</summary>
+    public static void Install(BlockDataSet data, OrganizationSwitcher through)
     {
         CampusTasks = data.Pages["todo.list"];
         CampusTask = data.Pages["todo.record"] with { Records = CampusTasks.Records, Trees = CampusTasks.Trees };
@@ -170,32 +211,14 @@ public static class BlockData
         SettingsPage = data.Pages["settings.section"];
         Settings = data.Settings;
         Account = data.Account;
-        client = from;
+        switcher = through;
     }
 
-    /// <summary>
-    /// Makes an organization current through the API and installs the account it answers with, so a circuit that starts later (a
-    /// reload) opens in it, as the API's session does. Only the latest switch's answer is installed; a late answer to an earlier one is not.
-    /// </summary>
-    public static async Task<NavRailAccount> SwitchOrganizationAsync(string organizationId)
-    {
-        int mine;
-        lock (switchGate) mine = ++switches;
-        var account = await (client ?? throw new InvalidOperationException("No block data is installed.")).SwitchOrganizationAsync(organizationId);
-        // The check and the install are one step, so a newer switch cannot start or install between them.
-        lock (switchGate)
-        {
-            if (mine == switches) { BeforeInstall?.Invoke(); Account = account; }
-        }
-        return account;
-    }
-    private static readonly Lock switchGate = new();
-    private static int switches;
-    /// <summary>
-    /// Runs after a switch passes the latest-switch check and before its account is installed, under the same lock. Null in the host; a
-    /// test sets it to interleave concurrent switches.
-    /// </summary>
-    public static Action? BeforeInstall { get; set; }
+    internal static void InstallAccount(NavRailAccount account) => Account = account;
+
+    /// <summary>Makes an organization current through the API (OrganizationSwitcher); answers with the account it set.</summary>
+    public static Task<NavRailAccount> SwitchOrganizationAsync(string organizationId) =>
+        (switcher ?? throw new InvalidOperationException("No block data is installed.")).SwitchAsync(organizationId);
 
     public static BlockPage CampusTasks { get; private set; } = null!;
     /// <summary>A Campus task's record page: its title and its details, over the Campus tasks' records.</summary>

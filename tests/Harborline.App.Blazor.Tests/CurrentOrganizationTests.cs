@@ -115,26 +115,27 @@ public sealed class CurrentOrganizationTests : BunitContext
     [Fact]
     public async Task A_superseded_switch_never_installs_its_account_over_a_newer_one()
     {
-        using var install = new FixtureApi().Install();
-        Task<NavRailAccount>? newer = null;
-        // The earlier switch (Lakeside) has passed the latest-switch check; a newer switch (Meridian) from another circuit starts now and
-        // gets up to 300 ms to install before the earlier one does. Unguarded, it installs first and the earlier one overwrites it.
-        BlockData.BeforeInstall = () =>
-        {
-            if (newer is not null) return;
-            newer = Task.Run(() => BlockData.SwitchOrganizationAsync("meridian"));
-            newer.Wait(TimeSpan.FromMilliseconds(300));
-        };
-        try
-        {
-            await BlockData.SwitchOrganizationAsync("lakeside");
-            await newer!;
-        }
-        finally
-        {
-            BlockData.BeforeInstall = null;
-        }
+        var newer = new StartsNewerSwitch();
+        using var install = new FixtureApi().Install(observer: newer);
+        await BlockData.SwitchOrganizationAsync("lakeside");
+        await newer.Switch!;
         Assert.Equal("meridian", BlockData.Account.CurrentOrganizationId);
+    }
+
+    /// <summary>
+    /// When the earlier switch (Lakeside) has passed the latest-switch check, a newer switch (Meridian) from another circuit starts and
+    /// gets up to 300 ms to install before the earlier one does. Unguarded, it installs first and the earlier one overwrites it.
+    /// </summary>
+    private sealed class StartsNewerSwitch : IAccountInstallObserver
+    {
+        public Task<NavRailAccount>? Switch { get; private set; }
+
+        public void Installing(NavRailAccount account)
+        {
+            if (Switch is not null) return;
+            Switch = Task.Run(() => BlockData.SwitchOrganizationAsync("meridian"));
+            Switch.Wait(TimeSpan.FromMilliseconds(300));
+        }
     }
 
     private IRenderedComponent<Shell> RenderShell()
