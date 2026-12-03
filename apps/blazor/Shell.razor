@@ -518,7 +518,7 @@
         try
         {
             var account = await BlockData.SwitchOrganizationAsync(id, cancellation.Token);
-            if (mine != organizationSwitch) return;
+            if (mine != organizationSwitch || !ReferenceEquals(account, BlockData.Account)) return;
             organizationId = CurrentOf(account);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return; }

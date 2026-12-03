@@ -113,6 +113,21 @@ public sealed class CurrentOrganizationTests : BunitContext
     }
 
     [Fact]
+    public async Task A_superseded_switch_in_another_circuit_does_not_change_the_first_shell()
+    {
+        var held = new TaskCompletionSource<HttpStatusCode?>();
+        using var install = new FixtureApi { HoldFirst = held }.Install();
+        var firstShell = RenderShell();
+        var secondShell = Render<Shell>();
+        var first = ChooseAsync(firstShell, "Lakeside Property Trust");
+        await ChooseAsync(secondShell, "Meridian Campus Group");
+        held.SetResult(null);
+        await first;
+        Assert.Equal("Meridian Campus Group", Tenant(firstShell));
+        Assert.Equal("meridian", BlockData.Account.CurrentOrganizationId);
+    }
+
+    [Fact]
     public async Task A_superseded_switch_never_installs_its_account_over_a_newer_one()
     {
         var newer = new StartsNewerSwitch();

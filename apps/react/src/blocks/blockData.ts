@@ -32,7 +32,9 @@ export function createMockDataClient(baseUrl: string, fetcher: (input: RequestIn
       throw new Error(`${name} failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
     })
     if (!response.ok) throw new Error(`${name} answered ${response.status}`)
-    const body = await response.json() as T | null
+    const body = await response.json().catch((error: unknown) => {
+      throw new Error(`${name} answered a body that is not JSON: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
+    }) as T | null
     if (body === null) throw new Error(`${name} answered no body`)
     return body
   }

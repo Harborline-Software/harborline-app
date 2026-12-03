@@ -207,3 +207,19 @@ it('aborts a pending switch request when the app goes away', async () => {
   unmount()
   expect(fixtureRequests[0].signal?.aborted).toBe(true)
 })
+
+it('does not install or navigate when a switch answers after unmount', async () => {
+  const blocks = await import('../blocks/blockData')
+  const base = blocks.createMockDataClient('', (await import('../test-fixture-api')).fixtureFetch)
+  const data = await base.read()
+  let release!: (value: typeof data.account) => void
+  const client = { ...base, switchOrganization: () => new Promise<typeof data.account>(resolve => { release = resolve }) }
+  blocks.installBlockData(data, client)
+  const { container, unmount } = await renderApp()
+  fireEvent.click(container.querySelector('[data-pane="navigation"] a[href="/tasks"]')!)
+  choose(container, 'Lakeside Property Trust')
+  unmount()
+  await act(async () => { release({ ...data.account, currentOrganizationId: 'lakeside' }) })
+  expect(window.location.pathname).toBe('/tasks')
+  expect(blocks.account.currentOrganizationId).toBe('meridian')
+})

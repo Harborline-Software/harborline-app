@@ -480,7 +480,7 @@ function ConfiguredApp({ authorizationClient }: { readonly authorizationClient: 
       const abort = organizationAbort.current = new AbortController()
       // .catch, not then's second argument: a failure while installing the answer draws the alert too.
       void switchOrganization(id, abort.signal).then(next => {
-        if (mine !== organizationSwitch.current) return
+        if (mine !== organizationSwitch.current || abort.signal.aborted) return
         installAccount(next); setAccount(next); setOrganizationAlert(null); navigate('home')
       }).catch((error: unknown) => {
         if (mine === organizationSwitch.current) setOrganizationAlert(`The organization was not switched: ${error instanceof Error ? error.message : String(error)}.`)
