@@ -106,9 +106,9 @@ public sealed class AdminNavigationTests : BunitContext
 
     private static string[] MenuItems(IRenderedComponent<Shell> result)
     {
-        result.Find("button.happ-rail__me").Click();
-        var items = result.FindAll("[role=menu][aria-label='Account'] [role=menuitem]").Select(item => item.FirstElementChild!.TextContent).ToArray();
-        result.Find("button.happ-rail__me").Click();
+        result.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        var items = result.FindAll("[role=dialog][aria-label='Account'] .hl-user-menu__item > span > span").Select(item => item.TextContent).ToArray();
+        result.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
         return items;
     }
 
