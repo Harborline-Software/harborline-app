@@ -101,11 +101,10 @@
     ],
     "components": [
       "Page",
-      "Breadcrumb",
       "SegmentedControl"
     ],
     "rung": "combine",
-    "reason": "A page heading combines location and view controls."
+    "reason": "A page heading combines a page, view controls, and a custom list trail."
   },
   {
     "id": "page.feature",
@@ -402,12 +401,9 @@
       "blazor"
     ],
     "components": [
-      "Breadcrumb",
-      "IconButton",
-      "Avatar",
-      "Tooltip"
+      "Breadcrumb"
     ],
     "rung": "combine",
-    "reason": "Banner combines the location trail and chrome controls."
+    "reason": "The platform breadcrumb carries the page trail and leading identity."
   }
 ]
