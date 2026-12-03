@@ -48,6 +48,14 @@ public sealed class NavRailTests : BunitContext
         block.MarkupMatches(Fixture("nav-rail.html"));
     }
 
+    [Fact]
+    public void The_role_line_uses_logical_margins_and_truncates()
+    {
+        Assert.Contains("margin-block: -15px 5px", BlockData.RailCss, StringComparison.Ordinal);
+        Assert.Contains("margin-inline: 50px 8px", BlockData.RailCss, StringComparison.Ordinal);
+        Assert.Contains("text-overflow: ellipsis", BlockData.RailCss.Split("::after")[1].Split('}')[0], StringComparison.Ordinal);
+    }
+
     // The same literal account-menu outline is asserted in the React lane.
     private static string[] MenuOutline(IElement menu) =>
         new[] { $"who: {menu.QuerySelector("header")!.TextContent}" }.Concat(menu.QuerySelector(".hl-user-menu__items")!.Children.Select(child =>

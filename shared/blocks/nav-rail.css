@@ -41,7 +41,7 @@
 .happ-rail__you { position: relative; flex: none; padding: 8px; border-block-start: 1px solid var(--rail-line); }
 .hl-user-menu.happ-rail__me { display: block; inline-size: 100%; }
 .hl-user-menu.happ-rail__me .hl-user-menu__trigger { inline-size: 100%; border-radius: 8px; }
-.hl-user-menu.happ-rail__me::after { content: attr(data-role); display: block; margin: -15px 8px 5px 50px; color: var(--rail-muted); font-size: 12px; line-height: 16px; pointer-events: none; }
+.hl-user-menu.happ-rail__me::after { content: attr(data-role); display: block; margin-block: -15px 5px; margin-inline: 50px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rail-muted); font-size: 12px; line-height: 16px; pointer-events: none; }
 [data-rail-labels="false"] .hl-user-menu.happ-rail__me::after, .happ-rail[data-form="phone"] .hl-user-menu.happ-rail__me::after { display: none; }
 .happ-rail__orgs { display: flex; flex-direction: column; gap: 2px; }
 .happ-rail__mh { margin: 4px 10px 2px; font-weight: 600; font-size: 12px; line-height: 16px; color: var(--rail-muted); }
