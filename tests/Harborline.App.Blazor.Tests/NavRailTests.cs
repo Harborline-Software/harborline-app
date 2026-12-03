@@ -47,8 +47,7 @@ public sealed class NavRailTests : BunitContext
         var rail = RenderRail(Model());
         rail.Find("button.happ-rail__me").Click();
         var block = rail.Find("[data-block-kind='nav.rail']");
-        // The one listed difference: Blazor's platform components write an empty style attribute (CombineStyles()); React writes none.
-        foreach (var styled in block.QuerySelectorAll("[style='']").ToArray()) styled.RemoveAttribute("style");
+        Assert.Empty(block.QuerySelectorAll("[style='']"));
         block.MarkupMatches(Fixture("nav-rail.html"));
     }
 
