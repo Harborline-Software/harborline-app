@@ -1,0 +1,13 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Components.DataDisplay
+
+<HarborlineAvatar Name="@Initials" Src="@Photo" Presence="@State" Size="@(Size == 120 ? AvatarSize.Xl : AvatarSize.Md)" Decorative="true" Class="@(Ring ? "happ-av happ-av--ring" : "happ-av")" />
+
+@code {
+    [Parameter, EditorRequired] public string Initials { get; set; } = string.Empty;
+    [Parameter] public string? Photo { get; set; }
+    [Parameter] public string? Presence { get; set; }
+    [Parameter] public int Size { get; set; } = 32;
+    [Parameter] public bool Ring { get; set; }
+    private AvatarPresence State => Presence switch { "away" => AvatarPresence.Away, "busy" => AvatarPresence.Busy, "offline" => AvatarPresence.Offline, _ => AvatarPresence.Online };
+}

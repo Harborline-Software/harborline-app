@@ -1,0 +1,79 @@
+/* The nav.rail block's own layout, after the DES-0008 Harness v7 prototype's v7.css (.v7-rail, .v7-rtop, .v7-rsearch,
+   .v7-ri, .v7-rbot, .v7-mm). Both hosts load this one file; every rule is scoped to the block. */
+.happ-rail {
+  --rail-ink: var(--hl-foreground, #1d2330);
+  --rail-muted: var(--hl-muted-foreground, #5b6577);
+  --rail-line: var(--hl-border, #e3e6ec);
+  --rail-raised: var(--hl-surface, #fff);
+  --rail-hover: color-mix(in srgb, var(--rail-ink) 6%, transparent);
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+  color: var(--rail-ink);
+  font-size: 14px;
+}
+[data-block-kind="nav.rail"] { display: contents; }
+.happ-rail svg { inline-size: 16px; block-size: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.happ-rail__find { font: inherit; }
+.happ-rail__find:disabled { cursor: default; }
+
+.happ-rail__top { flex: none; display: flex; align-items: center; gap: 10px; block-size: 48px; padding: 0 12px; min-inline-size: 0; }
+.happ-rail__top .hl-icon-button { color: var(--rail-muted); }
+.happ-rail__mark { display: inline-flex; align-items: center; justify-content: center; inline-size: 26px; block-size: 26px; border-radius: 7px; background: var(--rail-ink); color: var(--rail-raised); font-weight: 700; font-size: 11px; line-height: 1; flex: none; }
+.happ-rail__tenant { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; }
+
+.happ-rail__search { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 12px 10px; border-block-end: 1px solid var(--rail-line); }
+.happ-rail__find { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 10px; block-size: 38px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--rail-hover); color: var(--rail-muted); font-size: 15px; text-align: start; }
+.happ-rail__find .happ-rail__label:first-of-type { flex: 1; }
+.happ-rail__search .hl-icon-button { color: var(--rail-muted); }
+.happ-rail__kbd { padding: 0 5px; border: 1px solid var(--rail-line); border-radius: 4px; background: var(--rail-raised); font: 500 11px/16px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--rail-muted); white-space: nowrap; }
+
+.happ-rail__items { flex: 1; min-block-size: 0; overflow-y: auto; margin: 0; padding: 10px 8px; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.happ-rail__item { display: flex; align-items: center; gap: 10px; block-size: 34px; padding: 0 10px; border-radius: 8px; color: var(--rail-muted); font-weight: 500; text-decoration: none; transition: background-color .12s ease-out, color .12s ease-out; }
+.happ-rail__item:hover { background: var(--rail-hover); color: var(--rail-ink); }
+.happ-rail__item[aria-current="page"] { background: var(--rail-raised); color: var(--rail-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 1px var(--rail-line); }
+.happ-rail__item:focus-visible, .happ-rail__me .hl-user-menu__trigger:focus-visible, .happ-rail__find:focus-visible { outline: 2px solid var(--rail-ink); outline-offset: -2px; }
+.happ-rail__init { display: inline-grid; place-items: center; flex: none; inline-size: 18px; block-size: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--rail-line); font-weight: 600; font-size: 9px; line-height: 1; letter-spacing: .02em; }
+.happ-rail__init::before { content: attr(data-initials); }
+.happ-rail__label { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.happ-rail__you { position: relative; flex: none; padding: 8px; border-block-start: 1px solid var(--rail-line); }
+.hl-user-menu.happ-rail__me { display: block; inline-size: 100%; }
+.hl-user-menu.happ-rail__me .hl-user-menu__trigger { inline-size: 100%; }
+.hl-user-menu.happ-rail__me::after { content: attr(data-role); display: block; margin-block: -15px 5px; margin-inline: 50px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rail-muted); font-size: 12px; line-height: 16px; pointer-events: none; }
+[data-rail-labels="false"] .hl-user-menu.happ-rail__me::after, .happ-rail[data-form="phone"] .hl-user-menu.happ-rail__me::after { display: none; }
+.happ-rail__orgs { display: flex; flex-direction: column; gap: 2px; }
+.happ-rail__mh { margin: 4px 10px 2px; font-weight: 600; font-size: 12px; line-height: 16px; color: var(--rail-muted); }
+.happ-rail__mi { display: flex; align-items: center; gap: 8px; min-block-size: 36px; padding: 0 10px; cursor: pointer; }
+.happ-rail__mi span:nth-child(2) { flex: 1; }
+.happ-rail__side { display: inline-flex; color: var(--rail-muted); font-size: 12px; white-space: nowrap; }
+
+/* The End panel's add menu closes when its scrim is clicked. */
+.happ-scrim { position: fixed; inset: 0; z-index: 49; }
+/* Keep link labels and the account trigger name available to assistive technology when visually hidden. */
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__tenant, .happ-rail__mark) { display: none; }
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) .happ-rail__label,
+.happ-rail[data-form="phone"] .happ-rail__find .happ-rail__label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) .hl-user-menu__trigger-name,
+.happ-rail[data-form="phone"] .hl-user-menu__trigger-name { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__top, .happ-rail__search) { flex-direction: column; block-size: auto; padding: 8px; }
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) :is(.happ-rail__item, .happ-rail__find) { justify-content: center; padding: 0; }
+
+/* A phone (640px or narrower): the prototype's bottom tab bar (v7.css phone rules for .v7-rail, .v7-rsearch, .v7-rmid, .v7-ri, .v7-rbot).
+   Search and Create as icon buttons, a divider, the destinations as icon-over-label tabs scrolling sideways with an edge fade, and
+   the account at the end, whose menu opens as a sheet above the bar. */
+.happ-rail[data-form="phone"] { flex-direction: row; align-items: stretch; inline-size: 100%; block-size: auto; padding-block-end: env(safe-area-inset-bottom, 0px); }
+.happ-rail[data-form="phone"] .happ-rail__search { flex-direction: row; gap: 0; padding: 4px; border-block-end: 0; border-inline-end: 1px solid var(--rail-line); }
+.happ-rail[data-form="phone"] .happ-rail__find { flex: none; inline-size: 44px; block-size: 44px; justify-content: center; padding: 0; background: none; }
+.happ-rail[data-form="phone"] .happ-rail__search .hl-icon-button { inline-size: 44px; block-size: 44px; }
+.happ-rail[data-form="phone"] .happ-rail__items { flex: 1 1 auto; min-inline-size: 0; flex-direction: row; align-items: center; overflow-x: auto; overflow-y: hidden; padding: 4px; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+[dir="rtl"] .happ-rail[data-form="phone"] .happ-rail__items { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+.happ-rail[data-form="phone"] .happ-rail__items > li { flex: none; }
+.happ-rail[data-form="phone"] .happ-rail__item { flex-direction: column; justify-content: center; gap: 2px; inline-size: 60px; block-size: 52px; padding: 0 2px; font-size: 11px; line-height: 14px; }
+.happ-rail[data-form="phone"] .happ-rail__item .happ-rail__label { flex: none; max-inline-size: 100%; text-align: center; }
+.happ-rail[data-form="phone"] .happ-rail__you { display: flex; align-items: center; padding: 4px; border-block-start: 0; border-inline-start: 1px solid var(--rail-line); }
+.happ-rail[data-form="phone"] .happ-rail__me { inline-size: 48px; block-size: 100%; }
+
+[data-rail-labels="false"] .happ-rail:not([data-form="phone"]) .happ-rail__me .hl-user-menu__trigger, .happ-rail[data-form="phone"] .happ-rail__me .hl-user-menu__trigger { justify-content: center; }

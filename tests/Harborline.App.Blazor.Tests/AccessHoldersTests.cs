@@ -24,17 +24,19 @@ public sealed class AccessHoldersTests(ITestOutputHelper output) : BunitContext
     private IRenderedComponent<Shell> Mount(HttpClient http)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new HttpAuthorizationAdminClient(http));
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(http));
         JSInterop.Mode = JSRuntimeMode.Loose;
         var result = Render<Shell>();
-        result.WaitForAssertion(() => Assert.Contains("Access", result.Markup, StringComparison.Ordinal));
-        result.Find("a[href='/workspaces/access']").Click();
-        result.FindAll("a").Single(link => link.TextContent.Trim() == "Access").Click();
-        var item = result.Find("a[href='/workspaces/access.holders']");
+        result.WaitForAssertion(() => Assert.Contains("Holders", result.Markup, StringComparison.Ordinal));
+        // The nav.rail block lists every declared destination flat: no workspace switcher.
+        Assert.Empty(result.FindAll("[data-switcher]"));
+        var item = result.Find("[data-pane='navigation'] a[href='/access.holders']");
         Assert.Equal("Holders", item.TextContent.Trim());
         item.Click();
+        Assert.Equal("Holders", result.Find("[data-pane='banner'] nav[aria-label='You are here']").TextContent.Trim());
         return result;
     }
     [Fact]

@@ -27,6 +27,7 @@ public sealed class AuthorizationTraceLiveTests(ITestOutputHelper output) : Buni
     private void Register(HttpClient http)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new HttpAuthorizationAdminClient(http));
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
@@ -79,11 +80,9 @@ public sealed class AuthorizationTraceLiveTests(ITestOutputHelper output) : Buni
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(http));
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         var result = Render<Shell>();
-        result.WaitForAssertion(() => Assert.Contains("Access", result.Markup, StringComparison.Ordinal));
-        result.Find("a[href='/workspaces/access']").Click();
-        result.FindAll("a").Single(node => node.TextContent.Trim() == "Access").Click();
-        result.WaitForAssertion(() => Assert.Contains("access.holders", result.Markup, StringComparison.Ordinal));
-        result.FindAll("button, a").Single(node => node.TextContent.Trim() == "access.holders").Click();
+        // The nav.rail block lists the declared Holders item by its label, as AccessHoldersTests finds it.
+        result.WaitForAssertion(() => Assert.Equal("Holders", result.Find("[data-pane='navigation'] a[href='/access.holders']").TextContent.Trim()));
+        result.Find("[data-pane='navigation'] a[href='/access.holders']").Click();
         result.WaitForAssertion(() => Assert.Single(result.FindAll("details")));
         result.Find("details").TriggerEvent("ontoggle", EventArgs.Empty);
         result.WaitForAssertion(() => Assert.NotNull(handler.Trace));

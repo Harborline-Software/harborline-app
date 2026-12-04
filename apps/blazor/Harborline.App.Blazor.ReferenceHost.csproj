@@ -7,6 +7,13 @@
     <PackageReference Include="Harborline.UIAdapters.Blazor" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../shared/blocks/kinds.json" LogicalName="Harborline.App.Blocks.kinds.json" />
+    <!-- The nav.rail block's layout CSS, one file for both hosts; App.razor inlines it (a linked wwwroot file serves empty in development). -->
+    <EmbeddedResource Include="../../shared/blocks/nav-rail.css" LogicalName="Harborline.App.Blocks.nav-rail.css" />
+    <EmbeddedResource Include="../../shared/blocks/banner-title.css" LogicalName="Harborline.App.Blocks.banner-title.css" />
+    <EmbeddedResource Include="../../shared/blocks/list-head.css" LogicalName="Harborline.App.Blocks.list-head.css" />
+    <EmbeddedResource Include="../../shared/blocks/nav-bar.css" LogicalName="Harborline.App.Blocks.nav-bar.css" />
+    <EmbeddedResource Include="../../shared/blocks/settings.css" LogicalName="Harborline.App.Blocks.settings.css" />
     <!-- T-460. The platform's RELEASED configuration activation Form (platform-package-ck-7),
          written into the local feed out of the pinned platform checkout by
          scripts/build-local-feed.mjs. Embedded rather than checked in so the definition this host

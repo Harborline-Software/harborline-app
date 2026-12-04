@@ -58,7 +58,7 @@ async function mount(declaration: unknown) {
   vi.stubGlobal('fetch', request)
   const { App } = await import('../App')
   const result = render(<App />)
-  await waitFor(() => expect(result.container.textContent).toContain('Access'))
+  await waitFor(() => expect(result.container.textContent).toContain('Holders'))
   return { result, request }
 }
 
@@ -69,9 +69,8 @@ const proposalRequests = (request: typeof fetch) =>
 it('a caller holding packages:author reaches the proposed-change surface from the projected entry', async () => {
   const { request } = await mount(navigation)
 
-  await act(async () => screen.getByRole('link', { name: 'Configuration' }).click())
   const item = await screen.findByRole('link', { name: 'Proposed change' })
-  expect(item).toHaveAttribute('href', '/workspaces/configuration.proposal')
+  expect(item).toHaveAttribute('href', '/configuration.proposal')
   await act(async () => item.click())
 
   // The existing T-461 surface, rendering the released detail through the shared SchemaForm exactly
@@ -85,19 +84,17 @@ it('a caller holding packages:author reaches the proposed-change surface from th
 it('a caller without packages:author is not shown the proposed-change entry, and still reaches activation', async () => {
   const { result } = await mount(navigationWithoutAuthor)
 
-  await act(async () => screen.getByRole('link', { name: 'Configuration' }).click())
   expect(screen.queryByRole('link', { name: 'Proposed change' })).toBeNull()
   expect(result.container.textContent).not.toContain('configuration.proposal')
   // The workspace itself survives: the api scopes the two entries separately, so an operator who
   // cannot author still reaches activation.
   expect(await screen.findByRole('link', { name: 'Activation' }))
-    .toHaveAttribute('href', '/workspaces/configuration.activation')
+    .toHaveAttribute('href', '/configuration.activation')
 })
 
 it('no proposed-change request is made for a caller the api did not offer the entry', async () => {
   const { request } = await mount(navigationWithoutAuthor)
 
-  await act(async () => screen.getByRole('link', { name: 'Configuration' }).click())
 
   expect(proposalRequests(request)).toEqual([])
 })

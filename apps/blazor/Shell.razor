@@ -1,3 +1,4 @@
+@using Harborline.App.Blazor.ReferenceHost.Blocks
 @using Harborline.UIAdapters.Blazor.Components.Layout
 @using Harborline.App.Blazor.ReferenceHost.Admin.Authorization
 @using Harborline.App.Blazor.ReferenceHost.Admin.Configuration
@@ -10,76 +11,102 @@
 @using Microsoft.AspNetCore.WebUtilities
 @inject IPackNavigationClient PackNavigationClient
 @inject NavigationManager BrowserNavigation
-@implements IDisposable
+@inject IJSRuntime JS
+@inject BlockData Data
+@implements IAsyncDisposable
 
-@* Composed from the platform's hlp.ui.app-shell module rather than hand-written chrome. This
-   lives in its own component because it must be INTERACTIVE: the shell resolves railCapable from
-   a JS media-query subscription after first render, so under static server rendering the rail
-   never appears at all. App.razor is the document and cannot itself carry a render mode.
+@* Composed from the platform's hlp.ui.app-shell rev7 module (HarborlineAppShellRev7) rather than
+   hand-written chrome. This lives in its own component because it must be INTERACTIVE: the nav.rail
+   block, its account menu, the panel toggles and the End panel's Close all answer clicks, so under
+   static server rendering none of them would respond. App.razor is the document and cannot itself
+   carry a render mode.
 
-   Navigation is ACTIVATION-DRIVEN, not href-driven, and deliberately mirrors
-   apps/react/src/App.tsx exactly: same workspace, same item ids, same labels, same body response
-   to selection, same Pilot-panel placeholder behind the header sparkle action. Two lanes of one
-   app must not disagree about whether navigation routes or activates. *@
-@if (navigationError is not null)
+   The page is the PATH, built from identity (Navigation/ShellRoute.cs; App.razor's catch-all route serves
+   every address), and this deliberately mirrors apps/react/src/App.tsx exactly: the same rev7 panes, the
+   same paths, item ids and labels, the same body response to selection, the same Pilot panel behind the
+   Banner's End panel switch. Navigation pushes an entry; Back and Forward come back through
+   LocationChanged; the panels and selection stay in the query and replace the current entry. The End panel overlays Main when the window is too narrow to dock it, by the same rev7
+   geometry React resolves from window.innerWidth; wwwroot/viewport.js reports the width and each resize. *@
+@if ((navigationError ?? NavigationRefusal) is { } navigationAlert)
 {
-    <section role="alert"><p>@navigationError</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
+    <section role="alert"><p>@navigationAlert</p><button type="button" @onclick="LoadNavigationAsync">Retry navigation</button></section>
 }
-<HarborlineAppShell @key="@(packNavigation is not null)" ShellId="harborline-app"
-                  BrandText="Harborline"
-                  Navigation="@(packNavigation ?? Navigation)"
-                  NavigationState="@NavigationState"
-                  ResolveLabel="@ResolveLabel"
-                  RoleVocabulary="@roleVocabulary"
-                  HeldRoles="@HeldRoles"
-                  DefaultActiveWorkspaceId="@ActiveWorkspace?.Id"
-                  ActiveItemId="@activeItemId"
-                  Navigated="@NavigateAsync"
-                  InspectorCommand="@OpenInspectorAsync"
-                  PageHeader="@PageHeaderFragment"
-                  OpenPanelIds="@OpenPanelIds"
-                  OpenPanelIdsChanged="@SetOpenPanelIdsAsync"
-                  PanelToolbar="@PanelToolbar"
-                  PanelContent="@PanelContent">
-    @if (activeItemId == "access.holders")
+@if (organizationAlert is not null)
+{
+    <section role="alert"><p>@organizationAlert</p></section>
+}
+@* Style: the frame fills its container, which has no height of its own; hold it to the viewport so Main scrolls inside it
+   and the Bottom panel sits on screen. apps/react/src/App.tsx passes the same. *@
+<HarborlineAppShellRev7 ShellId="harborline-app" Style="block-size: 100dvh" EndPanelOverlay="@(endPanelOverlay == true)" RailLabels="@railLabels" RailLabelsChanged="@SetRailLabelsAsync" RailMode="@(SettingsOpen is null || phone ? AppShellRev7RailMode.Rail : AppShellRev7RailMode.Settings)"
+                        RailWidth="@Size(AppShellRev7ResizablePane.Rail)" PanelWidth="@Size(AppShellRev7ResizablePane.EndPanel)"
+                        BottomWidth="@(Size(AppShellRev7ResizablePane.BottomPanel) ?? AppShellRev7Layout.PaneResizeLimits(AppShellRev7ResizablePane.BottomPanel).Default)"
+                        OnPaneResize="@ResizePaneAsync"
+                        EndSidebar="@(endSidebarOpen && SettingsOpen is null ? EndSidebarFragment : null)" BottomPanel="@(bottomPanelOpen && SettingsOpen is null && !phone ? EmptyPaneFragment : null)"
+                        Navigation="@(SettingsOpen is not null ? (phone ? null : SettingsNavigationFragment) : railShown || phone ? NavigationFragment : null)" EndPanel="@(EndPanelOpen && SettingsOpen is null && endPanelOverlay is not null ? EndPanelFragment : null)">
+    <Banner>
+        <CascadingValue Value="@RailModel"><CascadingValue Value="@BannerTitle"><CascadingValue Value="@Panes"><CascadingValue Value="@SettingsOpen">
+            <BlockRegistry Page="@BlockData.ForChrome(Data.Banner, Chrome)" />
+        </CascadingValue></CascadingValue></CascadingValue></CascadingValue>
+    </Banner>
+    <Main>
+    @if (SettingsOpen is { } settings)
     {
-        <main class="happ-page"><AccessHoldersPage /></main>
+        <div class="happ-page happ-set"><CascadingValue Value="@settings"><CascadingValue Value="@(new PageScope("/settings", Data.Settings.Section(settings.Section)?.Label ?? Data.Settings.Label, EventCallback.Factory.Create<string>(this, GoAsync)))">
+            <BlockRegistry @key="settings.Section" Page="@(SettingsList ? Data.SettingsNavigation : settings.Section == "profile" ? Data.SettingsProfile : Data.SettingsPage)" />
+        </CascadingValue></CascadingValue></div>
     }
-    else if (activeItemId == ConfigurationItemId)
+    else if (ActiveItemId == PendingId)
     {
-        <main class="happ-page"><ConfigurationActivationPage /></main>
+        <div class="happ-page" aria-busy="true"></div>
     }
-    else if (activeItemId == ProposalItemId)
+    else if (ActiveItemId == NotFoundId)
     {
-        <main class="happ-page"><ConfigurationProposalPage ProposalId="@proposalId" /></main>
+        <div class="happ-page"><CascadingValue Value="@(Scope with { Missing = new Uri(BrowserNavigation.Uri).AbsolutePath })"><BlockRegistry Page="@Data.NotFound" /></CascadingValue></div>
     }
-    else if (activeItemId == "admin-authorization")
+    else if (ActiveItemId == "tasks")
     {
-        <main class="happ-page">
+        <div class="happ-page"><CascadingValue Value="@Scope"><BlockRegistry @key="route.Path" Page="@(route is ShellRoute.Record ? Data.CampusTask : Data.CampusTasks)" /></CascadingValue></div>
+    }
+    else if (ActiveItemId == "access.holders")
+    {
+        <div class="happ-page"><AccessHoldersPage /></div>
+    }
+    else if (ActiveItemId == ConfigurationItemId)
+    {
+        <div class="happ-page"><ConfigurationActivationPage /></div>
+    }
+    else if (ActiveItemId == ProposalItemId)
+    {
+        <div class="happ-page"><ConfigurationProposalPage ProposalId="@proposalId" /></div>
+    }
+    else if (ActiveItemId == "admin-authorization")
+    {
+        <div class="happ-page">
             <AuthorizationAdminPage />
-        </main>
+        </div>
     }
-    else if (WorkshopItemIds(packNavigation).Contains(activeItemId))
+    else if (WorkshopItemIds(packNavigation).Contains(ActiveItemId))
     {
-        <main class="happ-page"><h1>@ActiveLabel</h1>
-            @if (activeItemId == "views" && surface == "platform.editor.views")
+        <div class="happ-page"><h1>@ActiveLabel</h1>
+            @if (ActiveItemId == "views" && surface == "platform.editor.views")
             {
                 <ViewAuthoringPage />
             }
             else
             {
-                <SeededListPage ItemId="@activeItemId" ViewId="@(surface is null || surface == "platform.editor.views" ? null : $"platform.{surface}.{activeItemId}")" SelectedRowId="@selectedRowId" RowActivated="@SelectDefinitionAsync" SelectionRestored="@(row => selectedDefinition = row)" />
+                <SeededListPage ItemId="@ActiveItemId" ViewId="@(surface is null || surface == "platform.editor.views" ? null : $"platform.{surface}.{ActiveItemId}")" SelectedRowId="@selectedRowId" RowActivated="@SelectDefinitionAsync" SelectionRestored="@(row => selectedDefinition = row)" />
             }
-        </main>
+        </div>
     }
     else
     {
-        <main class="happ-page">
+        <div class="happ-page">
             <h1>@ActiveLabel</h1>
             <p>@ActiveDescription</p>
-        </main>
+        </div>
     }
-</HarborlineAppShell>
+    </Main>
+</HarborlineAppShellRev7>
 
 @code {
     /// <summary>T-657. The api's navigation item id for the governed configuration activation surface.</summary>
@@ -133,11 +160,38 @@
     private static readonly PackNavigationDeclaration Navigation = new(
         [new("portfolio", "Portfolio", Groups: [new("portfolio-group", "Portfolio", NavigationItems.Select(item => item.Id).ToArray())])],
         PanelSet: [new("pilot", "panels.pilot.toggle", "mod+shift+p", 400, 300, false, "Pilot")]);
+    private static PackNavigationDeclaration WithCampusTasks(PackNavigationDeclaration navigation)
+    {
+        if (DeclaredItemIds(navigation).Contains("tasks", StringComparer.Ordinal) || navigation.SeedWorkspaces.Count == 0) return navigation;
+        var group = new PackNavigationGroup("campus-tasks", "Campus", ["tasks"]);
+        return navigation with { SeedWorkspaces = navigation.SeedWorkspaces.Any(workspace => workspace.Id == "campus")
+            ? navigation.SeedWorkspaces.Select(workspace => workspace.Id == "campus" ? workspace with { Groups = [.. workspace.Groups ?? [], group] } : workspace).ToArray()
+            : [.. navigation.SeedWorkspaces, new PackNavigationWorkspace("campus", "Campus", Groups: [group])] };
+    }
     private static readonly ShellNavigationState NavigationState = new(
-        Items: NavigationItems.ToDictionary(item => item.Id));
+        Items: NavigationItems.Append(new ShellNavItem("tasks", "Tasks")).ToDictionary(item => item.Id));
 
-    private string activeItemId = "assets";
+    private ShellRoute route = new ShellRoute.Home();
+    private bool navigationSettled;
+    private const string NotFoundId = "not-found";
+    private const string PendingId = "pending";
     private IReadOnlyList<string> openPanelIds = [];
+    private string organizationId = string.Empty;
+    // Why the last organization switch failed; the organization stays the current one.
+    private string? organizationAlert;
+    private bool railLabels = true;
+    // The rail switch hides the rail entirely (the prototype's rail-toggle); the handle's drag fold keeps the compact rail.
+    private bool railShown = true;
+    private string? currentPanelId;
+    // The pane sizes and the rail fold, kept per browser through localStorage (the prototype keeps them in its PREF);
+    // apps/react/src/App.tsx uses the same key and shape.
+    private const string LayoutKey = "happ.shell.layout";
+    private static readonly JsonSerializerOptions LayoutJsonOptions = new(JsonSerializerDefaults.Web);
+    private sealed record ShellLayout(Dictionary<string, double>? Sizes, bool? RailLabels, bool? RailShown);
+    private readonly Dictionary<string, double> paneSizes = [];
+    private bool endSidebarOpen;
+    private bool bottomPanelOpen;
+    private bool endPanelEmpty;
     private string? selectedRowId;
     private string? surface;
     // T-668. The entry addresses this install's one working proposed change, named by the entry's own
@@ -151,8 +205,14 @@
     private RoleVocabulary roleVocabulary = RoleVocabulary.FromApi([]);
     private static readonly HeldRoleSet HeldRoles = new([]);
     private static readonly JsonSerializerOptions InspectorJsonOptions = new() { WriteIndented = true };
+    // Null until viewport.js reports the width: React reads window.innerWidth before its first paint, so until
+    // then the End panel is not rendered at all rather than docked and then flipped to an overlay.
+    private bool? endPanelOverlay;
+    private IJSObjectReference? viewportModule;
+    private DotNetObjectReference<Shell>? viewportReference;
 
-    private string ActiveLabel => activeItemId switch
+    private string ActiveLabel => LabelOf(ActiveItemId);
+    private static string LabelOf(string id) => id switch
     {
         "access.holders" => "Holders",
         ConfigurationItemId => "Configuration activation",
@@ -160,66 +220,367 @@
         "run-report" => "Run report",
         "admin-authorization" => "Settings › System",
         "assets" => "Assets",
-        _ when WorkshopLabels.TryGetValue(activeItemId, out var label) => label,
-        _ => activeItemId,
+        "tasks" => "Tasks",
+        "home" => "Home",
+        _ when WorkshopLabels.TryGetValue(id, out var label) => label,
+        _ => id,
     };
-    private string ActiveDescription => activeItemId == "run-report"
+    private string ActiveDescription => ActiveItemId == "run-report"
         ? "Generate a report across the assets your organization tracks."
-        : activeItemId == "assets" ? "Browse and manage the physical assets your organization tracks."
+        : ActiveItemId == "assets" ? "Browse and manage the physical assets your organization tracks."
+        : ActiveItemId == "home" ? ""
         : "This application surface is not available in this version.";
 
-    private PackNavigationWorkspace? ActiveWorkspace => (packNavigation ?? Navigation).SeedWorkspaces
-        .FirstOrDefault(workspace => workspace.Groups?.Any(group => group.ItemIds.Contains(activeItemId, StringComparer.Ordinal)) == true);
-    private string? ContentWorkspaceLabel => ActiveWorkspace is { } workspace ? ResolveLabel(workspace.LabelKey) : activeItemId == "assets" ? "Portfolio" : null;
-    private RenderFragment PageHeaderFragment => @<nav aria-label="Breadcrumb" class="happ-breadcrumb">Harborline / @(ContentWorkspaceLabel is { } label ? $"{label} / " : "")@ActiveLabel</nav>;
-    private IReadOnlyList<string> OpenPanelIds => openPanelIds;
-    private RenderFragment<PackPanelDeclaration> PanelToolbar => panel => @<span>
-        @if (panel.Id == "inspector")
+    // A declaration the rev7 shell refuses (a duplicate id, say) is reported in the navigation alert and set aside
+    // when it loads, so the built-in navigation, panels and items stand in for it rather than a throw ending the circuit.
+    private string? NavigationRefusal;
+    private string? Refuse(PackNavigationDeclaration? declaration)
+    {
+        if (declaration is null) return null;
+        try { HarborlineAppShell.ValidateNav(PackNavigationMapper.Map(WithCampusTasks(declaration), ResolveLabel, NavigationState, roleVocabulary, HeldRoles).Workspaces); return null; }
+        catch (InvalidOperationException exception) { return $"Application navigation was refused: {exception.Message}."; }
+    }
+    // The page the person is on, named as the rail names it; a record page would add the record after its list.
+    // Whether the route names something: a declared or built-in destination, a Campus task, or a place some task sits in.
+    // A pack-declared destination is unknown until the pack's navigation arrives, so only a settled miss is not found.
+    // Settings is its own address, /settings/<section>, never a rail destination; /settings opens its first section.
+    // A phone has no side list: /settings is the list of sections itself (the prototype's setPhone settingsPage).
+    private bool SettingsList => phone && route is ShellRoute.List { Dest: "settings" };
+    private SettingsSection? OpenSection => route switch
+    {
+        ShellRoute.List { Dest: "settings" } when !SettingsList => Data.Settings.Section("profile"),
+        ShellRoute.Record { Dest: "settings" } record => Data.Settings.Section(record.Id) is { Href: null } section ? section : null,
+        _ => null,
+    };
+    private bool InSettings => route is ShellRoute.List { Dest: "settings" } or ShellRoute.Record { Dest: "settings" };
+    private bool RouteExists => route switch
+    {
+        _ when InSettings => SettingsList || OpenSection is not null,
+        ShellRoute.Home => true,
+        ShellRoute.List list => list.Dest is "tasks" or "assets" or "run-report" || Offers(list.Dest),
+        ShellRoute.Record record => record.Dest == "tasks" && Data.CampusTasks.Records.Any(task => task.Id == record.Id),
+        ShellRoute.Place place => place.Dest == "tasks" && Data.CampusTasks.Records.Any(task => place.Keys.Select((key, index) => (key, index)).All(pair => task.On(place.Tree).Count > pair.index && task.On(place.Tree)[pair.index] == pair.key)),
+        _ => false,
+    };
+    // Whether the settled navigation offers an item: the accepted declaration's items, or with none the built-in ones. A gated
+    // page such as admin-authorization exists only when it is offered, so it never mounts before the declaration settles.
+    private bool Offers(string id) => navigationSettled && DeclaredItemIds(WithCampusTasks(packNavigation ?? Navigation)).Contains(id, StringComparer.Ordinal);
+    private string ActiveItemId => route is ShellRoute.Home ? "home"
+        : route.Destination is { } dest && RouteExists ? dest
+        // A pack-declared destination is unknown until the declaration arrives: until then nothing mounts, so a gated
+        // page never sends its reads for a caller the declaration does not offer it to. Only a settled miss is not found.
+        : !navigationSettled && route is ShellRoute.List ? PendingId : NotFoundId;
+
+    // The Banner's trail and the page's scope, from the route: a record or a place names its list, then itself. Mirrors App.tsx.
+    private string DestinationLabel(string id) => RailModel.Destinations.FirstOrDefault(destination => destination.Id == id)?.Label ?? LabelOf(id);
+    private BannerTitleModel BannerTitle
+    {
+        get
         {
-            <p>@(selectedDefinition is null ? "No selection · follows selection" : $"{DisplayTitle(selectedDefinition)} · follows selection")</p>
+            var list = route.Destination is { } dest ? new BannerTrailStep(DestinationLabel(dest), new ShellRoute.List(dest).Path) : null;
+            IReadOnlyList<BannerTrailStep> trail = (ActiveItemId, route) switch
+            {
+                (NotFoundId, _) => [new("Not found")],
+                (PendingId, _) => [new(DestinationLabel(route.Destination!))],
+                _ when SettingsList => [new(Data.Settings.Label)],
+                _ when OpenSection is { } open => [new(Data.Settings.Label, phone ? "/settings" : "/settings/profile"), new(open.Label)],
+                (_, ShellRoute.Record record) => [list!, new(Data.CampusTasks.Records.FirstOrDefault(task => task.Id == record.Id)?.Title ?? record.Id)],
+                (_, ShellRoute.Place place) => [list!, new(place.Keys[^1])],
+                ("home", _) => [new("Home")],
+                _ => [new(DestinationLabel(ActiveItemId))],
+            };
+            var organization = Data.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? Data.Account.Organizations[0];
+            return new(trail, railShown && railLabels && !phone ? NavRail.Initials(trail[0].Label) : null, organization.Mark, organization.Name, EventCallback.Factory.Create<string>(this, GoAsync),
+                OpenSection is { } tinted ? new SettingsTile(Data.Settings.Icon(tinted.Icon), tinted.Hue) : null);
         }
-    </span>;
-    private RenderFragment<PackPanelDeclaration> PanelContent => panel => @<section class="happ-pilot">
-        @if (panel.Id == "inspector")
+    }
+    private PageScope Scope => route switch
+    {
+        ShellRoute.Record record => new(new ShellRoute.List(record.Dest).Path, DestinationLabel(record.Dest), EventCallback.Factory.Create<string>(this, GoAsync), Record: record.Id),
+        ShellRoute.Place place => new(new ShellRoute.List(place.Dest).Path, DestinationLabel(place.Dest), EventCallback.Factory.Create<string>(this, GoAsync), place.Tree, place.Keys),
+        ShellRoute.List list => new(list.Path, DestinationLabel(list.Dest), EventCallback.Factory.Create<string>(this, GoAsync)),
+        _ => new(string.Empty, string.Empty, EventCallback.Factory.Create<string>(this, GoAsync)),
+    };
+    private NavRailOrganization Organization => Data.Account.Organizations.FirstOrDefault(org => org.Id == organizationId) ?? Data.Account.Organizations[0];
+    private SettingsModel? SettingsOpen => OpenSection is not null || SettingsList
+        ? new(OpenSection?.Id ?? string.Empty, Data.Account, Organization, EventCallback.Factory.Create<string>(this, GoAsync), EventCallback.Factory.Create(this, CloseSettingsAsync), Offers("admin-authorization"))
+        : null;
+    // The frame's form class: a phone is 640px wide or narrower (the prototype's isPhone), from the width viewport.js reports.
+    private bool phone;
+    private ChromeState Chrome => new(railShown || phone, SettingsOpen is not null, phone);
+    // On a phone a panel is a push sheet whose Back row names the page under it.
+    private string PageName => BannerTitle.Trail[^1].Label;
+    private RenderFragment EndSidebarFragment => @<text>
+        <CascadingValue Value="@(new PanelBack(PageName, EventCallback.Factory.Create(this, () => endSidebarOpen = false)))"><BlockRegistry Page="@BlockData.ForChrome(Data.EndSidebar, Chrome)" /></CascadingValue>
+    </text>;
+    // Opening Settings remembers the page it opened from; closing goes back there (the prototype's setFrom and closeSettings).
+    private string? settingsFrom;
+    private Task CloseSettingsAsync()
+    {
+        return GoAsync(settingsFrom ?? "/");
+    }
+    private RenderFragment SettingsNavigationFragment => @<CascadingValue Value="@SettingsOpen"><BlockRegistry Page="@Data.SettingsNavigation" /></CascadingValue>;
+
+    /// <summary>Ctrl+, from wwwroot/viewport.js: opens Settings (the prototype's Mod+Comma).</summary>
+    [JSInvokable]
+    public async Task OpenSettingsByKey()
+    {
+        await GoAsync("/settings/profile");
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Ctrl+/ from wwwroot/viewport.js: opens Settings, Help and keyboard shortcuts (the prototype's shortcut list: Ctrl / "This list").</summary>
+    [JSInvokable]
+    public async Task OpenShortcutsByKey()
+    {
+        await GoAsync("/settings/shortcuts");
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Escape from wwwroot/viewport.js: closes Settings when it is open (the prototype's set-close).</summary>
+    [JSInvokable]
+    public async Task EscapeByKey()
+    {
+        if (SettingsOpen is null) return;
+        await CloseSettingsAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private ShellNavigationViewModel NavigationModel => PackNavigationMapper.Map(WithCampusTasks(packNavigation ?? Navigation), ResolveLabel, NavigationState, roleVocabulary, HeldRoles);
+    // The rail lists the current organization's destinations as one flat list: every item of every workspace it holds.
+    private NavRailModel RailModel
+    {
+        get
         {
-            <section aria-label="Definition inspector">
-                @if (selectedDefinition is null)
-                {
-                    <p>Select a Workshop definition to inspect it.</p>
-                }
-                else
-                {
-                    <h2>@DisplayTitle(selectedDefinition)</h2>
-                    <pre>@JsonSerializer.Serialize(selectedDefinition.Values, InspectorJsonOptions)</pre>
-                }
-            </section>
+            var railWorkspaceIds = Data.Account.Organizations.FirstOrDefault(org => org.Id == organizationId)?.Workspaces;
+            var destinations = NavigationModel.Workspaces
+                .Where(workspace => railWorkspaceIds is null || railWorkspaceIds.Contains(workspace.Id, StringComparer.Ordinal))
+                .SelectMany(workspace => workspace.Groups.SelectMany(group => group.Items))
+                .Select(item => new NavRailDestination(item.Id, item.Label))
+                // Settings opens from the account menu, never from the rail (the prototype's meMenu); its admin page stays an address.
+                .Where(destination => destination.Id != "admin-authorization").ToArray();
+            return new(Data.Account, organizationId, destinations, ActiveItemId, railShown,
+                EventCallback.Factory.Create<string>(this, NavigateAsync),
+                EventCallback.Factory.Create<string>(this, ChooseOrganizationAsync),
+                EventCallback.Factory.Create<bool>(this, SetRailShownAsync),
+                EventCallback.Factory.Create<string>(this, section => GoAsync($"/settings/{section}")), phone, Offers("admin-authorization"));
+        }
+    }
+    private RenderFragment NavigationFragment => @<CascadingValue Value="@RailModel"><BlockRegistry Page="@Data.Navigation" /></CascadingValue>;
+    private RenderFragment EmptyPaneFragment => @<BlockRegistry Page="@Data.EmptyPane" />;
+    private double? Size(AppShellRev7ResizablePane pane) => paneSizes.TryGetValue(AppShellRev7Layout.PaneName(pane), out var size) ? size : null;
+    private bool EndPanelOpen => OpenPanels.Count > 0 || endPanelEmpty;
+    private BannerPanes Panes => new(pane => pane switch
+    {
+        BannerPane.EndSidebar => endSidebarOpen,
+        BannerPane.BottomPanel => bottomPanelOpen,
+        _ => EndPanelOpen,
+    }, EventCallback.Factory.Create<BannerPane>(this, TogglePaneAsync), phone);
+
+    private Task TogglePaneAsync(BannerPane pane)
+    {
+        if (pane == BannerPane.EndSidebar) endSidebarOpen = !endSidebarOpen;
+        else if (pane == BannerPane.BottomPanel) bottomPanelOpen = !bottomPanelOpen;
+        else ToggleEndPanel();
+        return Task.CompletedTask;
+    }
+
+    // The End panel switch shows the open panels; opening it opens the pack's default panels, or its first panel, or with no
+    // declared panel its empty zone. Mirrors toggleEndPanel in apps/react/src/App.tsx.
+    private void ToggleEndPanel()
+    {
+        if (EndPanelOpen)
+        {
+            openPanelIds = [];
+            endPanelEmpty = false;
         }
         else
         {
-            <p>@(panel.Id == "pilot" ? $"Pilot sees what you see — Portfolio · {ActiveLabel}." : $"{ResolveLabel(panel.LabelKey ?? panel.Id)}: This application surface is not available in this version.")</p>
+            var declared = (packNavigation ?? Navigation).PanelSet ?? [];
+            var defaults = declared.Where(panel => panel.DefaultOpen).ToArray();
+            openPanelIds = (defaults.Length > 0 ? defaults : declared.Take(1)).Select(panel => panel.Id).ToArray();
+            endPanelEmpty = declared.Count == 0;
         }
-    </section>;
-
-    private async Task NavigateAsync(ShellNavItem item)
-    {
-        activeItemId = item.Id;
-        selectedRowId = null;
-        selectedDefinition = null;
         ReplaceAddress();
-        await Task.CompletedTask;
     }
 
-    private async Task SetOpenPanelIdsAsync(IReadOnlyList<string> ids)
+    private Task ResizePaneAsync(AppShellRev7PaneResize resize)
     {
-        openPanelIds = ids;
-        ReplaceAddress();
-        await Task.CompletedTask;
+        paneSizes[AppShellRev7Layout.PaneName(resize.Pane)] = resize.Size;
+        return SaveLayoutAsync();
+    }
+
+    private Task SetRailShownAsync(bool shown)
+    {
+        railShown = shown;
+        return SaveLayoutAsync();
+    }
+
+    /// <summary>The prototype's shortcuts for the pane switches (Ctrl+Shift+B, Ctrl+J, Ctrl+Alt+B), from wwwroot/viewport.js.</summary>
+    [JSInvokable]
+    public async Task TogglePaneByKey(string pane)
+    {
+        if (SettingsOpen is not null) return;
+        await TogglePaneAsync(pane switch { "end-sidebar" => BannerPane.EndSidebar, "bottom-panel" => BannerPane.BottomPanel, _ => BannerPane.EndPanel });
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // The End panel's tab strip (panel.tabs): the open panels as tabs, the current one drawn below it. Mirrors App.tsx.
+    private PackPanelDeclaration? CurrentPanel => OpenPanels.FirstOrDefault(panel => panel.Id == currentPanelId) ?? OpenPanels.LastOrDefault();
+    private static string PanelIcon(string id) => id switch { "pilot" => "spark", "inspector" => "info", _ => "list" };
+    private PanelTabs Tabs => new(
+        OpenPanels.Select(panel => new PanelTab(panel.Id, PanelLabel(panel), PanelIcon(panel.Id))).ToArray(),
+        CurrentPanel?.Id,
+        ((packNavigation ?? Navigation).PanelSet ?? []).Where(panel => !openPanelIds.Contains(panel.Id, StringComparer.Ordinal)).Select(panel => new PanelTab(panel.Id, PanelLabel(panel), PanelIcon(panel.Id))).ToArray(),
+        EventCallback.Factory.Create<string>(this, id => currentPanelId = id),
+        EventCallback.Factory.Create<string>(this, id => { openPanelIds = [.. openPanelIds, id]; currentPanelId = id; endPanelEmpty = false; ReplaceAddress(); }),
+        EventCallback.Factory.Create<string>(this, id => { openPanelIds = openPanelIds.Where(open => open != id).ToArray(); ReplaceAddress(); }),
+        EventCallback.Factory.Create(this, () => { openPanelIds = []; endPanelEmpty = false; ReplaceAddress(); }), EndPanelContent);
+
+    private Task SetRailLabelsAsync(bool labels)
+    {
+        railLabels = labels;
+        return SaveLayoutAsync();
+    }
+
+    private async Task SaveLayoutAsync()
+    {
+        try { await JS.InvokeVoidAsync("localStorage.setItem", LayoutKey, JsonSerializer.Serialize(new ShellLayout(paneSizes, railLabels, railShown), LayoutJsonOptions)); }
+        catch (JSException) { } // storage refused: the layout lasts for this page only
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task RestoreLayoutAsync()
+    {
+        try
+        {
+            if (await JS.InvokeAsync<string?>("localStorage.getItem", LayoutKey) is not { } stored) return;
+            var layout = JsonSerializer.Deserialize<ShellLayout>(stored, LayoutJsonOptions);
+            foreach (var (pane, size) in layout?.Sizes ?? [])
+            {
+                if (size > 0 && pane is "rail" or "start-sidebar" or "end-panel" or "bottom-panel") paneSizes[pane] = size;
+            }
+            railLabels = layout?.RailLabels != false;
+            railShown = layout?.RailShown != false;
+            StateHasChanged();
+        }
+        catch (JsonException) { }
+        catch (JSException) { }
+    }
+
+    private string PanelLabel(PackPanelDeclaration panel) => ResolveLabel(panel.LabelKey ?? $"panels.{panel.Id}");
+    private IReadOnlyList<PackPanelDeclaration> OpenPanels => openPanelIds
+        .Select(id => NavigationModel.Panels.FirstOrDefault(panel => panel.Id == id))
+        .OfType<PackPanelDeclaration>().ToArray();
+    private RenderFragment EndPanelFragment => @<text>
+        <CascadingValue Value="@Tabs"><CascadingValue Value="@(new PanelBack(PageName, Tabs.ClosePanel))"><BlockRegistry Page="@BlockData.ForChrome(Data.EndPanel, Chrome)" /></CascadingValue></CascadingValue>
+        @if (phone || CurrentPanel is null)
+        {
+            @EndPanelContent
+        }
+    </text>;
+    private RenderFragment EndPanelContent => @<text>
+        @if (CurrentPanel is null)
+        {
+            <BlockRegistry Page="@Data.EmptyPane" />
+        }
+        @foreach (var panel in CurrentPanel is { } shown ? [shown] : Array.Empty<PackPanelDeclaration>())
+        {
+            <section aria-label="@PanelLabel(panel)" data-panel-id="@panel.Id">
+                @if (panel.Id == "inspector")
+                {
+                    <p>@(selectedDefinition is null ? "No selection · follows selection" : $"{DisplayTitle(selectedDefinition)} · follows selection")</p>
+                    <section aria-label="Definition inspector">
+                        @if (selectedDefinition is null)
+                        {
+                            <p>Select a Workshop definition to inspect it.</p>
+                        }
+                        else
+                        {
+                            <h3>@DisplayTitle(selectedDefinition)</h3>
+                            <pre>@JsonSerializer.Serialize(selectedDefinition.Values, InspectorJsonOptions)</pre>
+                        }
+                    </section>
+                }
+                else
+                {
+                    <section class="happ-pilot"><p>@(panel.Id == "pilot" ? $"Pilot sees what you see — Portfolio · {ActiveLabel}." : $"{PanelLabel(panel)}: This application surface is not available in this version.")</p></section>
+                }
+            </section>
+        }
+    </text>;
+    // The switch goes through the API, which answers with the organization it set. A failed switch keeps the current organization and
+    // says why; apps/react/src/App.tsx draws the same alert.
+    // Only the latest switch's answer or failure applies; a late answer to an earlier switch is dropped. A later switch cancels the
+    // earlier one's request, and so does the shell's disposal (navigationCancellation), so no switch navigates a disposed circuit;
+    // apps/react/src/App.tsx aborts the same.
+    private int organizationSwitch;
+    private CancellationTokenSource? organizationCancellation;
+    private async Task ChooseOrganizationAsync(string id)
+    {
+        var mine = ++organizationSwitch;
+        organizationCancellation?.Cancel();
+        organizationCancellation?.Dispose();
+        var cancellation = organizationCancellation = CancellationTokenSource.CreateLinkedTokenSource(navigationCancellation.Token);
+        try
+        {
+            var account = await Data.SwitchOrganizationAsync(id, cancellation.Token);
+            if (mine != organizationSwitch || !ReferenceEquals(account, Data.Account)) return;
+            organizationId = CurrentOf(account);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return; }
+        catch (Exception error) when (error is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            if (mine == organizationSwitch) organizationAlert = $"The organization was not switched: {error.Message}.";
+            return;
+        }
+        organizationAlert = null;
+        await NavigateAsync("home");
+    }
+
+    // The organization the API names as current; an account that names none opens in its first.
+    private static string CurrentOf(NavRailAccount account) => account.CurrentOrganizationId ?? account.Organizations[0].Id;
+
+    private Task NavigateAsync(string id) => GoAsync(NavRail.DestinationHref(id));
+
+    // Navigation pushes a history entry; Back and Forward come back through LocationChanged, which reads the page from the path.
+    private Task GoAsync(string href)
+    {
+        var here = new Uri(BrowserNavigation.Uri).AbsolutePath;
+        // The Settings entry carries the page it opened from, so Back to Settings still closes there; a direct visit closes to /.
+        settingsFrom = !href.StartsWith("/settings", StringComparison.Ordinal) ? null : here.StartsWith("/settings", StringComparison.Ordinal) ? settingsFrom : here;
+        route = ShellRoute.Parse(href);
+        selectedRowId = null;
+        selectedDefinition = null;
+        // The open panels come from the live state, so default-open panels the address never named stay open.
+        var retained = Retained(QueryHelpers.ParseQuery(BrowserNavigation.ToAbsoluteUri(BrowserNavigation.Uri).Query), "selected", "panels");
+        if (openPanelIds.Count > 0) retained.Add($"panels={Uri.EscapeDataString(string.Join(',', openPanelIds))}");
+        BrowserNavigation.NavigateTo(retained.Count == 0 ? href : $"{href}?{string.Join('&', retained)}", new NavigationOptions { HistoryEntryState = settingsFrom });
+        return Task.CompletedTask;
+    }
+
+    // Every address change, Back and Forward included, restores the page from the path and the panels and selection from the query.
+    // The Shell's own pushes and replaces write the state it already holds, so reading them back changes nothing.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+    {
+        var uri = new Uri(args.Location);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        var next = ShellRoute.Parse(uri.AbsolutePath);
+        var changed = next != route;
+        route = next;
+        settingsFrom = uri.AbsolutePath.StartsWith("/settings", StringComparison.Ordinal) ? args.HistoryEntryState : null;
+        var selected = query.TryGetValue("selected", out var value) && WorkshopItemIds(packNavigation).Contains(ActiveItemId) ? value.ToString() : null;
+        if (changed || selected != selectedRowId) selectedDefinition = null;
+        selectedRowId = selected;
+        openPanelIds = query.TryGetValue("panels", out var panels) ? panels.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries).Where(DeclaredPanels().Contains).ToArray() : [];
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private async Task OpenInspectorAsync()
     {
         if (!DeclaredPanels().Contains("inspector", StringComparer.Ordinal)) return;
         if (!openPanelIds.Contains("inspector", StringComparer.Ordinal)) openPanelIds = [.. openPanelIds, "inspector"];
+        currentPanelId = "inspector";
         ReplaceAddress();
         await Task.CompletedTask;
     }
@@ -236,7 +597,9 @@
         navigationError = null;
         try
         {
-            packNavigation = await PackNavigationClient.ReadAsync(navigationCancellation.Token);
+            var declared = await PackNavigationClient.ReadAsync(navigationCancellation.Token);
+            NavigationRefusal = Refuse(declared);
+            packNavigation = NavigationRefusal is null ? declared : null;
             var navigation = packNavigation ?? Navigation;
             var address = ReadAddress();
             surface = address.Surface;
@@ -244,27 +607,92 @@
             openPanelIds = address.HasPanelState
                 ? address.OpenPanelIds.Where(DeclaredPanels(navigation).Contains).ToArray()
                 : navigation.PanelSet?.Where(panel => panel.DefaultOpen).Select(panel => panel.Id).ToArray() ?? [];
-            activeItemId = address.ItemId is { } itemId && (itemId == "assets" || DeclaredItemIds(navigation).Contains(itemId, StringComparer.Ordinal))
-                ? itemId : "assets";
-            selectedRowId = WorkshopItemIds(packNavigation).Contains(activeItemId) ? address.SelectedRowId : null;
+            route = ShellRoute.Parse(new Uri(BrowserNavigation.Uri).AbsolutePath);
+            // A reload on Settings keeps the page Settings opened from: the entry's state carries it.
+            settingsFrom = new Uri(BrowserNavigation.Uri).AbsolutePath.StartsWith("/settings", StringComparison.Ordinal) ? BrowserNavigation.HistoryEntryState : null;
+            navigationSettled = true;
+            selectedRowId = WorkshopItemIds(packNavigation).Contains(ActiveItemId) ? address.SelectedRowId : null;
             selectedDefinition = null;
-            if (address.ItemId is not null || address.SelectedRowId is not null || address.HasPanelState) ReplaceAddress();
+            if (address.HasItem || address.SelectedRowId is not null || address.HasPanelState || openPanelIds.Count > 0) ReplaceAddress();
         }
         catch (OperationCanceledException) when (navigationCancellation.IsCancellationRequested) { }
         catch (Exception exception) when (exception is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
         {
             navigationError = "Unable to load application navigation. Retry the request.";
+            navigationSettled = true;
         }
     }
 
-    public void Dispose()
+    // What viewport.js was last told: while Settings is open it routes no pane shortcut, so the keys stay the browser's, as in React.
+    private bool? keysInSettings;
+    private async Task ReportSettingsAsync()
     {
+        var open = SettingsOpen is not null;
+        if (viewportModule is null || keysInSettings == open) return;
+        keysInSettings = open;
+        try { await viewportModule.InvokeVoidAsync("settingsOpen", open); }
+        catch (JSException) { } // an older cached viewport.js has no settingsOpen: the pane shortcuts stay as they were
+        catch (JSDisconnectedException) { }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            await ReportSettingsAsync();
+            return;
+        }
+        viewportReference = DotNetObjectReference.Create(this);
+        try
+        {
+            await RestoreLayoutAsync();
+            viewportModule = await JS.InvokeAsync<IJSObjectReference>("import", "./viewport.js");
+            await SetViewportWidth(await viewportModule.InvokeAsync<double>("watchWidth", viewportReference));
+            // A browser holding an older cached viewport.js has no watchKeys: the shortcuts wait for its next load, the circuit lives on.
+            try { await viewportModule.InvokeVoidAsync("watchKeys", viewportReference); } catch (JSException) { }
+            await ReportSettingsAsync();
+        }
+        catch (JSDisconnectedException) { }
+        // Without the width the End panel docks, as it would on a wide window, rather than the circuit ending.
+        catch (JSException) { await SetViewportWidth(double.MaxValue); }
+    }
+
+    /// <summary>The window width, from viewport.js on load and on each resize. The End panel overlays Main where rev7 would not dock it.</summary>
+    [JSInvokable]
+    public async Task SetViewportWidth(double width)
+    {
+        var overlay = !AppShellRev7Layout.Resolve(new(width, PanelOpen: true)).PanelDocked;
+        // A width of zero is no measurement (a window not laid out yet), not a phone.
+        var isPhone = width > 0 && AppShellRev7Layout.Resolve(new(width)).IsPhone;
+        if (overlay == endPanelOverlay && isPhone == phone) return;
+        endPanelOverlay = overlay;
+        phone = isPhone;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        BrowserNavigation.LocationChanged -= OnLocationChanged;
         navigationCancellation.Cancel();
         navigationCancellation.Dispose();
+        organizationCancellation?.Dispose();
+        if (viewportModule is not null)
+        {
+            try
+            {
+                await viewportModule.InvokeVoidAsync("unwatchWidth");
+                await viewportModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+        }
+        viewportReference?.Dispose();
     }
 
     protected override async Task OnInitializedAsync()
     {
+        organizationId = CurrentOf(Data.Account);
+        route = ShellRoute.Parse(new Uri(BrowserNavigation.Uri).AbsolutePath);
+        BrowserNavigation.LocationChanged += OnLocationChanged;
         await LoadNavigationAsync();
         try
         {
@@ -298,13 +726,13 @@
         return string.IsNullOrEmpty(title) ? row.Id : title;
     }
 
-    private sealed record ChromeAddress(string? ItemId, string? SelectedRowId, IReadOnlyList<string> OpenPanelIds, bool HasPanelState, string? Surface, string? ProposalId);
+    private sealed record ChromeAddress(bool HasItem, string? SelectedRowId, IReadOnlyList<string> OpenPanelIds, bool HasPanelState, string? Surface, string? ProposalId);
 
     private ChromeAddress ReadAddress()
     {
         var query = QueryHelpers.ParseQuery(BrowserNavigation.ToAbsoluteUri(BrowserNavigation.Uri).Query);
         return new(
-            query.TryGetValue("item", out var item) ? item.ToString() : null,
+            query.ContainsKey("item"),
             query.TryGetValue("selected", out var selected) ? selected.ToString() : null,
             query.TryGetValue("panels", out var panels) ? panels.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries) : [],
             query.ContainsKey("panels"),
@@ -312,18 +740,20 @@
             query.TryGetValue("proposal", out var proposal) && proposal.ToString().Length > 0 ? proposal.ToString() : null);
     }
 
+    private static List<string> Retained(Dictionary<string, Microsoft.Extensions.Primitives.StringValues> query, params string[] dropped) => query
+        .Where(pair => !dropped.Contains(pair.Key))
+        .SelectMany(pair => pair.Value, (pair, value) => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value!)}")
+        .ToList();
+
     private void ReplaceAddress()
     {
         var uri = BrowserNavigation.ToAbsoluteUri(BrowserNavigation.Uri);
-        var retained = QueryHelpers.ParseQuery(uri.Query)
-            .Where(pair => pair.Key is not ("item" or "selected" or "panels"))
-            .SelectMany(pair => pair.Value, (pair, value) => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(value!)}")
-            .ToList();
-        retained.Add($"item={Uri.EscapeDataString(activeItemId)}");
+        // In-page state replaces the current entry: the path is the page's (GoAsync pushes it); the query keeps the panels and selection.
+        var retained = Retained(QueryHelpers.ParseQuery(uri.Query), "item", "selected", "panels");
         if (selectedRowId is not null) retained.Add($"selected={Uri.EscapeDataString(selectedRowId)}");
         if (openPanelIds.Count > 0) retained.Add($"panels={Uri.EscapeDataString(string.Join(',', openPanelIds))}");
-        var target = new Uri($"{uri.GetLeftPart(UriPartial.Path)}?{string.Join('&', retained)}{uri.Fragment}");
+        var target = new Uri($"{uri.GetLeftPart(UriPartial.Path)}{(retained.Count == 0 ? "" : "?" + string.Join('&', retained))}{uri.Fragment}");
         if (Uri.Compare(uri, target, UriComponents.AbsoluteUri, UriFormat.UriEscaped, StringComparison.Ordinal) == 0) return;
-        BrowserNavigation.NavigateTo(target.AbsoluteUri, replace: true);
+        BrowserNavigation.NavigateTo(target.AbsoluteUri, new NavigationOptions { ReplaceHistoryEntry = true, HistoryEntryState = settingsFrom });
     }
 }

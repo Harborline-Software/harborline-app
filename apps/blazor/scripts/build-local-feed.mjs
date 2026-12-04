@@ -37,6 +37,8 @@ const projects = [
   'projections/dotnet/contracts/hlp.contracts.identities/Harborline.Contracts.csproj',
   'projections/dotnet/foundation/hlp.foundation.rule-authoring/Harborline.Foundation.RuleAuthoring.csproj',
   'projections/dotnet/foundation/hlp.foundation.rule-runtime/Harborline.Foundation.RuleEngine.csproj',
+  'projections/dotnet/foundation/hlp.foundation.definitions/Harborline.Foundation.Definitions.csproj',
+  'projections/dotnet/kernel/hlp.kernel.schema-validation/Harborline.Kernel.SchemaValidation.csproj',
 ]
 
 // The version is the platform's to compute, never ours to type (platform ticket 143): every

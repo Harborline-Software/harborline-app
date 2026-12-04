@@ -1,0 +1,78 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Shell
+@using Harborline.UIAdapters.Blazor.Components.DataDisplay
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@inherits MenuBlock
+
+@if (Rail is null)
+{
+    <p role="note">The account has no rail source</p>
+}
+else
+{
+    <HarborlineUserMenu data-account="@(Banner ? "banner" : "rail")" data-role="@Rail.Account.Role" Class="@(Banner ? "happ-me" : "happ-rail__me")" Identity="@Identity" Items="@Items"
+                        Labels="@Labels" Placement="@(Banner ? UserMenuPlacement.Bottom : UserMenuPlacement.Top)" Alignment="UserMenuAlignment.InlineStart"
+                        CanShowRail="@(!Rail.Phone)" Open="@MenuOpen" OpenChanged="@(open => MenuOpen = open)" @onkeydown="CloseOnEscapeAsync" />
+}
+
+@code {
+    [CascadingParameter] public NavRailModel? Rail { get; set; }
+    [Parameter] public bool Banner { get; set; }
+    private string OrganizationGroup => Banner ? "happ-org-banner" : "happ-org-rail";
+    private NavRailOrganization Organization => Rail!.Account.Organizations.FirstOrDefault(org => org.Id == Rail.OrganizationId) ?? Rail.Account.Organizations[0];
+    private AvatarPresence Presence => Organization.Presence switch { "away" => AvatarPresence.Away, "busy" => AvatarPresence.Busy, "offline" => AvatarPresence.Offline, _ => AvatarPresence.Online };
+    private UserIdentity Identity => new(Rail!.Account.Name, Role: $"{Rail.Account.Role} · {Organization.Name}", AvatarUri: Organization.Photo) { Presence = Presence };
+    private UserMenuLabels Labels => new(name => Banner ? $"{name}, account and rail" : $"{name}, {Rail!.Account.Role}", "Account");
+    private static RenderFragment Icon(string d) => NavRail.Icon(d);
+
+    private RenderFragment Organizations => @<div role="radiogroup" aria-label="Organization" class="happ-rail__orgs">
+        <p class="happ-rail__mh" aria-hidden="true">Organization</p>
+        @foreach (var org in Rail!.Account.Organizations)
+        {
+            var current = org.Id == Organization.Id;
+            <label @key="org.Id" class="happ-rail__mi">
+                <input type="radio" name="@OrganizationGroup" checked="@current" @onclick="() => current ? ChooseAsync(org.Id) : Task.CompletedTask" @onchange="() => ChooseAsync(org.Id)" />
+                <span>@org.Name</span><span class="happ-rail__side">@if (current) {@Icon("m5 12 5 5 9-10")}</span>
+            </label>
+        }
+    </div>;
+
+    private IReadOnlyList<UserMenuEntry> Items
+    {
+        get
+        {
+            var items = new List<UserMenuEntry> {
+                new("online", UserMenuEntryKind.Action, "Online", "Sync", ActivateAsync: Settings("nodes")),
+                new("separator-1", UserMenuEntryKind.Separator)
+            };
+            if (Rail!.Account.Organizations.Count > 1)
+            {
+                items.Add(new("organizations", UserMenuEntryKind.Custom, Content: Organizations, CloseOnSelect: false));
+                items.Add(new("separator-2", UserMenuEntryKind.Separator));
+            }
+            items.Add(new("profile", UserMenuEntryKind.Action, "Your profile", ActivateAsync: Settings("profile")));
+            items.Add(new("settings", UserMenuEntryKind.Action, "Settings", "Ctrl ,", ActivateAsync: Settings("profile")));
+            if (Rail.Admin) items.Add(new("admin", UserMenuEntryKind.Action, "Admin settings", ActivateAsync: () => Rail.Navigate.InvokeAsync("admin-authorization")));
+            items.Add(new("help", UserMenuEntryKind.Action, "Help and keyboard shortcuts", "Ctrl /", ActivateAsync: Settings("shortcuts")));
+            items.Add(new("about", UserMenuEntryKind.Action, "About", Rail.Account.Version, ActivateAsync: Settings("about")));
+            items.Add(new("separator-3", UserMenuEntryKind.Separator));
+            items.Add(new("sign-out", UserMenuEntryKind.Action, "Sign out", ActivateAsync: () => Task.CompletedTask, Disabled: true));
+            return items;
+        }
+    }
+
+    private Func<Task> Settings(string section) => () => Rail!.OpenSettings.InvokeAsync(section);
+    private Task ChooseAsync(string id) { MenuOpen = false; return Rail!.OrganizationChanged.InvokeAsync(id); }
+
+    protected override async Task FocusTriggerAsync()
+    {
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./block-focus.js");
+            await module.InvokeVoidAsync("focusWithin", $"[data-account='{(Banner ? "banner" : "rail")}']");
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+}
