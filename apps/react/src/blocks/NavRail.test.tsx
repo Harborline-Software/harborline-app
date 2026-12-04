@@ -153,7 +153,7 @@ it('switches organization from the account menu: tenant row, header line and des
   fireEvent.click(within(rail).getByRole('link', { name: 'Tasks' }))
   openMenu()
   fireEvent.click(screen.getByRole('radio', { name: 'Lakeside Property Trust' }))
-  expect(screen.queryByRole('menu')).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
   // The switch goes through the API; the rail follows its answer.
   await waitFor(() => expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust'))
   expect(rail.querySelector('.happ-rail__mark')).toHaveTextContent('LP')
