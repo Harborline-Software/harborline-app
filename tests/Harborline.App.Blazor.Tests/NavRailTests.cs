@@ -5,6 +5,7 @@ using Harborline.App.Blazor.ReferenceHost.Admin.Authorization;
 using Harborline.App.Blazor.ReferenceHost.Blocks;
 using Harborline.App.Blazor.ReferenceHost.Navigation;
 using Harborline.UIAdapters.Blazor;
+using Harborline.UIAdapters.Blazor.Shell;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,6 +29,10 @@ public sealed class NavRailTests : BunitContext
             .AddChildContent<BlockRegistry>(registry => registry.Add(x => x.Page, FixtureApi.Data.Navigation)));
     }
 
+    [Fact]
+    public void The_rail_switch_renders_in_a_platform_Tooltip() =>
+        Assert.NotNull(RenderRail(Model()).Find(".hl-tooltip__trigger button[aria-label='Navigation']"));
+
     private static string Fixture(string name)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -35,30 +40,58 @@ public sealed class NavRailTests : BunitContext
         return File.ReadAllText(Path.Combine(root!.FullName, "tests/fixtures", name));
     }
 
-    // The account menu's children, top to bottom: the header, items by their first text, separators, and the Organization group.
-    private static string[] MenuOutline(IElement menu) => menu.Children.Select(child =>
-        child.GetAttribute("role") == "separator" ? "—"
-        : child.GetAttribute("role") == "group" ? $"{child.GetAttribute("aria-label")}: {string.Join(", ", child.QuerySelectorAll("[role=menuitemradio]").Select(option => option.FirstElementChild!.TextContent + (option.GetAttribute("aria-current") == "true" ? " (current)" : "")))}"
-        : child.GetAttribute("role") == "menuitem" ? child.FirstElementChild!.TextContent
-        : $"who: {child.TextContent}").ToArray();
+    [Fact]
+    public void Emits_the_shared_nav_bar_account_markup()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var bar = Render<CascadingValue<NavRailModel>>(p => p.Add(x => x.Value, Model())
+            .AddChildContent<NavBar>(b => b.Add(x => x.Bind, ["query", "banner.you"])));
+        bar.Find(".happ-topme").MarkupMatches(ParityFixture.Read("nav-bar.html"));
+    }
 
     [Fact]
-    public void Emits_the_shared_nav_rail_snapshot_with_the_account_menu_open()
+    public void Emits_the_shared_closed_nav_rail_markup()
     {
         var rail = RenderRail(Model());
-        rail.Find("button.happ-rail__me").Click();
         var block = rail.Find("[data-block-kind='nav.rail']");
-        Assert.Empty(block.QuerySelectorAll("[style='']"));
         block.MarkupMatches(Fixture("nav-rail.html"));
+    }
+
+    [Fact]
+    public void The_role_line_uses_logical_margins_and_truncates()
+    {
+        Assert.Contains("margin-block: -15px 5px", BlockData.RailCss, StringComparison.Ordinal);
+        Assert.Contains("margin-inline: 50px 8px", BlockData.RailCss, StringComparison.Ordinal);
+        Assert.Contains("text-overflow: ellipsis", BlockData.RailCss.Split("::after")[1].Split('}')[0], StringComparison.Ordinal);
+    }
+
+    // The same literal account-menu outline is asserted in the React lane.
+    private static string[] MenuOutline(IElement menu) =>
+        new[] { $"who: {menu.QuerySelector("header")!.TextContent}" }.Concat(menu.QuerySelector(".hl-user-menu__items")!.Children.Select(child =>
+            child.TagName == "HR" ? "—"
+            : child.QuerySelector("[role=radiogroup]") is not null
+                ? $"Organization: {string.Join(", ", child.QuerySelectorAll("label").Select(label => label.QuerySelector("span")!.TextContent + (label.QuerySelector("input")!.HasAttribute("checked") ? " (current)" : "")))}"
+                : child.QuerySelector("button > span > span")!.TextContent)).ToArray();
+
+    [Fact]
+    public void Emits_the_shared_account_menu_contract()
+    {
+        var rail = RenderRail(Model());
+        rail.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        Assert.Equal([
+            "who: Morgan OrtizFacilities manager · Meridian Campus Group", "Online", "—",
+            "Organization: Meridian Campus Group (current), Lakeside Property Trust", "—",
+            "Your profile", "Settings", "Admin settings", "Help and keyboard shortcuts", "About", "—", "Sign out",
+        ], MenuOutline(rail.Find("[role=dialog][aria-label=Account]")));
     }
 
     [Fact]
     public void The_organization_section_shows_only_with_two_or_more_organizations()
     {
         var rail = RenderRail(Model(Account with { Organizations = [Account.Organizations[0]] }));
-        rail.Find("button.happ-rail__me").Click();
+        rail.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
         Assert.Equal([
-            "who: MOMorgan OrtizFacilities manager · Meridian Campus Group", "Online", "—",
+            "who: Morgan OrtizFacilities manager · Meridian Campus Group", "Online", "—",
             "Your profile", "Settings", "Admin settings", "Help and keyboard shortcuts", "About", "—", "Sign out",
         ], MenuOutline(rail.Find("[role=menu][aria-label=Account]")));
         Assert.Empty(rail.FindAll("[role=group]"));
@@ -71,39 +104,54 @@ public sealed class NavRailTests : BunitContext
         var rail = RenderRail(Model(labelsChanged: EventCallback.Factory.Create<bool>(this, value => labels = value)));
         rail.Find("button[aria-label=Navigation][aria-pressed=true]").Click();
         Assert.False(labels);
-        rail.Find("button.happ-rail__me").Click();
-        rail.Find("[role=menu]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
-        Assert.Empty(rail.FindAll("[role=menu]"));
-        Assert.Equal("false", rail.Find("button.happ-rail__me").GetAttribute("aria-expanded"));
+        rail.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        rail.Find("[role=dialog]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(rail.FindAll("[role=dialog]"));
+        Assert.Equal("false", rail.Find(".happ-rail__me button.hl-user-menu__trigger").GetAttribute("aria-expanded"));
     }
 
     // P4: the account menu closes on Escape from its trigger, on a click outside it, and when the address changes, as in React.
     [Fact]
-    public void Escape_on_the_trigger_closes_the_account_menu()
+    public async Task Escape_tolerates_a_disconnected_account_focus_bridge()
     {
+        var module = JSInterop.SetupModule("./block-focus.js");
+        module.SetupVoid("focusWithin", _ => true).SetException(new Microsoft.JSInterop.JSDisconnectedException("disconnected"));
         var rail = RenderRail(Model());
-        rail.Find("button.happ-rail__me").Click();
-        rail.Find("button.happ-rail__me").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
-        Assert.Empty(rail.FindAll("[role=menu]"));
-        Assert.Equal("false", rail.Find("button.happ-rail__me").GetAttribute("aria-expanded"));
+        rail.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        await rail.Find("[role=dialog]").KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(rail.FindAll("[role=dialog]"));
     }
 
     [Fact]
-    public void A_click_outside_closes_the_account_menu()
+    public void Escape_on_the_trigger_closes_the_account_menu()
+    {
+        var module = JSInterop.SetupModule("./block-focus.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var rail = RenderRail(Model());
+        rail.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        rail.Find(".happ-rail__me button.hl-user-menu__trigger").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        Assert.Empty(rail.FindAll("[role=dialog]"));
+        Assert.Equal("false", rail.Find(".happ-rail__me button.hl-user-menu__trigger").GetAttribute("aria-expanded"));
+        var focus = Assert.Single(module.Invocations, call => call.Identifier == "focusWithin");
+        Assert.Equal("[data-account='rail']", focus.Arguments[0]);
+    }
+
+    [Fact]
+    public async Task A_click_outside_closes_the_account_menu()
     {
         var rail = RenderRail(Model());
-        rail.Find("button.happ-rail__me").Click();
-        rail.Find(".happ-scrim").Click();
-        Assert.Empty(rail.FindAll("[role=menu]"));
+        rail.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        await rail.InvokeAsync(() => rail.FindComponent<HarborlineUserMenu>().Instance.OnOutsidePointer());
+        Assert.Empty(rail.FindAll("[role=dialog]"));
     }
 
     [Fact]
     public void An_address_change_closes_the_account_menu()
     {
         var rail = RenderRail(Model());
-        rail.Find("button.happ-rail__me").Click();
+        rail.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
         Services.GetRequiredService<NavigationManager>().NavigateTo("/assets");
-        rail.WaitForAssertion(() => Assert.Empty(rail.FindAll("[role=menu]")));
+        rail.WaitForAssertion(() => Assert.Empty(rail.FindAll("[role=dialog]")));
     }
 
     private IRenderedComponent<Shell> RenderShell(string? address = null)
@@ -132,7 +180,7 @@ public sealed class NavRailTests : BunitContext
         Assert.Equal(["Home", "Assets", "Run report", "Tasks"], Links(shell));
         Assert.Equal("SearchCtrl K", rail.QuerySelector("button[aria-label=Search]")!.TextContent);
         Assert.NotNull(rail.QuerySelector("button[aria-label=Create]"));
-        Assert.Equal("Morgan OrtizFacilities manager", rail.QuerySelector("button.happ-rail__me")!.TextContent);
+        Assert.Equal("Morgan Ortiz", rail.QuerySelector(".happ-rail__me button.hl-user-menu__trigger")!.TextContent.Trim());
     }
 
     [Fact]
@@ -143,19 +191,19 @@ public sealed class NavRailTests : BunitContext
         foreach (var text in new[] { "Portfolio", "Workspaces", "PINNED", "Pinned", "GROUPS", "Groups" }) Assert.DoesNotContain(text, rail.TextContent, StringComparison.Ordinal);
         // The fixture's workspaces are Portfolio and Campus; neither names anything in the rail ("Campus" appears only inside the organization's name).
         Assert.DoesNotContain(rail.QuerySelectorAll("*"), node => node.TextContent is "Campus" or "Portfolio");
-        Assert.Equal(["Morgan OrtizFacilities manager"], rail.QuerySelectorAll("button[aria-haspopup]").Select(button => button.TextContent));
+        Assert.Equal(["Morgan Ortiz"], rail.QuerySelectorAll("button[aria-haspopup]").Select(button => button.TextContent.Trim()));
     }
 
     [Fact]
     public void The_account_menu_follows_the_prototype_order_with_the_Organization_section()
     {
         var shell = RenderShell();
-        shell.Find("button.happ-rail__me").Click();
+        shell.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
         Assert.Equal([
             "who: Morgan OrtizFacilities manager · Meridian Campus Group", "Online", "—",
             "Organization: Meridian Campus Group (current), Lakeside Property Trust", "—",
             "Your profile", "Settings", "Admin settings", "Help and keyboard shortcuts", "About", "—", "Sign out",
-        ], MenuOutline(shell.Find("[role=menu][aria-label=Account]")));
+        ], MenuOutline(shell.Find("[role=dialog][aria-label=Account]")));
     }
 
     [Fact]
@@ -164,17 +212,17 @@ public sealed class NavRailTests : BunitContext
         using var install = new FixtureApi().Install();
         var shell = RenderShell();
         shell.Find("[data-pane='navigation'] a[href='/tasks']").Click();
-        shell.Find("button.happ-rail__me").Click();
-        shell.FindAll("[role=menuitemradio]").Single(option => option.TextContent == "Lakeside Property Trust").Click();
-        Assert.Empty(shell.FindAll("[role=menu]"));
+        shell.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        shell.FindAll(".happ-rail__orgs label").Single(option => option.TextContent.Contains("Lakeside Property Trust", StringComparison.Ordinal)).QuerySelector("input")!.Change(true);
+        Assert.Empty(shell.FindAll("[role=dialog]"));
         Assert.Equal("Lakeside Property Trust", shell.Find(".happ-rail__tenant").TextContent);
         Assert.Equal("LP", shell.Find(".happ-rail__mark").TextContent);
         Assert.Equal(["Home", "Assets", "Run report"], Links(shell));
         Assert.Equal("page", shell.Find("[data-pane='navigation'] a[href='/']").GetAttribute("aria-current"));
-        shell.Find("button.happ-rail__me").Click();
-        Assert.Contains("Facilities manager · Lakeside Property Trust", shell.Find("[role=menu]").TextContent, StringComparison.Ordinal);
-        Assert.Equal("true", shell.FindAll("[role=menuitemradio]").Single(option => option.TextContent == "Lakeside Property Trust").GetAttribute("aria-current"));
-        Assert.Null(shell.FindAll("[role=menuitemradio]").Single(option => option.TextContent == "Meridian Campus Group").GetAttribute("aria-current"));
+        shell.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        Assert.Contains("Facilities manager · Lakeside Property Trust", shell.Find("[role=dialog]").TextContent, StringComparison.Ordinal);
+        Assert.True(shell.FindAll(".happ-rail__orgs label").Single(option => option.TextContent.Contains("Lakeside Property Trust", StringComparison.Ordinal)).QuerySelector("input")!.HasAttribute("checked"));
+        Assert.False(shell.FindAll(".happ-rail__orgs label").Single(option => option.TextContent.Contains("Meridian Campus Group", StringComparison.Ordinal)).QuerySelector("input")!.HasAttribute("checked"));
     }
 
     [Fact]
@@ -185,8 +233,7 @@ public sealed class NavRailTests : BunitContext
         Assert.Equal("http://localhost/", Services.GetRequiredService<NavigationManager>().Uri);
     }
 
-    // P2: .happ-rail__label is the only accessible name of the rail links and the account button (their icon or avatar is aria-hidden),
-    // so the compact rail and the phone bar hide it visually (the visually-hidden pattern of settings.css), never with display: none.
+    // P2: link labels and the account trigger name remain accessible when visually hidden.
     [Fact]
     public void The_rail_labels_are_never_removed_from_the_accessibility_tree()
     {
@@ -195,6 +242,6 @@ public sealed class NavRailTests : BunitContext
         Assert.Empty(labelRules.Where(rule => System.Text.RegularExpressions.Regex.IsMatch(rule[1], @"display:\s*none")).Select(rule => rule[0].Trim()));
         var hidden = labelRules.Where(rule => rule[1].Contains("clip-path: inset(50%)", StringComparison.Ordinal)).Select(rule => rule[0]).ToArray();
         Assert.Contains(hidden, selector => selector.Contains("[data-rail-labels=\"false\"]", StringComparison.Ordinal));
-        Assert.Contains(hidden, selector => selector.Contains("[data-form=\"phone\"]", StringComparison.Ordinal) && selector.Contains(".happ-rail__me", StringComparison.Ordinal));
+        Assert.Contains(css.Split('}'), rule => rule.Contains("[data-form=\"phone\"]", StringComparison.Ordinal) && rule.Contains(".hl-user-menu__trigger-name", StringComparison.Ordinal) && rule.Contains("clip-path: inset(50%)", StringComparison.Ordinal));
     }
 }

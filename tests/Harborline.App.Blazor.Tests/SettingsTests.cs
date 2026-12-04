@@ -19,6 +19,33 @@ namespace Harborline.App.Blazor.Tests;
 public sealed class SettingsTests : BunitContext
 {
     [Fact]
+    public void The_Settings_close_control_renders_in_a_platform_Tooltip() =>
+        Assert.NotNull(RenderShell("http://localhost/settings/profile").Find(".hl-tooltip__trigger button[aria-label='Close settings']"));
+
+    [Fact]
+    public void Profile_and_form_sections_render_in_platform_cards()
+    {
+        var shell = RenderShell("http://localhost/settings/profile");
+        Assert.NotNull(shell.Find("[data-block-kind='people.profile'] .hl-card"));
+    }
+
+    [Fact]
+    public void Form_sections_render_in_platform_cards() =>
+        Assert.NotNull(RenderShell("http://localhost/settings/profile").Find("[data-block-kind='form.section'] .hl-card"));
+
+    [Fact]
+    public void Settings_blocks_emit_the_shared_card_wrapper_contract()
+    {
+        var shell = RenderShell("http://localhost/settings/profile");
+        foreach (var kind in new[] { "people.profile", "form.section" })
+        {
+            var card = shell.Find($"[data-block-kind='{kind}'] .hl-card");
+            Assert.Equal(["hl-card happ-setcard", "outlined", "md", "vertical", "false"],
+                new[] { "class", "data-hl-variant", "data-hl-padding", "data-hl-orientation", "data-hl-separators" }.Select(card.GetAttribute));
+        }
+    }
+
+    [Fact]
     public void Settings_is_never_listed_in_the_rail()
     {
         var shell = RenderShell();
@@ -31,8 +58,8 @@ public sealed class SettingsTests : BunitContext
     public void The_account_menu_item_opens_Your_profile(string name)
     {
         var shell = RenderShell("http://localhost/tasks");
-        shell.Find("button.happ-rail__me").Click();
-        shell.FindAll("[role=menuitem]").First(item => item.FirstElementChild!.TextContent == name).Click();
+        shell.Find(".happ-rail__me button.hl-user-menu__trigger").Click();
+        shell.FindAll(".hl-user-menu__item").First(item => item.TextContent.StartsWith(name, StringComparison.Ordinal)).Click();
         Assert.Equal("/settings/profile", Path());
     }
 
@@ -74,7 +101,7 @@ public sealed class SettingsTests : BunitContext
     {
         var shell = RenderShell("http://localhost/settings/profile");
         Assert.Equal(["Settings", "Your profile"], Crumbs(shell));
-        Assert.Equal("/settings/profile", shell.Find("[data-pane='banner'] a.happ-crumbs__step").GetAttribute("href"));
+        Assert.Equal("/settings/profile", shell.Find("[data-pane='banner'] a.hl-breadcrumb__link").GetAttribute("href"));
         Assert.NotNull(shell.Find("[data-pane='banner'] .happ-crumbs__tile"));
         Assert.Equal(["See how others see you", "Close settings"], shell.FindAll("[data-pane='banner'] button").Select(button => button.GetAttribute("aria-label") ?? button.TextContent));
         Assert.Empty(shell.FindAll("[data-pane='end-panel']"));
@@ -151,8 +178,9 @@ public sealed class SettingsTests : BunitContext
     {
         var avatar = RenderShell("http://localhost/settings/profile").Find("[data-block-kind='people.profile'] .happ-av");
         Assert.Contains("happ-av--ring", avatar.ClassList);
-        Assert.Contains("--av: 120px", avatar.GetAttribute("style"), StringComparison.Ordinal);
-        Assert.NotNull(avatar.QuerySelector(".happ-av__dot"));
+        Assert.Contains(".happ-av--ring { box-shadow: 0 0 0 4px", BlockData.SettingsCss, StringComparison.Ordinal);
+        Assert.Equal("xl", avatar.GetAttribute("data-size"));
+        Assert.NotNull(avatar.QuerySelector(".hl-avatar__presence"));
     }
 
     // P8: the account menu advertises Ctrl+/ for Help and keyboard shortcuts (the prototype's shortcut list: Ctrl / "This list").
@@ -199,6 +227,15 @@ public sealed class SettingsTests : BunitContext
     }
 
     [Fact]
+    public void Emits_the_shared_form_section_markup()
+    {
+        Services.AddSingleton(FixtureApi.Data);
+        var options = System.Text.Json.JsonDocument.Parse("""{"rows":[{"row":"prof-call","label":"What Pilot calls you","says":"“Morning, {pilotName}.”","control":"profCall"},{"row":"other","label":"Other","says":"","control":"other"}]}""").RootElement;
+        var settings = Render<Settings>(p => p.Add(x => x.Part, "form").Add(x => x.Block, new BlockDefinition("pilot", "form.section", "Pilot", Options: options)));
+        settings.Find("section").MarkupMatches(ParityFixture.Read("form-section.html"));
+    }
+
+    [Fact]
     public void Form_section_without_Settings_open_draws_its_titled_group()
     {
         Services.AddSingleton(FixtureApi.Data);
@@ -225,7 +262,7 @@ public sealed class SettingsTests : BunitContext
     }
 
     private string Path() => new Uri(Services.GetRequiredService<NavigationManager>().Uri).AbsolutePath;
-    private static string[] Crumbs(IRenderedComponent<Shell> shell) => shell.FindAll("[data-pane='banner'] .happ-crumbs__step").Select(step => step.TextContent).ToArray();
+    private static string[] Crumbs(IRenderedComponent<Shell> shell) => shell.FindAll("[data-pane='banner'] :is(.hl-breadcrumb__link,.hl-breadcrumb__text)").Select(step => step.TextContent).ToArray();
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {

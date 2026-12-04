@@ -5,7 +5,7 @@ import { parseRoute, routePath } from '../navigation/route'
 // Identity-based paths, the Banner's banner.title trail and the list page's list.head and place crumb, after the DES-0008
 // prototype (crumbs(), list.head, list.crumb; design.md §11). Expected values are literals from tests/fixtures/blocks/pages/todo.list.json (what the API mock node serves).
 // Mirrors RouteTests in the Blazor lane.
-const trail = (container: HTMLElement) => [...container.querySelectorAll('[data-pane="banner"] nav[aria-label="You are here"] .happ-crumbs__step')]
+const trail = (container: HTMLElement) => [...container.querySelectorAll('[data-pane="banner"] nav[aria-label="You are here"] :is(.hl-breadcrumb__link,.hl-breadcrumb__text)')]
   .map(step => [step.textContent, step.getAttribute('href'), step.getAttribute('aria-current')])
 const crumb = (container: HTMLElement) => [...container.querySelectorAll('main .happ-crumb a')].map(link => [link.textContent, link.getAttribute('href')])
 const heading = (container: HTMLElement) => container.querySelector('main h1')?.textContent

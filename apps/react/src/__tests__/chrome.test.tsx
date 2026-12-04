@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import fixture from '../../../../tests/fixtures/access-navigation.json'
 
@@ -7,7 +7,19 @@ import fixture from '../../../../tests/fixtures/access-navigation.json'
 // aria-label wording. Mirrors ChromeTests in the Blazor lane.
 const KEY = 'happ.shell.layout'
 const banner = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-pane="banner"]')!
-const tip = (name: string) => screen.getAllByRole('button', { name })[0].getAttribute('data-tip')
+const tip = async (name: string) => {
+  const wrapper = screen.getAllByRole('button', { name })[0].closest('.hl-tooltip__trigger')!
+  vi.useFakeTimers()
+  try {
+    fireEvent.mouseEnter(wrapper)
+    await act(async () => { await vi.advanceTimersByTimeAsync(700) })
+    const content = within(wrapper as HTMLElement).getByRole('tooltip').textContent
+    fireEvent.mouseLeave(wrapper)
+    return content
+  } finally {
+    vi.useRealTimers()
+  }
+}
 // The Banner's controls in document order: each button by its accessible name, and the tenant's name in the trail.
 const controls = (container: HTMLElement) => [...banner(container).querySelectorAll('button, .happ-crumbs__tenant')]
   .map(node => node.getAttribute('aria-label') ?? node.textContent)
@@ -29,12 +41,19 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); 
 
 it('words each tooltip as the prototype does, with its shortcut', async () => {
   await renderApp()
-  expect(['End sidebar', 'Bottom panel', 'End panel'].map(tip)).toEqual(['Toggle end sidebar (Ctrl+Shift+B)', 'Show the bottom panel (Ctrl+J)', 'Show the end panel (Ctrl+Alt+B)'])
+  expect([await tip('End sidebar'), await tip('Bottom panel'), await tip('End panel')]).toEqual(['Toggle end sidebar (Ctrl+Shift+B)', 'Show the bottom panel (Ctrl+J)', 'Show the end panel (Ctrl+Alt+B)'])
   expect(['End sidebar', 'Bottom panel', 'End panel'].map(name => screen.getByRole('button', { name }).getAttribute('aria-keyshortcuts'))).toEqual(['Control+Shift+B', 'Control+J', 'Control+Alt+B'])
   fireEvent.click(screen.getByRole('button', { name: 'Bottom panel' }))
   fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
-  expect(['Bottom panel', 'End panel'].map(tip)).toEqual(['Hide the bottom panel (Ctrl+J)', 'Hide the end panel (Ctrl+Alt+B)'])
-  expect(tip('Navigation')).toBe('Hide the rail')
+  expect([await tip('Bottom panel'), await tip('End panel')]).toEqual(['Hide the bottom panel (Ctrl+J)', 'Hide the end panel (Ctrl+Alt+B)'])
+  expect(await tip('Navigation')).toBe('Hide the rail')
+})
+
+it('restores real timers when opening a tooltip fails', async () => {
+  await renderApp()
+  fireEvent.click(screen.getByRole('button', { name: 'Navigation' }))
+  await expect(tip('Morgan Ortiz, account and rail')).rejects.toThrow()
+  expect(vi.isFakeTimers()).toBe(false)
 })
 
 it('keeps the pane switches in the prototype order with their pressed state', async () => {
@@ -62,9 +81,9 @@ it('hides the rail: the Navigation pane goes and the Banner carries the rail, ke
   expect(first.container.querySelector('[data-pane="navigation"]')).toBeNull()
   expect(first.container.querySelector('[role="separator"][data-split="rail"]')).toBeNull()
   expect(controls(first.container)).toEqual(['Navigation', 'Search', 'Create', 'Meridian Campus Group', 'Needs you', 'End sidebar', 'Bottom panel', 'End panel', 'Morgan Ortiz, account and rail'])
-  expect(tip('Navigation')).toBe('Show the rail')
+  expect(await tip('Navigation')).toBe('Show the rail')
   expect(screen.getByRole('button', { name: 'Navigation' })).toHaveAttribute('aria-pressed', 'false')
-  expect(tip('Search')).toBe('Search, ask Pilot or message\nCtrl K')
+  expect(await tip('Search')).toBe('Search, ask Pilot or message\nCtrl K')
   expect(screen.getByRole('button', { name: 'Needs you' })).toBeDisabled()
   expect(JSON.parse(window.localStorage.getItem(KEY)!).railShown).toBe(false)
   first.unmount()
@@ -90,7 +109,7 @@ it('opens the account menu from the Banner avatar while the rail is hidden', asy
   expect(avatar).toHaveAttribute('aria-expanded', 'false')
   fireEvent.click(avatar)
   expect(avatar).toHaveAttribute('aria-expanded', 'true')
-  expect(within(screen.getByRole('menu', { name: 'Account' })).getByRole('menuitem', { name: 'Admin settings' })).toBeInTheDocument()
+  expect(within(screen.getByRole('dialog', { name: 'Account' })).getByRole('button', { name: 'Admin settings' })).toBeInTheDocument()
 })
 
 it('heads the End panel with a tab strip: add, one tab per open panel with its Ã—, and the panel close', async () => {
@@ -100,8 +119,8 @@ it('heads the End panel with a tab strip: add, one tab per open panel with its Ã
   fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
   const panel = () => container.querySelector<HTMLElement>('[data-pane="end-panel"]')!
   const tabs = () => within(panel()).getAllByRole('tab').map(tab => [tab.textContent, tab.getAttribute('aria-selected')])
-  expect([...panel().querySelectorAll('[data-block-kind="nav.bar"] .happ-strip > *')].map(node => node.getAttribute('aria-label') ?? node.className))
-    .toEqual(['happ-strip__add', 'Open tabs', 'Close the end panel'])
+  expect([...panel().querySelectorAll('[data-block-kind="nav.bar"] .hl-tabs__strip > *')].map(node => node.getAttribute('aria-label') ?? node.className))
+    .toEqual(['hl-tabs__leading', 'Open tabs', 'hl-tabs__close-selected', 'hl-tabs__trailing'])
   expect(tabs()).toEqual([['Access details', 'true']])
   expect(panel().querySelector('h2')).toBeNull()
 
@@ -112,6 +131,7 @@ it('heads the End panel with a tab strip: add, one tab per open panel with its Ã
   fireEvent.click(within(panel()).getByRole('tab', { name: 'Access details' }))
   expect(panel().querySelector('[data-panel-id]')).toHaveAttribute('data-panel-id', 'access-details')
 
+  fireEvent.click(within(panel()).getByRole('tab', { name: 'panels.notes' }))
   fireEvent.click(within(panel()).getByRole('button', { name: 'Close panels.notes' }))
   expect(tabs()).toEqual([['Access details', 'true']])
   fireEvent.click(within(panel()).getByRole('button', { name: 'Close the end panel' }))

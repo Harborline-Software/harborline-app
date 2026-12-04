@@ -66,14 +66,9 @@
 .happ-btn.happ-hero__ed { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; block-size: 26px; padding: 0 9px; font-size: 12px; }
 @media (max-width: 720px) {
   .happ-hero { padding: 22px 18px 18px; } .happ-hero__id { flex-direction: column; align-items: flex-start; gap: 16px; }
-  .happ-hero .happ-av--ring { --av: 92px !important; } .happ-hero__tiles { grid-template-columns: 1fr 1fr; }
+  .happ-hero .happ-av--ring { --hl-avatar-size: 92px; } .happ-hero__tiles { grid-template-columns: 1fr 1fr; }
 }
-/* The large avatar's ring: the prototype's .v7-hero-av::before halo and its larger presence dot. */
-.happ-av--ring { margin: 7px; box-shadow: 0 0 0 4px var(--happ-raised), 0 24px 50px -16px color-mix(in srgb, var(--sh) 90%, transparent); font-size: calc(var(--av) / 3); }
-.happ-av--ring::before { content: ""; position: absolute; inset: -7px; z-index: -1; border-radius: 50%; background: conic-gradient(from 210deg, var(--sh), var(--st), color-mix(in srgb, var(--sh) 30%, transparent), var(--sh)); animation: happ-halo 14s linear infinite; }
-.happ-av--ring .happ-av__dot { inline-size: 22px; block-size: 22px; inset-inline-end: 6px; inset-block-end: 6px; box-shadow: 0 0 0 3px var(--happ-raised); }
-@keyframes happ-halo { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .happ-av--ring::before { animation: none; } }
+.happ-av--ring { box-shadow: 0 0 0 4px color-mix(in srgb, var(--sh) 60%, var(--happ-raised)); }
 
 /* form.section and the settings rows */
 .happ-sg { display: flex; flex-direction: column; gap: 8px; }

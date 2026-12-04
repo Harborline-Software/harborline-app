@@ -251,7 +251,7 @@ public sealed class PackNavigationTests : BunitContext
         Assert.DoesNotContain(shell.FindAll("button"), button => button.TextContent.Trim() == "Pilot");
         var toggle = shell.Find("[data-pane='banner'] button[aria-label='End panel']");
         Assert.Equal("true", toggle.GetAttribute("aria-pressed"));
-        shell.Find(phone ? "button[aria-label='Back to Forms']" : $"button[aria-label='Close {inspectorLabel}']").Click();
+        shell.Find(phone ? "button[aria-label='Back to Forms']" : ".hl-tabs__close-selected").Click();
         Assert.Empty(shell.FindAll("[data-panel-id]"));
         Assert.Empty(shell.FindAll("[data-pane='end-panel']"));
         Assert.Equal("false", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed"));

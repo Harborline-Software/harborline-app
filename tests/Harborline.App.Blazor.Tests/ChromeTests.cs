@@ -6,7 +6,9 @@ using Harborline.App.Blazor.ReferenceHost.Admin.Authorization;
 using Harborline.App.Blazor.ReferenceHost.Navigation;
 using Harborline.UIAdapters.Blazor;
 using Harborline.UIAdapters.Blazor.Components.Layout;
+using Harborline.UIAdapters.Blazor.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Harborline.App.Blazor.Tests;
 
@@ -20,15 +22,15 @@ public sealed class ChromeTests : BunitContext
     private const string Key = "happ.shell.layout";
 
     [Fact]
-    public void Each_tooltip_is_worded_as_the_prototype_does_with_its_shortcut()
+    public async Task Each_tooltip_is_worded_as_the_prototype_does_with_its_shortcut()
     {
         var shell = RenderShell();
-        Assert.Equal(["Toggle end sidebar (Ctrl+Shift+B)", "Show the bottom panel (Ctrl+J)", "Show the end panel (Ctrl+Alt+B)"], Panes(shell).Select(button => button.GetAttribute("data-tip")!));
+        Assert.Equal(["Toggle end sidebar (Ctrl+Shift+B)", "Show the bottom panel (Ctrl+J)", "Show the end panel (Ctrl+Alt+B)"], new[] { await Tip(shell, "End sidebar"), await Tip(shell, "Bottom panel"), await Tip(shell, "End panel") });
         Assert.Equal(["Control+Shift+B", "Control+J", "Control+Alt+B"], Panes(shell).Select(button => button.GetAttribute("aria-keyshortcuts")!));
         Button(shell, "Bottom panel").Click();
         Button(shell, "End panel").Click();
-        Assert.Equal(["Hide the bottom panel (Ctrl+J)", "Hide the end panel (Ctrl+Alt+B)"], new[] { "Bottom panel", "End panel" }.Select(name => Button(shell, name).GetAttribute("data-tip")!));
-        Assert.Equal("Hide the rail", Button(shell, "Navigation").GetAttribute("data-tip"));
+        Assert.Equal(["Hide the bottom panel (Ctrl+J)", "Hide the end panel (Ctrl+Alt+B)"], new[] { await Tip(shell, "Bottom panel"), await Tip(shell, "End panel") });
+        Assert.Equal("Hide the rail", await Tip(shell, "Navigation"));
     }
 
     [Fact]
@@ -55,16 +57,16 @@ public sealed class ChromeTests : BunitContext
     }
 
     [Fact]
-    public void Hiding_the_rail_removes_the_Navigation_pane_and_the_Banner_carries_the_rail_kept_for_this_browser()
+    public async Task Hiding_the_rail_removes_the_Navigation_pane_and_the_Banner_carries_the_rail_kept_for_this_browser()
     {
         var shell = RenderShell();
         shell.Find("[data-pane='navigation'] button[aria-label='Navigation']").Click();
         Assert.Empty(shell.FindAll("[data-pane='navigation']"));
         Assert.Empty(shell.FindAll("[role='separator'][data-split='rail']"));
         Assert.Equal(["Navigation", "Search", "Create", "Meridian Campus Group", "Needs you", "End sidebar", "Bottom panel", "End panel", "Morgan Ortiz, account and rail"], Controls(shell));
-        Assert.Equal("Show the rail", Button(shell, "Navigation").GetAttribute("data-tip"));
+        Assert.Equal("Show the rail", await Tip(shell, "Navigation"));
         Assert.Equal("false", Button(shell, "Navigation").GetAttribute("aria-pressed"));
-        Assert.Equal("Search, ask Pilot or message\nCtrl K", Button(shell, "Search").GetAttribute("data-tip"));
+        Assert.Equal("Search, ask Pilot or message\nCtrl K", await Tip(shell, "Search"));
         Assert.True(Button(shell, "Needs you").HasAttribute("disabled"));
         Assert.False(JsonDocument.Parse(Saved()).RootElement.GetProperty("railShown").GetBoolean());
 
@@ -90,7 +92,7 @@ public sealed class ChromeTests : BunitContext
         Assert.Equal("false", Button(shell, "Morgan Ortiz, account and rail").GetAttribute("aria-expanded"));
         Button(shell, "Morgan Ortiz, account and rail").Click();
         Assert.Equal("true", Button(shell, "Morgan Ortiz, account and rail").GetAttribute("aria-expanded"));
-        Assert.Contains(shell.FindAll("[data-pane='banner'] [role='menu'][aria-label='Account'] [role='menuitem']"), item => item.TextContent.StartsWith("Admin settings", StringComparison.Ordinal));
+        Assert.Contains(shell.FindAll("[data-pane='banner'] [role='dialog'][aria-label='Account'] .hl-user-menu__item"), item => item.TextContent.StartsWith("Admin settings", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -101,7 +103,7 @@ public sealed class ChromeTests : BunitContext
         Button(shell, "End panel").Click();
         IElement Panel() => shell.Find("[data-pane='end-panel']");
         (string, string)[] Tabs() => Panel().QuerySelectorAll("[role='tab']").Select(tab => (tab.TextContent, tab.GetAttribute("aria-selected")!)).ToArray();
-        Assert.Equal(["happ-strip__add", "Open tabs", "Close the end panel"], Panel().QuerySelectorAll("[data-block-kind='nav.bar'] .happ-strip > *").Select(node => node.GetAttribute("aria-label") ?? node.ClassName!));
+        Assert.Equal(["hl-tabs__leading", "Open tabs", "hl-tabs__close-selected", "hl-tabs__trailing"], Panel().QuerySelectorAll("[data-block-kind='nav.bar'] .hl-tabs__strip > *").Select(node => node.GetAttribute("aria-label") ?? node.ClassName!));
         Assert.Equal([("Access details", "true")], Tabs());
         Assert.Null(Panel().QuerySelector("h2"));
 
@@ -112,7 +114,8 @@ public sealed class ChromeTests : BunitContext
         shell.FindAll("[data-pane='end-panel'] [role='tab']").Single(tab => tab.TextContent == "Access details").Click();
         Assert.Equal("access-details", Panel().QuerySelector("[data-panel-id]")!.GetAttribute("data-panel-id"));
 
-        shell.Find("[data-pane='end-panel'] button[aria-label='Close panels.notes']").Click();
+        shell.FindAll("[data-pane='end-panel'] [role=tab]").Single(tab => tab.TextContent == "panels.notes").Click();
+        shell.Find("[data-pane='end-panel'] .hl-tabs__close-selected").Click();
         Assert.Equal([("Access details", "true")], Tabs());
         shell.Find("[data-pane='end-panel'] button[aria-label='Close the end panel']").Click();
         Assert.Empty(shell.FindAll("[data-pane='end-panel']"));
@@ -141,6 +144,17 @@ public sealed class ChromeTests : BunitContext
     }
 
     private string Saved() => (string)JSInterop.Invocations["localStorage.setItem"].Last().Arguments[1]!;
+    private static async Task<string> Tip(IRenderedComponent<Shell> shell, string name)
+    {
+        var tooltip = shell.FindComponents<HarborlineTooltip>()
+            .Single(item => item.FindAll("button").Any(button => button.GetAttribute("aria-label") == name));
+        var trigger = tooltip.Find(".hl-tooltip__trigger > span");
+        await trigger.FocusInAsync(new FocusEventArgs());
+        tooltip.WaitForAssertion(() => Assert.NotEmpty(tooltip.FindAll("[role=tooltip]")), TimeSpan.FromSeconds(2));
+        var text = tooltip.Find("[role=tooltip]").TextContent;
+        await trigger.FocusOutAsync(new FocusEventArgs());
+        return text;
+    }
     private static IElement Button(IRenderedComponent<Shell> shell, string name) => shell.FindAll("button").First(button => button.GetAttribute("aria-label") == name);
     private static IElement[] Panes(IRenderedComponent<Shell> shell) => shell.FindAll("[data-pane='banner'] [data-block-kind='nav.bar'] .happ-panes button").ToArray();
     // The Banner's controls in document order: each button by its accessible name, and the tenant's name in the trail.

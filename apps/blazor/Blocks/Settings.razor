@@ -1,6 +1,8 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
 @using System.Globalization
 @using Harborline.UIAdapters.Blazor.Components.Buttons
+@using Harborline.UIAdapters.Blazor.Components.Layout
+@using Harborline.UIAdapters.Blazor.Components.Feedback
 @using Microsoft.AspNetCore.Components.Web
 @inject IServiceProvider Services
 @inject BlockData BlockData
@@ -41,10 +43,12 @@ else if (Part == "bar" && Model is not null)
     <span class="happ-setbar">
         @if (Model.Section == "profile")
         {
-            <button type="button" class="happ-btn" aria-label="See how others see you" data-tip="See how others see you" disabled>@Ic("user", 14)<span class="happ-setbar__al">See how others see you</span></button><span class="happ-setbar__div" aria-hidden="true"></span>
+            <HarborlineTooltip Content="See how others see you" Side="TooltipSide.Bottom"><TooltipAnchor Context="tooltip"><button type="button" class="happ-btn" aria-label="See how others see you" aria-describedby="@(tooltip.Open ? tooltip.ContentId : null)" disabled>@Ic("user", 14)<span class="happ-setbar__al">See how others see you</span></button></TooltipAnchor></HarborlineTooltip><span class="happ-setbar__div" aria-hidden="true"></span>
         }
-        <HarborlineIconButton AccessibleName="Close settings" aria-keyshortcuts="Escape" data-tip="Close settings (Esc)" Class="happ-ib" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
-                              OnClick="@(() => Model.Close.InvokeAsync())" Icon="@Ic("x")" />
+        <HarborlineTooltip Content="Close settings (Esc)" Side="TooltipSide.Bottom"><TooltipAnchor Context="tooltip">
+            <HarborlineIconButton AccessibleName="Close settings" aria-describedby="@(tooltip.Open ? tooltip.ContentId : null)" aria-keyshortcuts="Escape" Class="happ-ib" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
+                                  OnClick="@(() => Model.Close.InvokeAsync())" Icon="@Ic("x")" />
+        </TooltipAnchor></HarborlineTooltip>
     </span>
 }
 else if (Part == "profile" && Model is not null)
@@ -92,23 +96,23 @@ else if (Part == "profile" && Model is not null)
                 @Tile("Here for", Tenure(profile.Started, now), $"since {DateWord(profile.Started)}, {profile.Started[..4]}")
             </dl>
         </header>
-        <div class="happ-setcard" role="group" aria-label="Out of office">
+        <HarborlineCard Class="happ-setcard" role="group" aria-label="Out of office">
             <div class="happ-sr">
                 <span class="happ-sr__t"><b id="sl-prof-ooo">Out of office</b><span>People who ask you see that you’re away, and who covers for you.</span></span>
                 <span class="happ-sr__c"><input type="checkbox" role="switch" class="happ-sw" aria-labelledby="sl-prof-ooo" checked="@away" @onchange="args => away = args.Value is true" /></span>
             </div>
-        </div>
+        </HarborlineCard>
     }
 }
 else if (Part == "form" && Block is not null)
 {
     <section class="happ-sg" aria-labelledby="@($"sg-{Block.Id}")">
         <h2 id="@($"sg-{Block.Id}")" class="happ-sg__h">@Block.Title</h2>
-        <div class="happ-setcard">
+        <HarborlineCard Class="happ-setcard">
             @foreach (var row in Rows)
             {
                 <div @key="row.Row" class="happ-sr">
-                    <span class="happ-sr__t"><b id="@($"sl-{row.Row}")">@row.Label</b>@if (row.Says is not null) {<span>@row.Says.Replace("{pilotName}", Call)</span>}</span>
+                    <span class="happ-sr__t"><b id="@($"sl-{row.Row}")">@row.Label</b>@if (!string.IsNullOrEmpty(row.Says)) {<span>@row.Says.Replace("{pilotName}", Call)</span>}</span>
                     <span class="happ-sr__c">
                         @if (row.Control == "profCall")
                         {
@@ -121,7 +125,7 @@ else if (Part == "form" && Block is not null)
                     </span>
                 </div>
             }
-        </div>
+        </HarborlineCard>
     </section>
 }
 

@@ -52,7 +52,7 @@ public sealed record PanelBack(string Label, EventCallback Back);
 public sealed record PanelTab(string Id, string Label, string Icon);
 /// <summary>The panel.tabs source: the open panels, the current one, the panels the add menu offers, and what each control does.</summary>
 public sealed record PanelTabs(IReadOnlyList<PanelTab> Tabs, string? Current, IReadOnlyList<PanelTab> Addable,
-    EventCallback<string> Select, EventCallback<string> Add, EventCallback<string> Close, EventCallback ClosePanel);
+    EventCallback<string> Select, EventCallback<string> Add, EventCallback<string> Close, EventCallback ClosePanel, RenderFragment? Content = null);
 /// <summary>The rail's source; Shown is whether the rail is shown (hidden, the Banner carries its controls).</summary>
 /// <summary>OpenSettings opens a Settings section (the account menu's Your profile, Settings, Help and About).</summary>
 /// <summary>Phone: a phone's window (640px or narrower), where the rail is the prototype's bottom tab bar.</summary>

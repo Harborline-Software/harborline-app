@@ -30,7 +30,7 @@ it('draws the bottom tab bar and the phone Banner at 390px', async () => {
   expect(within(rail as HTMLElement).getByRole('button', { name: 'Create' })).toBeInTheDocument()
   expect([...rail.querySelectorAll('.happ-rail__items a')].map(tab => tab.textContent)).toEqual(['Home', 'Assets', 'Run report', 'Tasks'])
   expect(rail.querySelector('a[aria-current="page"]')).toHaveTextContent('Tasks')
-  expect(rail.lastElementChild!.querySelector('button[aria-haspopup="menu"] .happ-av')).not.toBeNull()
+  expect(rail.lastElementChild!.querySelector('button[aria-haspopup="dialog"] .hl-avatar')).not.toBeNull()
   // The prototype's phone Banner: the tenant's mark, the page title, and the End sidebar and End panel switches only.
   expect(pane(container, 'banner')!.querySelector('.happ-crumbs__mark')).toHaveTextContent('MC')
   expect(pane(container, 'banner')!.querySelector('[aria-current="page"]')).toHaveTextContent('Tasks')
@@ -40,7 +40,7 @@ it('draws the bottom tab bar and the phone Banner at 390px', async () => {
 it('opens the account menu from the tab bar avatar', async () => {
   const { container } = await renderApp(390)
   fireEvent.click(within(pane(container, 'navigation')!).getByRole('button', { name: /Morgan Ortiz/ }))
-  expect(screen.getByRole('menu', { name: 'Account' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Account' })).toBeInTheDocument()
 })
 
 it('opens a panel as a push sheet with a Back row naming the page', async () => {

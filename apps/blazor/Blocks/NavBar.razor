@@ -1,5 +1,9 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
 @using Harborline.UIAdapters.Blazor.Components.Buttons
+@using Harborline.UIAdapters.Blazor.Components.Navigation
+@using Harborline.UIAdapters.Blazor.Components.Feedback
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
 @inherits MenuBlock
 
 @* The nav.bar block: the controls in a pane's bar, by binding, as in the DES-0008 prototype.
@@ -10,8 +14,7 @@
      panel.tabs    the End panel's tab strip: add, one tab per open panel, and the panel's close
      panel.back    on a phone, a push sheet's Back row naming the page it goes back to
      banner.settings  while Settings is open: See how others see you and Close settings
-   Tooltips are the prototype's data-tip bubbles, drawn by shared/blocks/nav-bar.css: the platform Tooltip's content collapses to
-   its trigger's width and restyles the button it wraps. apps/react/src/blocks/NavBar.tsx draws the same; change both or neither. *@
+   The platform Tooltip supplies the prototype's control hints. apps/react/src/blocks/NavBar.tsx draws the same. *@
 @switch (Bind)
 {
     case ["query", "banner.lead"] when Rail is not null:
@@ -50,10 +53,12 @@
         <Settings Part="bar" />
         break;
     case ["query", "panel.tabs"] when Tabs is not null:
-        <div class="happ-strip">
-            <span class="happ-strip__add" @onkeydown="CloseOnEscapeAsync">
-                <HarborlineIconButton AccessibleName="Open a surface" data-tip="Open a surface" aria-haspopup="menu" aria-expanded="@(MenuOpen ? "true" : "false")" Class="happ-ib"
-                                      Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@(Tabs.Addable.Count == 0)" OnClick="@(() => MenuOpen = !MenuOpen)" Icon="@Ic("plus")" />
+        <HarborlineTabs Class="happ-strip" Label="Open tabs" Items="@Tabs.Tabs.Select(tab => new HarborlineTabItem(tab.Id, tab.Label, Ic(tab.Icon, 14), true)).ToArray()" Value="@Tabs.Current" ValueChanged="@Tabs.Select" OnClose="@Tabs.Close">
+            <Leading><span class="happ-strip__add" data-panel-add="true" @onkeydown="CloseOnEscapeAsync">
+                <HarborlineTooltip Content="Open a surface" Side="TooltipSide.Bottom"><TooltipAnchor Context="tooltip">
+                    <HarborlineIconButton AccessibleName="Open a surface" aria-describedby="@(tooltip.Open ? tooltip.ContentId : null)" aria-haspopup="menu" aria-expanded="@(MenuOpen ? "true" : "false")" Class="happ-ib"
+                                          Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@(Tabs.Addable.Count == 0)" OnClick="@(() => MenuOpen = !MenuOpen)" Icon="@Ic("plus")" />
+                </TooltipAnchor></HarborlineTooltip>
                 @Scrim
                 @if (MenuOpen)
                 {
@@ -64,20 +69,11 @@
                         }
                     </div>
                 }
-            </span>
-            <div class="happ-tabs" role="tablist" aria-label="Open tabs">
-                @foreach (var tab in Tabs.Tabs)
-                {
-                    var on = tab.Id == Tabs.Current;
-                    <div @key="tab.Id" class="@(on ? "happ-tab is-on" : "happ-tab")">
-                        <button type="button" class="happ-tab__btn" role="tab" aria-selected="@(on ? "true" : "false")" @onclick="() => Tabs.Select.InvokeAsync(tab.Id)">@Ic(tab.Icon, 14)<span class="happ-tab__label">@tab.Label</span></button>
-                        <button type="button" class="happ-tab__x" aria-label="@($"Close {tab.Label}")" @onclick="() => Tabs.Close.InvokeAsync(tab.Id)">@Ic("x", 12)</button>
-                    </div>
-                }
-            </div>
-            <HarborlineIconButton AccessibleName="Close the end panel" Class="happ-ib happ-strip__close" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
-                                  OnClick="@(() => Tabs.ClosePanel.InvokeAsync())" Icon="@Ic("x", 14)" />
-        </div>
+            </span></Leading>
+            <Trailing><HarborlineIconButton AccessibleName="Close the end panel" Class="happ-ib happ-strip__close" Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small"
+                                  OnClick="@(() => Tabs.ClosePanel.InvokeAsync())" Icon="@Ic("x", 14)" /></Trailing>
+            <ChildContent>@Tabs.Content</ChildContent>
+        </HarborlineTabs>
         break;
     case ["query", "panel.tabs"]:
         <p role="note">panel.tabs has no panel source</p>
@@ -88,6 +84,17 @@
 }
 
 @code {
+    protected override async Task FocusTriggerAsync()
+    {
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./block-focus.js");
+            await module.InvokeVoidAsync("focusWithin", "[data-panel-add]");
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+    }
+
     [Parameter] public string[]? Bind { get; set; }
     [CascadingParameter] public BannerPanes? Panes { get; set; }
     [CascadingParameter] public NavRailModel? Rail { get; set; }
@@ -124,8 +131,10 @@
         IB(pane.Label, pane.Tip(Panes!.Open(pane.Pane)), pane.Icon, () => Panes.Toggle.InvokeAsync(pane.Pane), pane.Keys, Panes.Open(pane.Pane));
 
     private RenderFragment IB(string label, string tip, string icon, Func<Task>? onClick = null, string? keys = null, bool? pressed = null, bool disabled = false) =>
-        @<HarborlineIconButton AccessibleName="@label" data-tip="@tip" aria-keyshortcuts="@keys" aria-pressed="@(pressed is { } on ? (on ? "true" : "false") : null)" Class="happ-ib"
-                               Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@disabled" OnClick="@(onClick ?? (() => Task.CompletedTask))" Icon="@Ic(icon)" />;
+        @<HarborlineTooltip Content="@tip" Side="TooltipSide.Bottom"><TooltipAnchor Context="tooltip">
+            <HarborlineIconButton AccessibleName="@label" aria-describedby="@(tooltip.Open ? tooltip.ContentId : null)" aria-keyshortcuts="@keys" aria-pressed="@(pressed is { } on ? (on ? "true" : "false") : null)" Class="happ-ib"
+                                   Appearance="IconButtonAppearance.Ghost" Size="IconButtonSize.Small" Disabled="@disabled" OnClick="@(onClick ?? (() => Task.CompletedTask))" Icon="@Ic(icon)" />
+        </TooltipAnchor></HarborlineTooltip>;
 
     private Task AddAsync(string id)
     {

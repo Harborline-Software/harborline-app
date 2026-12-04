@@ -1,22 +1,13 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
-@using Microsoft.AspNetCore.Components.Web
+@using Harborline.UIAdapters.Blazor.Components.DataDisplay
 
-@* The person's avatar, the one part behind the rail's account row, the Banner's account button and the account menu: the prototype's
-   .v7-me with its photo (avIn) or, without one or when it fails to load, the initials, and the .v7-medot presence dot. The platform
-   has no Avatar. Avatar in apps/react/src/blocks/NavRail.tsx emits the same markup. *@
-<span class="@(Ring ? "happ-av happ-av--ring" : "happ-av")" data-presence="@(Presence ?? "online")" aria-hidden="true" style="@(Size == 32 ? null : $"--av: {Size}px")">@if (ShownPhoto is { } photo)
-{<img class="happ-av__img" src="@photo" alt="" @onerror="() => failed = photo" />}
-else
-{@Initials}<span class="happ-av__dot"></span></span>
+<HarborlineAvatar Name="@Initials" Src="@Photo" Presence="@State" Size="@(Size == 120 ? AvatarSize.Xl : AvatarSize.Md)" Decorative="true" Class="@(Ring ? "happ-av happ-av--ring" : "happ-av")" />
 
 @code {
     [Parameter, EditorRequired] public string Initials { get; set; } = string.Empty;
     [Parameter] public string? Photo { get; set; }
-    /// <summary>online, away, busy or offline.</summary>
     [Parameter] public string? Presence { get; set; }
     [Parameter] public int Size { get; set; } = 32;
-    /// <summary>The profile card's large avatar: the prototype's ring (.v7-hero-av) around it.</summary>
     [Parameter] public bool Ring { get; set; }
-    private string? failed;
-    private string? ShownPhoto => !string.IsNullOrEmpty(Photo) && Photo != failed ? Photo : null;
+    private AvatarPresence State => Presence switch { "away" => AvatarPresence.Away, "busy" => AvatarPresence.Busy, "offline" => AvatarPresence.Offline, _ => AvatarPresence.Online };
 }

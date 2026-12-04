@@ -368,6 +368,8 @@ it('labels a panel without a label key panels.<id> and puts its body directly in
   const view = render(<App />)
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="notes"]')).not.toBeNull())
   const notes = view.container.querySelector<HTMLElement>('[data-panel-id="notes"]')!
+  expect(view.container.querySelectorAll('[data-panel-id="notes"]')).toHaveLength(1)
+  expect(notes.parentElement).toHaveAttribute('role', 'tabpanel')
   expect([...notes.children].map(child => child.tagName)).toEqual(['SECTION'])
   expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('panels.notes')
   expect(notes.children[0].className).toBe('happ-pilot')

@@ -1,0 +1,412 @@
+[
+  {
+    "id": "measure.summary",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "layout.table",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "layout.board",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "layout.map",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "layout.list",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Card"
+    ],
+    "rung": "combine",
+    "reason": "List contents are arranged inside a platform card."
+  },
+  {
+    "id": "layout.views",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "SegmentedControl"
+    ],
+    "rung": "use",
+    "reason": "Selects a declared nested block view with a platform segmented control."
+  },
+  {
+    "id": "record.details",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Card"
+    ],
+    "rung": "combine",
+    "reason": "Record fields are arranged inside a platform card."
+  },
+  {
+    "id": "harness.welcome",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "text.runs",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "page.header",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Page",
+      "SegmentedControl",
+      "EmptyState"
+    ],
+    "rung": "combine",
+    "reason": "A page heading combines a page, view controls, and a custom list trail."
+  },
+  {
+    "id": "page.feature",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "navigator.tree",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "capture.field",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "layout.calendar",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "layout.files",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "helm.widget",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "people.profile",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Card",
+      "Avatar"
+    ],
+    "rung": "combine",
+    "reason": "Profile combines account data and editable controls."
+  },
+  {
+    "id": "note.list",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "note.start",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "note.room",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "people.org",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "people.conversation",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "measure.chart",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "layout.timeline",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "layout.pivot",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "record.activity",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "record.path",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "nav.shortcuts",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "EmptyState"
+    ],
+    "rung": "combine",
+    "reason": "Bindings select settings navigation or an empty pane."
+  },
+  {
+    "id": "media.image",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "media.embed",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "layout.tabs",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "harness.ask",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "form.section",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Card"
+    ],
+    "rung": "combine",
+    "reason": "Form rows are grouped in a platform card."
+  },
+  {
+    "id": "filter.bar",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "nav.rail",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Avatar",
+      "UserMenu",
+      "IconButton",
+      "Tooltip"
+    ],
+    "rung": "combine",
+    "reason": "Navigation composes account, actions, and destination controls. The organization radio group remains hand-built: platform RadioGroup emits different markup in React and Blazor and does not report reselection of the current option. A follow-up will swap it to the platform component after a platform fix; the no-hand-built-component acceptance line is not met."
+  },
+  {
+    "id": "nav.bar",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "IconButton",
+      "Tabs",
+      "Avatar",
+      "UserMenu",
+      "Tooltip"
+    ],
+    "rung": "combine",
+    "reason": "Bindings compose different chrome controls."
+  },
+  {
+    "id": "harness.report",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [],
+    "rung": "standalone",
+    "reason": "Not rendered by the app yet."
+  },
+  {
+    "id": "banner.title",
+    "hosts": [
+      "react",
+      "blazor"
+    ],
+    "components": [
+      "Breadcrumb"
+    ],
+    "rung": "use",
+    "reason": "The platform breadcrumb carries the page trail and leading identity."
+  }
+]

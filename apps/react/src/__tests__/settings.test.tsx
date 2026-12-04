@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { FormSection, ProfileCard, SettingsBar, SettingsNav, settingsIcon } from '../blocks/Settings'
+import formFixture from '../../../../tests/fixtures/form-section.html?raw'
 
 // Settings, after the DES-0008 prototype (app.js meMenu, setNav, setCrumbs, banner.settings, closeSettings, personHero). Settings
 // opens only from the account menu, Ctrl+, and its own address; it is never a rail destination. Expected text is the prototype's.
 // Mirrors SettingsTests in the Blazor lane.
 const pane = (container: HTMLElement, name: string) => container.querySelector<HTMLElement>(`[data-pane="${name}"]`)
-const crumbs = (container: HTMLElement) => [...pane(container, 'banner')!.querySelectorAll('.happ-crumbs__step')].map(step => step.textContent)
+const crumbs = (container: HTMLElement) => [...pane(container, 'banner')!.querySelectorAll(':is(.hl-breadcrumb__link,.hl-breadcrumb__text)')].map(step => step.textContent)
 
 async function renderApp(path = '/', state: unknown = {}) {
   window.history.replaceState(state, '', path)
@@ -17,6 +18,30 @@ async function renderApp(path = '/', state: unknown = {}) {
   return view
 }
 const openMenu = () => fireEvent.click(screen.getByRole('button', { name: /Morgan Ortiz/ }))
+
+it('renders profile and form sections in platform cards', async () => {
+  const { container } = await renderApp('/settings/profile')
+  expect(container.querySelector('[data-block-kind="people.profile"] .hl-card')).not.toBeNull()
+})
+
+it('renders the Settings close control in a platform Tooltip', async () => {
+  const { container } = await renderApp('/settings/profile')
+  expect(container.querySelector('.hl-tooltip__trigger button[aria-label="Close settings"]')).not.toBeNull()
+})
+
+it('renders form sections in platform cards', async () => {
+  const { container } = await renderApp('/settings/profile')
+  expect(container.querySelector('[data-block-kind="form.section"] .hl-card')).not.toBeNull()
+})
+
+it('emits the same card wrapper contract in both settings blocks', async () => {
+  const { container } = await renderApp('/settings/profile')
+  for (const kind of ['people.profile', 'form.section']) {
+    const card = container.querySelector(`[data-block-kind="${kind}"] .hl-card`)!
+    expect(['class', 'data-hl-variant', 'data-hl-padding', 'data-hl-orientation', 'data-hl-separators'].map(name => card.getAttribute(name)))
+      .toEqual(['hl-card happ-setcard', 'outlined', 'md', 'vertical', 'false'])
+  }
+})
 
 beforeEach(() => { window.localStorage.clear(); Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1400 }) })
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); vi.useRealTimers(); window.history.replaceState({}, '', '/') })
@@ -29,7 +54,7 @@ it('never lists Settings in the rail', async () => {
 it.each(['Settings', 'Your profile'])('opens Your profile from the account menu item %s', async name => {
   await renderApp('/tasks')
   openMenu()
-  fireEvent.click(screen.getByRole('menuitem', { name: new RegExp(`^${name}`) }))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }))
   expect(window.location.pathname).toBe('/settings/profile')
 })
 
@@ -136,8 +161,8 @@ it('draws the large avatar with the presence ring and dot', async () => {
   const { container } = await renderApp('/settings/profile')
   const avatar = container.querySelector('[data-block-kind="people.profile"] .happ-av')!
   expect(avatar).toHaveClass('happ-av--ring')
-  expect(avatar.getAttribute('style')).toContain('--av: 120px')
-  expect(avatar.querySelector('.happ-av__dot')).not.toBeNull()
+  expect(avatar).toHaveAttribute('data-size', 'xl')
+  expect(avatar.querySelector('.hl-avatar__presence')).not.toBeNull()
 })
 
 // P8: the account menu advertises Ctrl+/ for Help and keyboard shortcuts and Search settings advertises /; both keys do what they say
@@ -174,4 +199,14 @@ it('draws form.section without Settings open as its titled group', () => {
 it('falls back to the list icon for an icon settings.json does not name', () => {
   const { container } = render(settingsIcon('no-such-icon'))
   expect(container.querySelector('path')?.getAttribute('d')).toBe('M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01')
+})
+
+it('emits the shared form.section markup', () => {
+  const block = { id: 'pilot', kind: 'form.section', title: 'Pilot', options: { rows: [{ row: 'prof-call', label: 'What Pilot calls you', says: '“Morning, {pilotName}.”', control: 'profCall' }, { row: 'other', label: 'Other', says: '', control: 'other' }] } }
+  const { container } = render(<FormSection block={block} />)
+  const expected = document.createElement('template')
+  expected.innerHTML = formFixture.trim()
+  const actual = document.createElement('template')
+  actual.innerHTML = container.innerHTML
+  expect(actual.content.firstElementChild!.isEqualNode(expected.content.firstElementChild)).toBe(true)
 })

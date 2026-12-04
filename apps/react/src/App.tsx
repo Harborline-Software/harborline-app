@@ -399,7 +399,18 @@ function ConfiguredApp({ authorizationClient }: { readonly authorizationClient: 
   // The End panel's tab strip (panel.tabs): the open panels as tabs, the current one drawn below it.
   const currentPanel = openPanels.find(panel => panel.id === currentPanelId) ?? openPanels[openPanels.length - 1]
   const panelIcon = (id: string) => id === 'pilot' ? 'spark' : id === 'inspector' ? 'info' : 'list'
+  const panelContent = <> {!currentPanel ? <BlockRegistry page={emptyPanePage} /> : [currentPanel].map(panel => (
+          <section key={panel.id} data-panel-id={panel.id} aria-label={panelLabel(panel)}>
+            {panel.id === 'inspector' ? <p>{selectedDefinition ? `${displayTitle(selectedDefinition)} · follows selection` : 'No selection · follows selection'}</p> : null}
+            {panel.id === 'inspector'
+              ? <section aria-label="Definition inspector">{selectedDefinition
+                ? <><h3>{displayTitle(selectedDefinition)}</h3><pre>{JSON.stringify(selectedDefinition, null, 2)}</pre></>
+                : <p>Select a Workshop definition to inspect it.</p>}</section>
+              : <section className="happ-pilot"><p>{panel.id === 'pilot' ? `Pilot sees what you see — Portfolio · ${body.title}.` : `${panelLabel(panel)}: This application surface is not available in this version.`}</p></section>}
+          </section>
+        ))} </>
   const panelTabs: PanelTabs = {
+    content: panelContent,
     tabs: openPanels.map(panel => ({ id: panel.id, label: panelLabel(panel), icon: panelIcon(panel.id) })),
     current: currentPanel?.id ?? null,
     addable: panels.filter(panel => !openPanelIds.includes(panel.id)).map(panel => ({ id: panel.id, label: panelLabel(panel), icon: panelIcon(panel.id) })),
@@ -522,16 +533,8 @@ function ConfiguredApp({ authorizationClient }: { readonly authorizationClient: 
           <PanelTabsContext.Provider value={panelTabs}><PanelBackContext.Provider value={{ label: pageName, onBack: panelTabs.onClosePanel }}>
             <BlockRegistry page={forChrome(endPanelPage, chrome)} />
           </PanelBackContext.Provider></PanelTabsContext.Provider>
-          {!currentPanel ? <BlockRegistry page={emptyPanePage} /> : [currentPanel].map(panel => (
-          <section key={panel.id} data-panel-id={panel.id} aria-label={panelLabel(panel)}>
-            {panel.id === 'inspector' ? <p>{selectedDefinition ? `${displayTitle(selectedDefinition)} · follows selection` : 'No selection · follows selection'}</p> : null}
-            {panel.id === 'inspector'
-              ? <section aria-label="Definition inspector">{selectedDefinition
-                ? <><h3>{displayTitle(selectedDefinition)}</h3><pre>{JSON.stringify(selectedDefinition, null, 2)}</pre></>
-                : <p>Select a Workshop definition to inspect it.</p>}</section>
-              : <section className="happ-pilot"><p>{panel.id === 'pilot' ? `Pilot sees what you see — Portfolio · ${body.title}.` : `${panelLabel(panel)}: This application surface is not available in this version.`}</p></section>}
-          </section>
-        ))}</>}
+          {(phone || !currentPanel) && panelContent}
+        </>}
         main={settingsModel
         ? <div className="happ-page happ-set"><SettingsContext.Provider value={settingsModel}><PageScopeContext.Provider value={{ base: '/settings', title: settingsSection(settingsModel.section)?.label ?? SETTINGS.label, go }}>
           <BlockRegistry key={settingsModel.section} page={settingsList ? settingsNavigationPage : settingsModel.section === 'profile' ? settingsProfilePage : settingsPage} />

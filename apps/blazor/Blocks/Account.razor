@@ -1,76 +1,78 @@
 @namespace Harborline.App.Blazor.ReferenceHost.Blocks
-@using Harborline.UIAdapters.Blazor.Components.Layout
-@using Microsoft.AspNetCore.Components.Web
+@using Harborline.UIAdapters.Blazor.Shell
+@using Harborline.UIAdapters.Blazor.Components.DataDisplay
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
 @inherits MenuBlock
 
-@* The account button and its menu: at the rail's foot, or in the Banner while the rail is hidden (the prototype's banner.you,
-   the avatar alone). One menu, so both places offer the same items. Account in apps/react/src/blocks/NavRail.tsx draws the same. *@
 @if (Rail is null)
 {
     <p role="note">The account has no rail source</p>
 }
 else
 {
-    @if (Banner)
-    {
-        <button @ref="MenuTrigger" type="button" class="happ-me" aria-haspopup="menu" aria-expanded="@(MenuOpen ? "true" : "false")" aria-label="@($"{Rail.Account.Name}, account and rail")" @onclick="() => MenuOpen = !MenuOpen" @onkeydown="CloseOnEscapeAsync">@Avatar</button>
-    }
-    else
-    {
-        <button @ref="MenuTrigger" type="button" class="happ-rail__me" aria-haspopup="menu" aria-expanded="@(MenuOpen ? "true" : "false")" @onclick="() => MenuOpen = !MenuOpen" @onkeydown="CloseOnEscapeAsync">@Avatar<span class="happ-rail__label"><b>@Rail.Account.Name</b><span>@Rail.Account.Role</span></span></button>
-    }
-        @Scrim
-        @if (MenuOpen)
-        {
-            <div class="happ-rail__menu" role="menu" aria-label="Account" @onkeydown="CloseOnEscapeAsync">
-                <div class="happ-rail__who">@Avatar<span><b>@Rail.Account.Name</b><span>@($"{Rail.Account.Role} · {Organization.Name}")</span></span></div>
-                @Item("Online", "Sync", onClick: Settings("nodes"))
-                <HarborlineSeparator Decorative="false" />
-                @if (Rail.Account.Organizations.Count > 1)
-                {
-                    <div role="group" aria-label="Organization" class="happ-rail__orgs">
-                        <p class="happ-rail__mh" aria-hidden="true">Organization</p>
-                        @foreach (var org in Rail.Account.Organizations)
-                        {
-                            var current = org.Id == Organization.Id;
-                            <button @key="org.Id" type="button" role="menuitemradio" class="happ-rail__mi" aria-checked="@(current ? "true" : "false")" aria-current="@(current ? "true" : null)"
-                                    @onclick="() => ChooseAsync(org.Id)"><span>@org.Name</span><span class="happ-rail__side">@if (current) {@Icon(Check)}</span></button>
-                        }
-                    </div>
-                    <HarborlineSeparator Decorative="false" />
-                }
-                @Item("Your profile", onClick: Settings("profile"))
-                @Item("Settings", kbd: "Ctrl ,", onClick: Settings("profile"))
-                @if (Rail.Admin)
-                {
-                    @Item("Admin settings", onClick: () => { MenuOpen = false; return Rail.Navigate.InvokeAsync("admin-authorization"); })
-                }
-                @Item("Help and keyboard shortcuts", kbd: "Ctrl /", onClick: Settings("shortcuts"))
-                @Item("About", Rail.Account.Version, onClick: Settings("about"))
-                <HarborlineSeparator Decorative="false" />
-                @Item("Sign out")
-            </div>
-        }
+    <HarborlineUserMenu data-account="@(Banner ? "banner" : "rail")" data-role="@Rail.Account.Role" Class="@(Banner ? "happ-me" : "happ-rail__me")" Identity="@Identity" Items="@Items"
+                        Labels="@Labels" Placement="@(Banner ? UserMenuPlacement.Bottom : UserMenuPlacement.Top)" Alignment="UserMenuAlignment.InlineStart"
+                        CanShowRail="@(!Rail.Phone)" Open="@MenuOpen" OpenChanged="@(open => MenuOpen = open)" @onkeydown="CloseOnEscapeAsync" />
 }
 
 @code {
     [CascadingParameter] public NavRailModel? Rail { get; set; }
-    /// <summary>The Banner's avatar (banner.you) rather than the rail's account row.</summary>
     [Parameter] public bool Banner { get; set; }
-    private const string Check = "m5 12 5 5 9-10";
-    private static RenderFragment Icon(string d) => NavRail.Icon(d);
+    private string OrganizationGroup => Banner ? "happ-org-banner" : "happ-org-rail";
     private NavRailOrganization Organization => Rail!.Account.Organizations.FirstOrDefault(org => org.Id == Rail.OrganizationId) ?? Rail.Account.Organizations[0];
-    private RenderFragment Avatar => @<Avatar Initials="@Rail!.Account.Initials" Photo="@Organization.Photo" Presence="@Organization.Presence" />;
+    private AvatarPresence Presence => Organization.Presence switch { "away" => AvatarPresence.Away, "busy" => AvatarPresence.Busy, "offline" => AvatarPresence.Offline, _ => AvatarPresence.Online };
+    private UserIdentity Identity => new(Rail!.Account.Name, Role: $"{Rail.Account.Role} · {Organization.Name}", AvatarUri: Organization.Photo) { Presence = Presence };
+    private UserMenuLabels Labels => new(name => Banner ? $"{name}, account and rail" : $"{name}, {Rail!.Account.Role}", "Account");
+    private static RenderFragment Icon(string d) => NavRail.Icon(d);
 
-    private RenderFragment Item(string label, string side = "", string? kbd = null, Func<Task>? onClick = null) =>
-        @<button type="button" role="menuitem" class="happ-rail__mi" disabled="@(onClick is null)" @onclick="@(onClick ?? (() => Task.CompletedTask))"><span>@label</span><span class="happ-rail__side">@if (kbd is not null) {<kbd class="happ-rail__kbd">@kbd</kbd>} else {@side}</span></button>;
+    private RenderFragment Organizations => @<div role="radiogroup" aria-label="Organization" class="happ-rail__orgs">
+        <p class="happ-rail__mh" aria-hidden="true">Organization</p>
+        @foreach (var org in Rail!.Account.Organizations)
+        {
+            var current = org.Id == Organization.Id;
+            <label @key="org.Id" class="happ-rail__mi">
+                <input type="radio" name="@OrganizationGroup" checked="@current" @onclick="() => current ? ChooseAsync(org.Id) : Task.CompletedTask" @onchange="() => ChooseAsync(org.Id)" />
+                <span>@org.Name</span><span class="happ-rail__side">@if (current) {@Icon("m5 12 5 5 9-10")}</span>
+            </label>
+        }
+    </div>;
 
-    // The prototype's meMenu: each item opens its Settings section (settings:profile, settings:, settings:shortcuts, settings:about).
-    private Func<Task> Settings(string section) => () => { MenuOpen = false; return Rail!.OpenSettings.InvokeAsync(section); };
-
-    private Task ChooseAsync(string id)
+    private IReadOnlyList<UserMenuEntry> Items
     {
-        MenuOpen = false;
-        return Rail!.OrganizationChanged.InvokeAsync(id);
+        get
+        {
+            var items = new List<UserMenuEntry> {
+                new("online", UserMenuEntryKind.Action, "Online", "Sync", ActivateAsync: Settings("nodes")),
+                new("separator-1", UserMenuEntryKind.Separator)
+            };
+            if (Rail!.Account.Organizations.Count > 1)
+            {
+                items.Add(new("organizations", UserMenuEntryKind.Custom, Content: Organizations, CloseOnSelect: false));
+                items.Add(new("separator-2", UserMenuEntryKind.Separator));
+            }
+            items.Add(new("profile", UserMenuEntryKind.Action, "Your profile", ActivateAsync: Settings("profile")));
+            items.Add(new("settings", UserMenuEntryKind.Action, "Settings", "Ctrl ,", ActivateAsync: Settings("profile")));
+            if (Rail.Admin) items.Add(new("admin", UserMenuEntryKind.Action, "Admin settings", ActivateAsync: () => Rail.Navigate.InvokeAsync("admin-authorization")));
+            items.Add(new("help", UserMenuEntryKind.Action, "Help and keyboard shortcuts", "Ctrl /", ActivateAsync: Settings("shortcuts")));
+            items.Add(new("about", UserMenuEntryKind.Action, "About", Rail.Account.Version, ActivateAsync: Settings("about")));
+            items.Add(new("separator-3", UserMenuEntryKind.Separator));
+            items.Add(new("sign-out", UserMenuEntryKind.Action, "Sign out", ActivateAsync: () => Task.CompletedTask, Disabled: true));
+            return items;
+        }
+    }
+
+    private Func<Task> Settings(string section) => () => Rail!.OpenSettings.InvokeAsync(section);
+    private Task ChooseAsync(string id) { MenuOpen = false; return Rail!.OrganizationChanged.InvokeAsync(id); }
+
+    protected override async Task FocusTriggerAsync()
+    {
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./block-focus.js");
+            await module.InvokeVoidAsync("focusWithin", $"[data-account='{(Banner ? "banner" : "rail")}']");
+        }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
     }
 }

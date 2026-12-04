@@ -39,7 +39,7 @@ async function mount(declaration: unknown, address: string, hold?: Promise<void>
 
 const menuItems = () => {
   fireEvent.click(screen.getByRole('button', { name: /Morgan Ortiz/ }))
-  const items = screen.getAllByRole('menuitem').map(item => item.firstElementChild?.textContent)
+  const items = [...screen.getByRole('dialog', { name: 'Account' }).querySelectorAll('.hl-user-menu__item > span > span')].map(item => item.textContent)
   fireEvent.click(screen.getByRole('button', { name: /Morgan Ortiz/ }))
   return items
 }

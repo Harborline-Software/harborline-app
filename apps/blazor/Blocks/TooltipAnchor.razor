@@ -1,0 +1,13 @@
+@namespace Harborline.App.Blazor.ReferenceHost.Blocks
+@using Harborline.UIAdapters.Blazor.Components.Feedback
+
+<span @onmouseenter="() => Context.SetHoverAsync(true)" @onmouseleave="() => Context.SetHoverAsync(false)"
+      @onfocusin="() => Context.SetFocusAsync(true)" @onfocusout="() => Context.SetFocusAsync(false)" @onkeydown="OnKeyDown">
+    @ChildContent(Context)
+</span>
+
+@code {
+    [CascadingParameter, EditorRequired] public TooltipContext Context { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TooltipContext> ChildContent { get; set; } = default!;
+    private Task OnKeyDown(KeyboardEventArgs args) => args.Key == "Escape" ? Context.DismissAsync() : Task.CompletedTask;
+}

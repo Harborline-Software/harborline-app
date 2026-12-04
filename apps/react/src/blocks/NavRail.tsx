@@ -1,5 +1,6 @@
-import { IconButton, Separator } from '@harborline-software/ui-react'
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { TooltipAnchor } from './TooltipAnchor'
+import { Avatar as PlatformAvatar, IconButton, Tooltip, UserMenu, type UserMenuItem, type AvatarPresence } from '@harborline-software/ui-react'
+import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { follow } from './BannerTitle'
 import '../../../../shared/blocks/nav-rail.css'
 
@@ -11,17 +12,10 @@ export interface NavRailOrganization { readonly id: string; readonly name: strin
 /** Whom an avatar shows: initials, an optional photo, and presence (online, away, busy or offline). */
 export interface AvatarPerson { readonly initials: string; readonly photo?: string | null; readonly presence?: string }
 
-/**
- * The person's avatar, the one part behind the rail's account row, the Banner's account button and the account menu: the prototype's
- * .v7-me with its photo (avIn) or, without one or when it fails to load, the initials, and the .v7-medot presence dot. The platform
- * has no Avatar. Avatar.razor in apps/blazor/Blocks emits the same markup.
- */
+/** The shared account avatar in the rail, Banner, menu, and profile. */
 export function Avatar({ person, size = 32, ring = false }: { readonly person: AvatarPerson; readonly size?: number; readonly ring?: boolean }) {
-  const [failed, setFailed] = useState<string | null>(null)
-  const photo = person.photo && person.photo !== failed ? person.photo : null
-  return <span className={ring ? 'happ-av happ-av--ring' : 'happ-av'} data-presence={person.presence ?? 'online'} aria-hidden="true" style={size === 32 ? undefined : { '--av': `${size}px` } as CSSProperties}>
-    {photo ? <img className="happ-av__img" src={photo} alt="" onError={() => setFailed(photo)} /> : person.initials}<span className="happ-av__dot" />
-  </span>
+  const presence: AvatarPresence = person.presence === 'away' || person.presence === 'busy' || person.presence === 'offline' ? person.presence : 'online'
+  return <PlatformAvatar name={person.initials} src={person.photo ?? undefined} presence={presence} size={size === 120 ? 'xl' : 'md'} decorative className={ring ? 'happ-av happ-av--ring' : 'happ-av'} />
 }
 /** The person's working profile (Settings, Your profile): team, site, start date, time zone, hours (HH:MM), working days (0 is Sunday), and what Pilot calls them. */
 export interface NavRailProfile { readonly team: string; readonly site: string; readonly started: string; readonly timeZone: string; readonly from: string; readonly to: string; readonly days: readonly number[]; readonly call: string; readonly hue: string }
@@ -66,7 +60,7 @@ export function NavRail() {
   // On a phone the rail is the prototype's bottom tab bar: Search and Create, the destinations as tabs, and the account at the end.
   return <nav className="happ-rail" aria-label="Navigation" data-form={rail.phone ? 'phone' : undefined}>
     {!rail.phone && <div className="happ-rail__top">
-      <IconButton aria-label="Navigation" aria-pressed={rail.shown} data-tip="Hide the rail" variant="ghost" size="sm" onClick={() => rail.onShownChange(false)}>{icon(SIDEBAR)}</IconButton>
+      <Tooltip content="Hide the rail" side="right"><TooltipAnchor><IconButton aria-label="Navigation" aria-pressed={rail.shown} variant="ghost" size="sm" onClick={() => rail.onShownChange(false)}>{icon(SIDEBAR)}</IconButton></TooltipAnchor></Tooltip>
       <b className="happ-rail__mark" aria-hidden="true">{organization.mark}</b>
       <span className="happ-rail__tenant">{organization.name}</span>
     </div>}
@@ -112,44 +106,34 @@ export function useMenu() {
  */
 export function Account({ banner = false }: { readonly banner?: boolean }) {
   const rail = useContext(NavRailContext)
-  const { open, setOpen, trigger, onKeyDown, scrim } = useMenu()
+  const { open, setOpen } = useMenu()
+  const organizationGroup = banner ? 'happ-org-banner' : 'happ-org-rail'
   if (!rail) return <p role="note">The account has no rail source</p>
   const { account } = rail
   const organization = account.organizations.find(org => org.id === rail.organizationId) ?? account.organizations[0]
-  const avatar = <Avatar person={{ initials: account.initials, photo: organization.photo, presence: organization.presence }} />
-  // The prototype's meMenu: each item opens its Settings section (settings:profile, settings:, settings:shortcuts, settings:about).
-  const settings = (section: string) => () => { setOpen(false); rail.onSettings(section) }
-  const item = (label: string, side: ReactNode = '', onClick?: () => void) =>
-    <button type="button" role="menuitem" className="happ-rail__mi" disabled={!onClick} onClick={onClick}><span>{label}</span><span className="happ-rail__side">{side}</span></button>
-  return <>
-      {banner
-        ? <button ref={trigger} type="button" className="happ-me" aria-haspopup="menu" aria-expanded={open} aria-label={`${account.name}, account and rail`} onClick={() => setOpen(!open)} onKeyDown={onKeyDown}>{avatar}</button>
-        : <button ref={trigger} type="button" className="happ-rail__me" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} onKeyDown={onKeyDown}>
-          {avatar}<span className="happ-rail__label"><b>{account.name}</b><span>{account.role}</span></span>
-        </button>}
-      {scrim}
-      {open && <div className="happ-rail__menu" role="menu" aria-label="Account" onKeyDown={onKeyDown}>
-        <div className="happ-rail__who">{avatar}<span><b>{account.name}</b><span>{`${account.role} · ${organization.name}`}</span></span></div>
-        {item('Online', 'Sync', settings('nodes'))}
-        <Separator decorative={false} />
-        {account.organizations.length > 1 && <>
-          <div role="group" aria-label="Organization" className="happ-rail__orgs">
-            <p className="happ-rail__mh" aria-hidden="true">Organization</p>
-            {account.organizations.map(org => <button key={org.id} type="button" role="menuitemradio" className="happ-rail__mi"
-              aria-checked={org.id === organization.id} aria-current={org.id === organization.id ? 'true' : undefined}
-              onClick={() => { setOpen(false); rail.onOrganizationChange(org.id) }}>
-              <span>{org.name}</span><span className="happ-rail__side">{org.id === organization.id ? icon(CHECK) : null}</span>
-            </button>)}
-          </div>
-          <Separator decorative={false} />
-        </>}
-        {item('Your profile', '', settings('profile'))}
-        {item('Settings', <kbd className="happ-rail__kbd">Ctrl ,</kbd>, settings('profile'))}
-        {rail.admin && item('Admin settings', '', () => { setOpen(false); rail.onNavigate('admin-authorization') })}
-        {item('Help and keyboard shortcuts', <kbd className="happ-rail__kbd">Ctrl /</kbd>, settings('shortcuts'))}
-        {item('About', account.version, settings('about'))}
-        <Separator decorative={false} />
-        {item('Sign out')}
-      </div>}
-  </>
+  const presence: AvatarPresence = organization.presence === 'away' || organization.presence === 'busy' || organization.presence === 'offline' ? organization.presence : 'online'
+  const settings = (section: string) => () => rail.onSettings(section)
+  const items: UserMenuItem[] = [
+    { kind: 'action', id: 'online', label: 'Online', subtitle: 'Sync', onActivate: settings('nodes') },
+    { kind: 'separator' },
+    ...(account.organizations.length > 1 ? [{ kind: 'custom' as const, id: 'organizations', closeOnSelect: false, content:
+      <div role="radiogroup" aria-label="Organization" className="happ-rail__orgs">
+        <p className="happ-rail__mh" aria-hidden="true">Organization</p>
+        {account.organizations.map(org => <label key={org.id} className="happ-rail__mi">
+          <input type="radio" name={organizationGroup} checked={org.id === organization.id} onClick={() => { if (org.id === organization.id) { setOpen(false); rail.onOrganizationChange(org.id) } }} onChange={() => { setOpen(false); rail.onOrganizationChange(org.id) }} />
+          <span>{org.name}</span><span className="happ-rail__side">{org.id === organization.id ? icon(CHECK) : null}</span>
+        </label>)}
+      </div> }, { kind: 'separator' as const }] : []),
+    { kind: 'action', id: 'profile', label: 'Your profile', onActivate: settings('profile') },
+    { kind: 'action', id: 'settings', label: 'Settings', subtitle: 'Ctrl ,', onActivate: settings('profile') },
+    ...(rail.admin ? [{ kind: 'action' as const, id: 'admin', label: 'Admin settings', onActivate: () => rail.onNavigate('admin-authorization') }] : []),
+    { kind: 'action', id: 'help', label: 'Help and keyboard shortcuts', subtitle: 'Ctrl /', onActivate: settings('shortcuts') },
+    { kind: 'action', id: 'about', label: 'About', subtitle: account.version, onActivate: settings('about') },
+    { kind: 'separator' },
+    { kind: 'action', id: 'sign-out', label: 'Sign out', disabled: true, onActivate: () => {} },
+  ]
+  return <UserMenu data-account={banner ? 'banner' : 'rail'} data-role={account.role} className={banner ? 'happ-me' : 'happ-rail__me'} identity={{ name: account.name, role: `${account.role} · ${organization.name}`, avatarUri: organization.photo, presence }}
+    labels={{ trigger: name => banner ? `${name}, account and rail` : `${name}, ${account.role}`, panel: 'Account' }}
+    placement={banner ? 'bottom' : 'top'} alignment="inline-start" canShowRail={!rail.phone} items={items} open={open} onOpenChange={setOpen}
+    onKeyDown={event => { if (event.key === 'Escape' && open) { setOpen(false); event.currentTarget.querySelector('button')?.focus() } }} />
 }

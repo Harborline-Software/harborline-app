@@ -195,7 +195,7 @@ public sealed class RouteTests : BunitContext
     }
 
     private static (string, string?, string?)[] Trail(IRenderedComponent<Shell> shell) =>
-        shell.FindAll("[data-pane='banner'] nav[aria-label='You are here'] .happ-crumbs__step")
+        shell.FindAll("[data-pane='banner'] nav[aria-label='You are here'] :is(.hl-breadcrumb__link,.hl-breadcrumb__text)")
             .Select(step => (step.TextContent, step.GetAttribute("href"), step.GetAttribute("aria-current"))).ToArray();
     private static (string, string)[] Crumb(IRenderedComponent<Shell> shell) =>
         shell.FindAll("main .happ-crumb a").Select(link => (link.TextContent, link.GetAttribute("href")!)).ToArray();

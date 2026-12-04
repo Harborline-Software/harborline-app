@@ -1,4 +1,5 @@
-import { IconButton } from '@harborline-software/ui-react'
+import { TooltipAnchor } from './TooltipAnchor'
+import { Card, IconButton, Tooltip } from '@harborline-software/ui-react'
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { SETTINGS } from './blockData'
 import { Avatar, type NavRailAccount, type NavRailOrganization } from './NavRail'
@@ -71,8 +72,8 @@ export function SettingsBar() {
   const model = useContext(SettingsContext)
   if (!model) return <p role="note">banner.settings has no settings source</p>
   return <span className="happ-setbar">
-    {model.section === 'profile' && <><button type="button" className="happ-btn" aria-label="See how others see you" data-tip="See how others see you" disabled>{settingsIcon('user', 14)}<span className="happ-setbar__al">See how others see you</span></button><span className="happ-setbar__div" aria-hidden="true" /></>}
-    <IconButton aria-label="Close settings" aria-keyshortcuts="Escape" data-tip="Close settings (Esc)" variant="ghost" size="sm" className="happ-ib" onClick={model.close}>{settingsIcon('x')}</IconButton>
+    {model.section === 'profile' && <><Tooltip content="See how others see you" side="bottom"><TooltipAnchor><button type="button" className="happ-btn" aria-label="See how others see you" disabled>{settingsIcon('user', 14)}<span className="happ-setbar__al">See how others see you</span></button></TooltipAnchor></Tooltip><span className="happ-setbar__div" aria-hidden="true" /></>}
+    <Tooltip content="Close settings (Esc)" side="bottom"><TooltipAnchor><IconButton aria-label="Close settings" aria-keyshortcuts="Escape" variant="ghost" size="sm" className="happ-ib" onClick={model.close}>{settingsIcon('x')}</IconButton></TooltipAnchor></Tooltip>
   </span>
 }
 
@@ -140,12 +141,12 @@ export function ProfileCard() {
         {tile('Here for', tenure(profile.started, now), `since ${dateWord(profile.started)}, ${profile.started.slice(0, 4)}`)}
       </dl>
     </header>
-    <div className="happ-setcard" role="group" aria-label="Out of office">
+    <Card className="happ-setcard" role="group" aria-label="Out of office">
       <div className="happ-sr">
         <span className="happ-sr__t"><b id="sl-prof-ooo">Out of office</b><span>People who ask you see that you’re away, and who covers for you.</span></span>
         <span className="happ-sr__c"><input type="checkbox" role="switch" className="happ-sw" aria-labelledby="sl-prof-ooo" checked={away} onChange={event => setAway(event.target.checked)} /></span>
       </div>
-    </div>
+    </Card>
   </>
 }
 
@@ -158,13 +159,13 @@ export function FormSection({ block }: { readonly block: BlockDefinition }) {
   const rows = (block.options?.rows ?? []) as readonly FormRow[]
   return <section className="happ-sg" aria-labelledby={`sg-${block.id}`}>
     <h2 id={`sg-${block.id}`} className="happ-sg__h">{block.title}</h2>
-    <div className="happ-setcard">
+    <Card className="happ-setcard">
       {rows.map(row => <div key={row.row} className="happ-sr">
         <span className="happ-sr__t"><b id={`sl-${row.row}`}>{row.label}</b>{row.says ? <span>{row.says.replace('{pilotName}', call)}</span> : null}</span>
         <span className="happ-sr__c">{row.control === 'profCall'
           ? <input className="happ-in" aria-labelledby={`sl-${row.row}`} maxLength={40} autoComplete="nickname" value={call} onChange={event => setCall(event.target.value)} />
           : <span role="note">No control {row.control}</span>}</span>
       </div>)}
-    </div>
+    </Card>
   </section>
 }
