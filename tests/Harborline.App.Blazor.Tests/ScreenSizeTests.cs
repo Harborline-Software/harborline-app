@@ -76,6 +76,7 @@ public sealed class ScreenSizeTests : BunitContext
     private IRenderedComponent<Shell> RenderShell(double width, string? address = null)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;

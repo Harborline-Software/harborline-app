@@ -29,6 +29,7 @@ public sealed class PackNavigationTests : BunitContext
     public void Retired_routes_are_refused_as_not_found_when_navigation_seed_is_unconfigured(string item)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
@@ -84,6 +85,7 @@ public sealed class PackNavigationTests : BunitContext
     public void Restores_an_explicit_surface_for_a_declared_workshop_item(string surface)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IWorkshopCatalogueClient>(new FormsCatalogueClient());
@@ -102,6 +104,7 @@ public sealed class PackNavigationTests : BunitContext
     public void Addressed_workshop_forms_renders_its_seeded_grid_and_lifts_a_row_into_the_declared_inspector_panel()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IWorkshopCatalogueClient>(new FormsCatalogueClient());
@@ -139,6 +142,7 @@ public sealed class PackNavigationTests : BunitContext
     public void Inspector_shows_a_stable_identity_on_activation_and_restore(string title, string expectedIdentity)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IWorkshopCatalogueClient>(new FormsCatalogueClient(title));
@@ -180,6 +184,7 @@ public sealed class PackNavigationTests : BunitContext
     public void Shared_workshop_address_restores_the_same_frame_and_command_census(double width, string? overlay)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IWorkshopCatalogueClient>(new FormsCatalogueClient());
@@ -267,6 +272,7 @@ public sealed class PackNavigationTests : BunitContext
     public void Canonical_workshop_address_with_Access_first_restores_owner_after_delayed_configuration_and_reload_without_replacing_navigation(string address)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IWorkshopCatalogueClient>(new FormsCatalogueClient());
@@ -328,6 +334,7 @@ public sealed class PackNavigationTests : BunitContext
     public void Address_without_a_workshop_item_clears_stale_selection_and_undeclared_panels(string item)
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
@@ -360,6 +367,7 @@ public sealed class PackNavigationTests : BunitContext
     public void The_root_address_opens_Home()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(
@@ -382,6 +390,7 @@ public sealed class PackNavigationTests : BunitContext
     {
         var fixture = WorkshopFixture;
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IWorkshopCatalogueClient>(new FormsCatalogueClient());
@@ -405,6 +414,7 @@ public sealed class PackNavigationTests : BunitContext
         var response = JsonSerializer.Deserialize<PackNavigationResponse>(fixture, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         var handler = new Handler(fixture);
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new HttpPackNavigationClient(new HttpClient(handler) { BaseAddress = new Uri("http://localhost:7308/") }));
@@ -447,6 +457,7 @@ public sealed class PackNavigationTests : BunitContext
         var declaration = System.Text.Json.Nodes.JsonNode.Parse(WorkshopFixture)!;
         declaration["pack"]!["panelSet"]!.AsArray().Add(System.Text.Json.Nodes.JsonNode.Parse("""{"id":"pilot","labelKey":"Pilot","binding":"panels.pilot.toggle","shortcut":"mod+shift+p","defaultWidth":400,"minimumHeight":300,"defaultOpen":false}"""));
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IMediaQueryObserver>(new Media());
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IWorkshopCatalogueClient>(new FormsCatalogueClient());

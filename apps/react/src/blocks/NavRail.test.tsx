@@ -152,9 +152,10 @@ it('switches organization from the account menu: tenant row, header line and des
   const { rail, links } = await renderApp()
   fireEvent.click(within(rail).getByRole('link', { name: 'Tasks' }))
   openMenu()
-  fireEvent.click(screen.getByRole('radio', { name: 'Lakeside Property Trust' }))
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust')
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Lakeside Property Trust' }))
+  expect(screen.queryByRole('menu')).toBeNull()
+  // The switch goes through the API; the rail follows its answer.
+  await waitFor(() => expect(rail.querySelector('.happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust'))
   expect(rail.querySelector('.happ-rail__mark')).toHaveTextContent('LP')
   expect(links()).toEqual(['Home', 'Assets', 'Run report'])
   expect(within(rail).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')

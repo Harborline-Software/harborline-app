@@ -2,9 +2,9 @@ import { BlockRegistry, PageScopeContext, bannerPage, campusTaskPage, campusTask
 import { SETTINGS, SettingsContext, settingsSection, type SettingsModel } from './blocks/Settings'
 import { BannerPanesContext, PanelBackContext, PanelTabsContext, type BannerPane, type PanelTabs } from './blocks/NavBar'
 import { BannerTitleContext, type BannerTitleModel, type BannerTrailStep } from './blocks/BannerTitle'
-import { NavRailContext, destinationHref, initials, type NavRailAccount, type NavRailModel } from './blocks/NavRail'
+import { NavRailContext, destinationHref, initials, type NavRailModel } from './blocks/NavRail'
 import { parseRoute, routePath, type Route } from './navigation/route'
-import account from '../../../shared/blocks/account.json'
+import { account as installedAccount, currentOf, installAccount, switchOrganization } from './blocks/blockData'
 import { AccessHoldersPage } from './admin/authorization/AccessHoldersPage'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { readPackNavigation } from './navigation/packNavigation'
@@ -56,8 +56,6 @@ const PROPOSAL_ITEM_ID = 'configuration.proposal'
 
 const EMPTY_ROLE_VOCABULARY = RoleVocabulary.fromApi([])
 const EMPTY_HELD_ROLES: HeldRoleSet = { roles: [] }
-// The signed-in person and their organizations. No account service exists yet, so this is a fixture shared with Blazor.
-const ACCOUNT: NavRailAccount = account
 
 const NAV_ITEMS = [
   { id: 'assets', label: 'Assets' },
@@ -215,7 +213,22 @@ function settingsFromHistory(): string | null {
   return window.location.pathname.startsWith('/settings') && typeof state === 'object' && state !== null && typeof (state as { settingsFrom?: unknown }).settingsFrom === 'string' ? (state as { settingsFrom: string }).settingsFrom : null
 }
 
+/** Whether the authorization admin client is configured; unconfigured, the app draws only the configuration error (main.tsx then reads no page). */
+export const authorizationAdminConfigured = authorizationAdminClient !== null
+
 export function App() {
+  if (authorizationAdminClient === null) {
+    return (
+      <main className="happ-page" role="alert">
+        <h1>Authorization admin is not configured</h1>
+        <p>{authorizationAdminConfigError?.message ?? 'The authorization admin client failed to initialize.'}</p>
+      </main>
+    )
+  }
+  return <ConfiguredApp authorizationClient={authorizationAdminClient} />
+}
+
+function ConfiguredApp({ authorizationClient }: { readonly authorizationClient: AuthorizationAdminClient }) {
   const [initialAddress] = useState(readChromeAddress)
   const [route, setRoute] = useState(initialAddress.route)
   const [navigationSettled, setNavigationSettled] = useState(false)
@@ -227,7 +240,16 @@ export function App() {
   const [navigationRefusal, setNavigationRefusal] = useState<string | null>(null)
   const [navigationAttempt, setNavigationAttempt] = useState(0)
   const [roleVocabulary, setRoleVocabulary] = useState(EMPTY_ROLE_VOCABULARY)
-  const [organizationId, setOrganizationId] = useState(ACCOUNT.organizations[0].id)
+  // The account as the API last served it; the current organization is the one it names.
+  const [account, setAccount] = useState(installedAccount)
+  const organizationId = currentOf(account)
+  // Why the last organization switch failed; the organization stays the current one.
+  const [organizationAlert, setOrganizationAlert] = useState<string | null>(null)
+  // Only the latest switch's answer or failure applies; a late answer to an earlier switch is dropped. A later switch aborts the
+  // earlier one's request, and so does the app going away, as Shell.razor cancels on disposal.
+  const organizationSwitch = useRef(0)
+  const organizationAbort = useRef<AbortController | null>(null)
+  useEffect(() => () => organizationAbort.current?.abort(), [])
   const [initialLayout] = useState(readLayout)
   const [paneSizes, setPaneSizes] = useState(initialLayout.sizes)
   const [railLabels, setRailLabels] = useState(initialLayout.railLabels)
@@ -262,7 +284,7 @@ export function App() {
   const body = BODY[activeItemId] ?? { title: resolveLabel(`workshop.${activeItemId}`), description: 'Definitions supplied by the active platform pack.' }
   const { workspaces, panels } = useMemo(() => mapPackNavigationDeclaration(withCampusTasks(packNavigation ?? NAVIGATION), { resolveLabel, state: NAVIGATION_STATE, roleVocabulary, heldRoles: EMPTY_HELD_ROLES }), [packNavigation, roleVocabulary])
   // The rail lists the current organization's destinations as one flat list: every item of every workspace it holds.
-  const railWorkspaceIds = ACCOUNT.organizations.find(org => org.id === organizationId)?.workspaces
+  const railWorkspaceIds = account.organizations.find(org => org.id === organizationId)?.workspaces
   const destinations = workspaces.filter(workspace => !railWorkspaceIds || railWorkspaceIds.includes(workspace.id))
     .flatMap(workspace => workspace.groups.flatMap(group => group.items.map(item => ({ id: item.id, label: item.label }))))
     // Settings opens from the account menu, never from the rail (the prototype's meMenu); its admin page stays an address.
@@ -445,10 +467,10 @@ export function App() {
     : route.page === 'record' && listStep ? [listStep, { label: tasksRecords.find(record => record.id === route.record)?.title ?? route.record }]
     : route.page === 'place' && listStep ? [listStep, { label: route.path[route.path.length - 1] }]
     : [{ label: activeItemId === 'home' ? 'Home' : destinationLabel(activeItemId) }]
-  const organization = ACCOUNT.organizations.find(org => org.id === organizationId) ?? ACCOUNT.organizations[0]
+  const organization = account.organizations.find(org => org.id === organizationId) ?? account.organizations[0]
   const bannerTitle: BannerTitleModel = { trail, initials: railShown && railLabels && !phone ? initials(trail[0].label) : null, tenant: { mark: organization.mark, name: organization.name }, go,
     ...(inSettings && section ? { tile: { icon: SETTINGS.icons[section.icon], hue: section.hue } } : {}) }
-  const settingsModel: SettingsModel | null = settingsList || (inSettings && section && !section.href) ? { section: section?.id ?? '', account: ACCOUNT, organization, admin: adminOffered, go, close: closeSettings } : null
+  const settingsModel: SettingsModel | null = settingsList || (inSettings && section && !section.href) ? { section: section?.id ?? '', account, organization, admin: adminOffered, go, close: closeSettings } : null
   settingsKeys.current = { open: section => go(`/settings/${section}`), close: closeSettings, open_: settingsModel !== null }
   const chrome = { railShown: railShown || phone, settings: settingsModel !== null, phone }
   // On a phone a panel is a push sheet whose Back row names the page under it.
@@ -459,24 +481,28 @@ export function App() {
     : { base: '', title: '', go }
 
   const rail: NavRailModel = {
-    account: ACCOUNT, organizationId, destinations, activeItemId, shown: railShown, phone, admin: adminOffered,
+    account, organizationId, destinations, activeItemId, shown: railShown, phone, admin: adminOffered,
     onNavigate: navigate, onShownChange: setRailShown, onSettings: id => go(`/settings/${id}`),
-    onOrganizationChange: id => { setOrganizationId(id); navigate('home') },
-  }
-
-  const authorizationClient = authorizationAdminClient
-  if (authorizationClient === null) {
-    return (
-      <main className="happ-page" role="alert">
-        <h1>Authorization admin is not configured</h1>
-        <p>{authorizationAdminConfigError?.message ?? 'The authorization admin client failed to initialize.'}</p>
-      </main>
-    )
+    // The switch goes through the API, which answers with the organization it set. A failed switch keeps the current organization and
+    // says why; Shell.razor draws the same alert.
+    onOrganizationChange: id => {
+      const mine = ++organizationSwitch.current
+      organizationAbort.current?.abort()
+      const abort = organizationAbort.current = new AbortController()
+      // .catch, not then's second argument: a failure while installing the answer draws the alert too.
+      void switchOrganization(id, abort.signal).then(next => {
+        if (mine !== organizationSwitch.current || abort.signal.aborted) return
+        installAccount(next); setAccount(next); setOrganizationAlert(null); navigate('home')
+      }).catch((error: unknown) => {
+        if (mine === organizationSwitch.current) setOrganizationAlert(`The organization was not switched: ${error instanceof Error ? error.message : String(error)}.`)
+      })
+    },
   }
 
   return (
     <AuthorizationAdminClientProvider client={authorizationClient}>
       {(navigationError ?? navigationRefusal) && <section role="alert"><p>{navigationError ?? `Application navigation was refused: ${navigationRefusal}.`}</p><button type="button" onClick={() => setNavigationAttempt(value => value + 1)}>Retry navigation</button></section>}
+      {organizationAlert && <section role="alert"><p>{organizationAlert}</p></section>}
       <AppShellRev7
         shellId="harborline-app"
         // The frame fills its container, and #root has no height of its own: hold the shell to the viewport so Main scrolls

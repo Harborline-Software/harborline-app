@@ -21,7 +21,7 @@ public sealed class HostHeadTests : BunitContext
     public void The_head_links_each_composed_module_stylesheet(string href)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        ComponentFactories.AddStub<Shell>();
+        ComponentFactories.AddStub<Boot>();
         var app = Render<ReferenceHost.App>();
         Assert.Single(app.FindAll($"link[rel='stylesheet'][href='{href}']"));
     }
@@ -32,7 +32,7 @@ public sealed class HostHeadTests : BunitContext
     public void The_head_links_no_stylesheet_for_a_module_it_does_not_compose(string href)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        ComponentFactories.AddStub<Shell>();
+        ComponentFactories.AddStub<Boot>();
         var app = Render<ReferenceHost.App>();
         Assert.Empty(app.FindAll($"link[rel='stylesheet'][href='{href}']"));
     }

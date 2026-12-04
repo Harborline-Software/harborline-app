@@ -12,9 +12,11 @@ namespace Harborline.App.Blazor.Tests;
 
 /// <summary>
 /// One avatar for the person everywhere: the rail's account row, the Banner's account button while the rail is hidden, and the
-/// account menu's trigger. After the DES-0008 prototype's .v7-me (avIn: the photo or the initials) with its .v7-medot presence dot.
-/// The photo and presence are the account fixture's. Mirrors apps/react/src/__tests__/avatar.test.tsx.
+/// account menu's header. After the DES-0008 prototype's .v7-me (avIn: the photo or the initials) with its .v7-medot presence dot.
+/// The photo and presence are the account's, as the API mock node serves it (tests/fixtures/blocks/account.json). Mirrors
+/// apps/react/src/__tests__/avatar.test.tsx.
 /// </summary>
+[Collection(nameof(BlockDataInstall))]
 public sealed class AvatarTests : BunitContext
 {
     private const string Photo = "/avatars/faces/photo-1611432579699-484f7990b127.webp";
@@ -38,7 +40,7 @@ public sealed class AvatarTests : BunitContext
     [Fact]
     public void The_photo_and_presence_come_from_the_account_fixture() =>
         Assert.Equal([("meridian", Photo, "online"), ("lakeside", null, "away")],
-            BlockData.Account.Organizations.Select(org => (org.Id, org.Photo, org.Presence)));
+            FixtureApi.Data.Account.Organizations.Select(org => (org.Id, org.Photo, org.Presence)));
 
     [Fact]
     public void The_rail_the_Banner_and_the_account_menu_draw_the_same_avatar_photo_and_presence_dot()
@@ -73,6 +75,7 @@ public sealed class AvatarTests : BunitContext
     [Fact]
     public void The_organization_where_the_person_has_no_photo_shows_the_initials_and_the_away_dot()
     {
+        using var install = new FixtureApi().Install();
         var shell = RenderShell();
         shell.Find("[data-pane='navigation'] .happ-rail__me button").Click();
         shell.FindAll(".happ-rail__orgs label").Single(option => option.TextContent.Contains("Lakeside Property Trust", StringComparison.Ordinal)).QuerySelector("input")!.Change(true);
@@ -82,9 +85,32 @@ public sealed class AvatarTests : BunitContext
         Assert.NotNull(RailAvatar(shell).QuerySelector(".hl-avatar__presence"));
     }
 
+    [Fact]
+    public void Switching_organization_goes_through_the_API_and_draws_the_organization_it_set()
+    {
+        var api = new FixtureApi();
+        using var install = api.Install();
+        var shell = RenderShell();
+        Choose(shell, "Lakeside Property Trust");
+        shell.WaitForAssertion(() => Assert.Equal("Lakeside Property Trust", shell.Find("[data-pane='navigation'] .happ-rail__tenant").TextContent.Trim()));
+        Choose(shell, "Meridian Campus Group");
+        shell.WaitForAssertion(() => Assert.Equal("Meridian Campus Group", shell.Find("[data-pane='navigation'] .happ-rail__tenant").TextContent.Trim()));
+        Assert.Equal([
+            new FixtureApi.Request("PUT", "http://node.test/api/local-node/account/current-organization", """{"organizationId":"lakeside"}"""),
+            new FixtureApi.Request("PUT", "http://node.test/api/local-node/account/current-organization", """{"organizationId":"meridian"}"""),
+        ], api.Requests.Where(request => request.Method == "PUT").Select(request => request with { Cancellation = default }));
+    }
+
+    private static void Choose(IRenderedComponent<Shell> shell, string organization)
+    {
+        shell.Find("[data-pane='navigation'] .happ-rail__me").Click();
+        shell.FindAll("[role='menuitemradio']").Single(option => option.TextContent == organization).Click();
+    }
+
     private IRenderedComponent<Shell> RenderShell()
     {
         Services.AddHarborlineUiAdapters();
+        Services.AddSingleton(FixtureApi.Data);
         Services.AddSingleton<IAuthorizationAdminClient>(new FixtureAuthorizationAdminClient());
         Services.AddSingleton<IPackNavigationClient>(new FixturePackNavigationClient());
         JSInterop.Mode = JSRuntimeMode.Loose;
