@@ -229,6 +229,7 @@ public sealed class SettingsTests : BunitContext
     [Fact]
     public void Emits_the_shared_form_section_markup()
     {
+        Services.AddSingleton(FixtureApi.Data);
         var options = System.Text.Json.JsonDocument.Parse("""{"rows":[{"row":"prof-call","label":"What Pilot calls you","says":"“Morning, {pilotName}.”","control":"profCall"},{"row":"other","label":"Other","says":"","control":"other"}]}""").RootElement;
         var settings = Render<Settings>(p => p.Add(x => x.Part, "form").Add(x => x.Block, new BlockDefinition("pilot", "form.section", "Pilot", Options: options)));
         settings.Find("section").MarkupMatches(ParityFixture.Read("form-section.html"));

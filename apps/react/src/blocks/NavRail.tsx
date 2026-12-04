@@ -120,7 +120,7 @@ export function Account({ banner = false }: { readonly banner?: boolean }) {
       <div role="radiogroup" aria-label="Organization" className="happ-rail__orgs">
         <p className="happ-rail__mh" aria-hidden="true">Organization</p>
         {account.organizations.map(org => <label key={org.id} className="happ-rail__mi">
-          <input type="radio" name={organizationGroup} checked={org.id === organization.id} onChange={() => { setOpen(false); rail.onOrganizationChange(org.id) }} />
+          <input type="radio" name={organizationGroup} checked={org.id === organization.id} onClick={() => { if (org.id === organization.id) { setOpen(false); rail.onOrganizationChange(org.id) } }} onChange={() => { setOpen(false); rail.onOrganizationChange(org.id) }} />
           <span>{org.name}</span><span className="happ-rail__side">{org.id === organization.id ? icon(CHECK) : null}</span>
         </label>)}
       </div> }, { kind: 'separator' as const }] : []),

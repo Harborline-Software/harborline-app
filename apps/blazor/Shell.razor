@@ -474,6 +474,12 @@
         .OfType<PackPanelDeclaration>().ToArray();
     private RenderFragment EndPanelFragment => @<text>
         <CascadingValue Value="@Tabs"><CascadingValue Value="@(new PanelBack(PageName, Tabs.ClosePanel))"><BlockRegistry Page="@BlockData.ForChrome(Data.EndPanel, Chrome)" /></CascadingValue></CascadingValue>
+        @if (phone || CurrentPanel is null)
+        {
+            @EndPanelContent
+        }
+    </text>;
+    private RenderFragment EndPanelContent => @<text>
         @if (CurrentPanel is null)
         {
             <BlockRegistry Page="@Data.EmptyPane" />

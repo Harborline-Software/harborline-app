@@ -103,8 +103,8 @@ public sealed class AvatarTests : BunitContext
 
     private static void Choose(IRenderedComponent<Shell> shell, string organization)
     {
-        shell.Find("[data-pane='navigation'] .happ-rail__me").Click();
-        shell.FindAll("[role='menuitemradio']").Single(option => option.TextContent == organization).Click();
+        shell.Find("[data-pane='navigation'] .happ-rail__me button").Click();
+        shell.FindAll(".happ-rail__orgs label").Single(option => option.TextContent.Contains(organization, StringComparison.Ordinal)).QuerySelector("input")!.Change(true);
     }
 
     private IRenderedComponent<Shell> RenderShell()

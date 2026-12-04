@@ -67,8 +67,8 @@ it('falls back to the initials when the photo fails to load', async () => {
 
 it('shows the initials and the away dot in the organization where the person has no photo', async () => {
   const { container } = await renderApp()
-  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me')!)
-  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Lakeside Property Trust' }))
+  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me button')!)
+  fireEvent.click(screen.getByRole('radio', { name: 'Lakeside Property Trust' }))
   await waitFor(() => expect(railAvatar(container)).toHaveAttribute('data-presence', 'away'))
   expect(railAvatar(container).querySelector('img')).toBeNull()
   expect(railAvatar(container).textContent).toBe('MO')
@@ -79,8 +79,8 @@ it('shows the initials and the away dot in the organization where the person has
 it('switches organization through the API: the account menu sends the switch and draws the organization the API set', async () => {
   const { container } = await renderApp()
   fixtureRequests.length = 0
-  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me')!)
-  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Lakeside Property Trust' }))
+  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me button')!)
+  fireEvent.click(screen.getByRole('radio', { name: 'Lakeside Property Trust' }))
   await waitFor(() => expect(container.querySelector('[data-pane="navigation"] .happ-rail__tenant')).toHaveTextContent('Lakeside Property Trust'))
   expect(fixtureRequests.map(request => [request.method, request.url, request.body])).toEqual([
     ['PUT', '/api/local-node/account/current-organization', '{"organizationId":"lakeside"}'],
@@ -98,8 +98,8 @@ it('opens in the organization the API names as current', async () => {
 
 const tenant = (container: HTMLElement) => container.querySelector('[data-pane="navigation"] .happ-rail__tenant')
 function choose(container: HTMLElement, organization: string) {
-  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me')!)
-  fireEvent.click(screen.getByRole('menuitemradio', { name: organization }))
+  fireEvent.click(container.querySelector('[data-pane="navigation"] .happ-rail__me button')!)
+  fireEvent.click(screen.getByRole('radio', { name: organization }))
 }
 
 it('draws the organization the API set, not the one asked for', async () => {

@@ -146,7 +146,11 @@ public sealed class BannerTitleTests : BunitContext
         Assert.Equal("Home", banner.Find("[aria-current=page]").TextContent);
     }
 
-    private IRenderedComponent<CascadingValue<BannerTitleModel>> Draw(BannerTitleModel model) =>
-        Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value, model)
+    private IRenderedComponent<CascadingValue<BannerTitleModel>> Draw(BannerTitleModel model)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule("./breadcrumb-navigation.js");
+        return Render<CascadingValue<BannerTitleModel>>(p => p.Add(x => x.Value, model)
             .AddChildContent<BlockRegistry>(registry => registry.Add(x => x.Page, FixtureApi.Data.Banner with { Blocks = FixtureApi.Data.Banner.Blocks.Where(block => block.Kind == "banner.title").ToArray() })));
+    }
 }

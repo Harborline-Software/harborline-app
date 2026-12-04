@@ -32,7 +32,7 @@ else
         {
             var current = org.Id == Organization.Id;
             <label @key="org.Id" class="happ-rail__mi">
-                <input type="radio" name="@OrganizationGroup" checked="@current" @onchange="() => ChooseAsync(org.Id)" />
+                <input type="radio" name="@OrganizationGroup" checked="@current" @onclick="() => current ? ChooseAsync(org.Id) : Task.CompletedTask" @onchange="() => ChooseAsync(org.Id)" />
                 <span>@org.Name</span><span class="happ-rail__side">@if (current) {@Icon("m5 12 5 5 9-10")}</span>
             </label>
         }

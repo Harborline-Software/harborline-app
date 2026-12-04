@@ -58,6 +58,8 @@ public sealed class ShellPaneTests : BunitContext
         var shell = RenderDeclared(Declaration(PanelSet: [new("notes", "panels.notes.toggle", "", 400, 300, true)]));
 
         var notes = shell.WaitForElement("[data-panel-id='notes']");
+        Assert.Single(shell.FindAll("[data-panel-id='notes']"));
+        Assert.Equal("tabpanel", notes.ParentElement?.GetAttribute("role"));
         // The End panel's tab strip names the panel; its body sits directly in the panel.
         Assert.Equal(["SECTION"], notes.Children.Select(child => child.TagName));
         Assert.Equal("panels.notes", shell.Find("[data-pane='end-panel'] [role='tab'][aria-selected='true']").TextContent);

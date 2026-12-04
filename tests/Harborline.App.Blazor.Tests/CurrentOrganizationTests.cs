@@ -256,8 +256,10 @@ public sealed class CurrentOrganizationTests : BunitContext
 
     private static async Task ChooseAsync(IRenderedComponent<Shell> shell, string organization)
     {
-        shell.Find("[data-pane='navigation'] .happ-rail__me").Click();
-        await shell.FindAll("[role='menuitemradio']").Single(option => option.TextContent == organization).ClickAsync(new MouseEventArgs());
+        shell.Find("[data-pane='navigation'] .happ-rail__me button").Click();
+        var input = shell.FindAll(".happ-rail__orgs label").Single(option => option.TextContent.Contains(organization, StringComparison.Ordinal)).QuerySelector("input")!;
+        if (input.HasAttribute("checked")) await input.ClickAsync(new MouseEventArgs());
+        else await input.ChangeAsync(true);
     }
 
     private static string Tenant(IRenderedComponent<Shell> shell) => shell.Find("[data-pane='navigation'] .happ-rail__tenant").TextContent.Trim();
