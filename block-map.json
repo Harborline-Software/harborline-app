@@ -369,7 +369,7 @@
       "Tooltip"
     ],
     "rung": "combine",
-    "reason": "Navigation composes account, actions, and destination controls."
+    "reason": "Navigation composes account, actions, and destination controls. The organization radio group remains hand-built: platform RadioGroup emits different markup in React and Blazor and does not report reselection of the current option. A follow-up will swap it to the platform component after a platform fix; the no-hand-built-component acceptance line is not met."
   },
   {
     "id": "nav.bar",
