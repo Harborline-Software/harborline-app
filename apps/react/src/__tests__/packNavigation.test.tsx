@@ -205,7 +205,8 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   const address = new URLSearchParams(window.location.search)
   // This fixture has one implicit facet and one open record: the selected definition.
   expect({
-    workspace: rail.querySelector('a[aria-current="page"]')?.getAttribute('href') === '/forms' ? workspace.id : null,
+    // Literal expectations: the current rail item is the Forms item, and the open panel is the fixture's inspector.
+    current: rail.querySelector('a[aria-current="page"]')?.getAttribute('href'),
     // A phone's push sheet has a Back row in place of the tab strip, so the open panel is named by its region.
     heading: phone ? inspector.getAttribute('aria-label') : within(view.container.querySelector<HTMLElement>('[data-pane="end-panel"]')!).getByRole('tab', { selected: true }).textContent,
     mode: address.get('mode'), selection: address.get('selected'),
@@ -213,7 +214,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
     openRecords: [...inspector.querySelectorAll('[aria-label="Definition inspector"] h3')].map(heading => heading.textContent === 'Inspection' ? 'inspection@1.0.0' : null),
     panels: [...view.container.querySelectorAll('[data-pane="end-panel"] [data-panel-id]')].map(root => root.getAttribute('data-panel-id')),
     placement: view.container.querySelector('[data-pane="end-panel"]')!.getAttribute('data-overlay') === 'true' ? 'overlay' : 'docked',
-  }).toEqual({ workspace: workspace.id, heading: 'Inspector', mode: null, selection: 'inspection@1.0.0', facet: 'default', openRecords: ['inspection@1.0.0'], panels: [panel.id], placement })
+  }).toEqual({ current: '/forms', heading: 'Inspector', mode: null, selection: 'inspection@1.0.0', facet: 'default', openRecords: ['inspection@1.0.0'], panels: ['inspector'], placement })
   expect(address.get('panels')).toBe('inspector')
   expect(view.container.querySelector('[data-panel-id="pilot"]')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Pilot' })).toBeNull()
