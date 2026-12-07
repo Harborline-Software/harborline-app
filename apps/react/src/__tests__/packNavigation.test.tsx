@@ -191,7 +191,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   for (const key of workshopKeys) expect(rail).not.toHaveTextContent(key)
   expect(screen.getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page')
   expect(panelToggles(view.container)).toEqual([['End sidebar', 'false'], ...(phone ? [] : [['Bottom panel', 'false']]), ['End panel', 'true']])
-  expect(panel.binding).toBe(`panels.${panel.id}.toggle`)
+  expect([panel.id, panel.binding]).toEqual(['inspector', 'panels.inspector.toggle'])
   expect(workshop.pack.modeSwitch).toBeNull()
   expect(await screen.findByRole('grid', {}, { timeout: 10_000 })).toBeInTheDocument()
   await waitFor(() => expect(view.container.querySelector('[data-panel-id="inspector"]')).not.toBeNull())
@@ -205,7 +205,8 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   const address = new URLSearchParams(window.location.search)
   // This fixture has one implicit facet and one open record: the selected definition.
   expect({
-    workspace: rail.querySelector('a[aria-current="page"]')?.getAttribute('href') === '/forms' ? workspace.id : null,
+    // Literal expectations: the current rail item is the Forms item, and the open panel is the fixture's inspector.
+    current: rail.querySelector('a[aria-current="page"]')?.getAttribute('href'),
     // A phone's push sheet has a Back row in place of the tab strip, so the open panel is named by its region.
     heading: phone ? inspector.getAttribute('aria-label') : within(view.container.querySelector<HTMLElement>('[data-pane="end-panel"]')!).getByRole('tab', { selected: true }).textContent,
     mode: address.get('mode'), selection: address.get('selected'),
@@ -213,7 +214,7 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
     openRecords: [...inspector.querySelectorAll('[aria-label="Definition inspector"] h3')].map(heading => heading.textContent === 'Inspection' ? 'inspection@1.0.0' : null),
     panels: [...view.container.querySelectorAll('[data-pane="end-panel"] [data-panel-id]')].map(root => root.getAttribute('data-panel-id')),
     placement: view.container.querySelector('[data-pane="end-panel"]')!.getAttribute('data-overlay') === 'true' ? 'overlay' : 'docked',
-  }).toEqual({ workspace: workspace.id, heading: 'Inspector', mode: null, selection: 'inspection@1.0.0', facet: 'default', openRecords: ['inspection@1.0.0'], panels: [panel.id], placement })
+  }).toEqual({ current: '/forms', heading: 'Inspector', mode: null, selection: 'inspection@1.0.0', facet: 'default', openRecords: ['inspection@1.0.0'], panels: ['inspector'], placement })
   expect(address.get('panels')).toBe('inspector')
   expect(view.container.querySelector('[data-panel-id="pilot"]')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Pilot' })).toBeNull()
@@ -230,13 +231,13 @@ it.each([[480, 'overlay', false], [720, 'overlay', false], [1024, 'overlay', fal
   expect(screen.getByRole('button', { name: 'End panel', pressed: false })).toBeInTheDocument()
   expect(new URLSearchParams(window.location.search).has('panels')).toBe(false)
   fireEvent.click(screen.getByRole('button', { name: 'End panel' }))
-  expect(new URLSearchParams(window.location.search).get('panels')).toBe(panel.id)
+  expect(new URLSearchParams(window.location.search).get('panels')).toBe('inspector')
   fireEvent.click(screen.getByRole('button', { name: 'End panel', pressed: true }))
   expect(new URLSearchParams(window.location.search).has('panels')).toBe(false)
   // Rev7 routes no panel shortcuts (a platform gap filed on T-1306), so the panel reopens from the Banner's End panel switch, as in the Blazor lane.
   fireEvent.click(screen.getByRole('button', { name: 'End panel', pressed: false }))
   expect(view.container.querySelector('[data-panel-id="inspector"]')).toHaveTextContent('Work order')
-  expect(new URLSearchParams(window.location.search).get('panels')).toBe(panel.id)
+  expect(new URLSearchParams(window.location.search).get('panels')).toBe('inspector')
   if (multipleWorkspaces) {
     expect(new URLSearchParams(window.location.search).get('source')).toBe('shared link')
     expect(window.location.hash).toBe('#details')
