@@ -103,7 +103,7 @@ public sealed class ChromeTests : BunitContext
         Button(shell, "End panel").Click();
         IElement Panel() => shell.Find("[data-pane='end-panel']");
         (string, string)[] Tabs() => Panel().QuerySelectorAll("[role='tab']").Select(tab => (tab.TextContent, tab.GetAttribute("aria-selected")!)).ToArray();
-        Assert.Equal(["hl-tabs__leading", "Open tabs", "hl-tabs__close-selected", "hl-tabs__trailing"], Panel().QuerySelectorAll("[data-block-kind='nav.bar'] .hl-tabs__strip > *").Select(node => node.GetAttribute("aria-label") ?? node.ClassName!));
+        Assert.Equal(["hl-tabs__leading", "Open tabs", "hl-tabs__closes", "hl-tabs__trailing"], Panel().QuerySelectorAll("[data-block-kind='nav.bar'] .hl-tabs__strip > *").Select(node => node.GetAttribute("aria-label") ?? node.ClassName!));
         Assert.Equal([("Access details", "true")], Tabs());
         Assert.Null(Panel().QuerySelector("h2"));
 
@@ -115,7 +115,7 @@ public sealed class ChromeTests : BunitContext
         Assert.Equal("access-details", Panel().QuerySelector("[data-panel-id]")!.GetAttribute("data-panel-id"));
 
         shell.FindAll("[data-pane='end-panel'] [role=tab]").Single(tab => tab.TextContent == "panels.notes").Click();
-        shell.Find("[data-pane='end-panel'] .hl-tabs__close-selected").Click();
+        shell.Find("[data-pane='end-panel'] .hl-tabs__closes button[aria-label='Close panels.notes']").Click();
         Assert.Equal([("Access details", "true")], Tabs());
         shell.Find("[data-pane='end-panel'] button[aria-label='Close the end panel']").Click();
         Assert.Empty(shell.FindAll("[data-pane='end-panel']"));
