@@ -117,6 +117,15 @@ public sealed class ChromeTests : BunitContext
         shell.FindAll("[data-pane='end-panel'] [role=tab]").Single(tab => tab.TextContent == "panels.notes").Click();
         shell.Find("[data-pane='end-panel'] .hl-tabs__closes button[aria-label='Close panels.notes']").Click();
         Assert.Equal([("Access details", "true")], Tabs());
+
+        // Closing a tab that is not selected closes that tab, not the selected one.
+        Panel().QuerySelector("button[aria-label='Open a surface']")!.Click();
+        shell.FindAll("[data-pane='end-panel'] [role='menuitem']").Single(item => item.TextContent == "panels.notes").Click();
+        shell.FindAll("[data-pane='end-panel'] [role='tab']").Single(tab => tab.TextContent == "Access details").Click();
+        Assert.Equal([("Access details", "true"), ("panels.notes", "false")], Tabs());
+        shell.Find("[data-pane='end-panel'] .hl-tabs__closes button[aria-label='Close panels.notes']").Click();
+        Assert.Equal([("Access details", "true")], Tabs());
+        Assert.Equal("access-details", Panel().QuerySelector("[data-panel-id]")!.GetAttribute("data-panel-id"));
         shell.Find("[data-pane='end-panel'] button[aria-label='Close the end panel']").Click();
         Assert.Empty(shell.FindAll("[data-pane='end-panel']"));
     }

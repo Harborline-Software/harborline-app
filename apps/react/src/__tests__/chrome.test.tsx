@@ -134,6 +134,15 @@ it('heads the End panel with a tab strip: add, one tab per open panel with its Ã
   fireEvent.click(within(panel()).getByRole('tab', { name: 'panels.notes' }))
   fireEvent.click(within(panel()).getByRole('button', { name: 'Close panels.notes' }))
   expect(tabs()).toEqual([['Access details', 'true']])
+
+  // Closing a tab that is not selected closes that tab, not the selected one.
+  fireEvent.click(within(panel()).getByRole('button', { name: 'Open a surface' }))
+  fireEvent.click(within(panel()).getByRole('menuitem', { name: 'panels.notes' }))
+  fireEvent.click(within(panel()).getByRole('tab', { name: 'Access details' }))
+  expect(tabs()).toEqual([['Access details', 'true'], ['panels.notes', 'false']])
+  fireEvent.click(within(panel()).getByRole('button', { name: 'Close panels.notes' }))
+  expect(tabs()).toEqual([['Access details', 'true']])
+  expect(panel().querySelector('[data-panel-id]')).toHaveAttribute('data-panel-id', 'access-details')
   fireEvent.click(within(panel()).getByRole('button', { name: 'Close the end panel' }))
   expect(container.querySelector('[data-pane="end-panel"]')).toBeNull()
 })
