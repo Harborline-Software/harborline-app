@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "repository": "Harborline-Software/harborline-platform",
-  "commit": "43a8125de921aca01c9b2876394819207f8b7e69",
-  "recordedAt": "2026-12-03 (T-1317: platform #615 merge 43a8125d; supersedes platform #609 pin 47a42182)",
+  "commit": "b6b754d0fbaa81df418c398fdf2738a7ea35313c",
+  "recordedAt": "2026-12-15 (platform #673 merge b6b754d0 clears GHSA-rqwp-67g9-2w53, as harborline-api #555 under T-1353; supersedes T-1317 pin 43a8125d)",
   "why": [
     "Both app lanes consume the platform's UI packages from a local feed built out of a sibling",
     "platform checkout. The feed directories are gitignored, so a clean CI runner had no package",
