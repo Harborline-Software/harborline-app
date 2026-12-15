@@ -120,7 +120,7 @@ it('heads the End panel with a tab strip: add, one tab per open panel with its Ã
   const panel = () => container.querySelector<HTMLElement>('[data-pane="end-panel"]')!
   const tabs = () => within(panel()).getAllByRole('tab').map(tab => [tab.textContent, tab.getAttribute('aria-selected')])
   expect([...panel().querySelectorAll('[data-block-kind="nav.bar"] .hl-tabs__strip > *')].map(node => node.getAttribute('aria-label') ?? node.className))
-    .toEqual(['hl-tabs__leading', 'Open tabs', 'hl-tabs__close-selected', 'hl-tabs__trailing'])
+    .toEqual(['hl-tabs__leading', 'Open tabs', 'hl-tabs__closes', 'hl-tabs__trailing'])
   expect(tabs()).toEqual([['Access details', 'true']])
   expect(panel().querySelector('h2')).toBeNull()
 
@@ -134,6 +134,15 @@ it('heads the End panel with a tab strip: add, one tab per open panel with its Ã
   fireEvent.click(within(panel()).getByRole('tab', { name: 'panels.notes' }))
   fireEvent.click(within(panel()).getByRole('button', { name: 'Close panels.notes' }))
   expect(tabs()).toEqual([['Access details', 'true']])
+
+  // Closing a tab that is not selected closes that tab, not the selected one.
+  fireEvent.click(within(panel()).getByRole('button', { name: 'Open a surface' }))
+  fireEvent.click(within(panel()).getByRole('menuitem', { name: 'panels.notes' }))
+  fireEvent.click(within(panel()).getByRole('tab', { name: 'Access details' }))
+  expect(tabs()).toEqual([['Access details', 'true'], ['panels.notes', 'false']])
+  fireEvent.click(within(panel()).getByRole('button', { name: 'Close panels.notes' }))
+  expect(tabs()).toEqual([['Access details', 'true']])
+  expect(panel().querySelector('[data-panel-id]')).toHaveAttribute('data-panel-id', 'access-details')
   fireEvent.click(within(panel()).getByRole('button', { name: 'Close the end panel' }))
   expect(container.querySelector('[data-pane="end-panel"]')).toBeNull()
 })
