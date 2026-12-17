@@ -228,7 +228,7 @@ public sealed class PackNavigationTests : BunitContext
         // The Banner's pane switches (nav.bar bound to banner.panes); the End panel one is on with the restored Inspector.
         Assert.Equal(phone ? [("End sidebar", "false"), ("End panel", "true")] : [("End sidebar", "false"), ("Bottom panel", "false"), ("End panel", "true")],
             shell.FindAll("[data-pane='banner'] button[aria-pressed]").Select(toggle => (toggle.GetAttribute("aria-label")!, toggle.GetAttribute("aria-pressed")!)));
-        Assert.Equal($"panels.{panel.Id}.toggle", panel.Binding);
+        Assert.Equal(("inspector", "panels.inspector.toggle"), (panel.Id, panel.Binding));
         Assert.Null(declaration.ModeSwitch);
         var inspector = shell.Find("[data-panel-id='inspector']");
         // The End panel's tab strip names the panel; its body sits directly in the panel.
@@ -238,7 +238,7 @@ public sealed class PackNavigationTests : BunitContext
         Assert.Null(inspector.QuerySelector(".happ-pilot"));
         var address = QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query);
         // One implicit facet and one open record: the selected definition in this bounded fixture.
-        Assert.Equal(((string?)null, "inspection@1.0.0", "default", panel.Id, overlay),
+        Assert.Equal(((string?)null, "inspection@1.0.0", "default", "inspector", overlay),
             (address.TryGetValue("mode", out var mode) ? mode.ToString() : null,
              address["selected"].ToString(), inspector.QuerySelector("[role='tablist']") is null ? "default" : null,
              Assert.Single(shell.FindAll("[data-pane='end-panel'] [data-panel-id]")).GetAttribute("data-panel-id"),
@@ -259,7 +259,7 @@ public sealed class PackNavigationTests : BunitContext
         shell.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
         Assert.Equal("true", shell.Find("[data-pane='banner'] button[aria-label='End panel']").GetAttribute("aria-pressed"));
         Assert.Contains("Inspection", shell.Find("[data-panel-id='inspector']").TextContent, StringComparison.Ordinal);
-        Assert.Equal(panel.Id, QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query)["panels"].ToString());
+        Assert.Equal("inspector", QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query)["panels"].ToString());
         shell.Find("[data-pane='banner'] button[aria-label='End panel']").Click();
         Assert.Empty(shell.FindAll("[data-panel-id]"));
         Assert.False(QueryHelpers.ParseQuery(new Uri(navigation.Uri).Query).ContainsKey("panels"));
